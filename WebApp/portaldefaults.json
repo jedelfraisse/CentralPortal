@@ -13,11 +13,11 @@
         "PtaId": "00000000",
         "Hostname": "",
         "Domain": "",
-        "SiteName": "PTA Portal",
+        "SiteName": "Central Portal",
         "LogoUrl": "/images/logo.png",
         "BannerUrl": "/images/banner.png",
         "PrimaryColor": "#003366",
         "AccentColor": "#FFCC00",
-        "HeaderText": "Welcome to the PTA Portal."
+        "HeaderText": "Welcome to Central Portal."
     }
 }

@@ -205,7 +205,7 @@ public partial class SetupSetup : ComponentBase
 		if (_status.IsFullyConfigured && !_isFinishing && !_finalReady)
 		{
 			_isFinishing = true;
-			_finishMessage = "Thank you! Your PTA Portal setup is complete. The system will now restart.";
+			_finishMessage = "Thank you! Your Central Portal setup is complete. The system will now restart.";
 			_ = RestartNow();
 		}
 	}

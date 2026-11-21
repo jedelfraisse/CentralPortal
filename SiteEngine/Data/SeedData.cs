@@ -30,12 +30,12 @@ public static class SeedData
 		PtaId = "00000000",
 		Hostname = "",
 		Domain = "",
-		SiteName = "PTA Portal",
+		SiteName = "Central Portal",
 		LogoUrl = "/images/logo.png",
 		BannerUrl = "/images/banner.png",
 		PrimaryColor = "#003366",
 		AccentColor = "#FFCC00",
-		HeaderText = "Welcome to the PTA Portal.",
+		HeaderText = "Welcome to Central Portal.",
 		CreatedAtUtc = DateTimeOffset.UtcNow,
 		UpdatedAtUtc = DateTimeOffset.UtcNow
 	};
@@ -139,7 +139,38 @@ public static class SeedData
 		// ------------------------------------------------------------
 		BackfillOrganizations(db);
 
+		// ------------------------------------------------------------
+		// 5. Retire the old "PTA Portal" default name
+		// ------------------------------------------------------------
+		RenameLegacyPortalDefaults(db);
+
 		db.SaveChanges();
+	}
+
+	// Installs seeded before the rename to Central Portal still carry the old
+	// PTA-branded defaults on the Portal site row (the defaults above only
+	// apply when the row is first created). Replace them only when they are
+	// still the exact old default text, so a name an admin chose on purpose is
+	// never overwritten. Idempotent: does nothing once renamed.
+	public static void RenameLegacyPortalDefaults(AppDbContext db)
+	{
+		var portal = db.Sites.FirstOrDefault(s => s.Id == DefaultPortalSiteId);
+		if (portal is null)
+			return;
+
+		var changed = false;
+		if (portal.SiteName == "PTA Portal")
+		{
+			portal.SiteName = DefaultPortalSite.SiteName;
+			changed = true;
+		}
+		if (portal.HeaderText == "Welcome to the PTA Portal.")
+		{
+			portal.HeaderText = DefaultPortalSite.HeaderText;
+			changed = true;
+		}
+		if (changed)
+			portal.UpdatedAtUtc = DateTimeOffset.UtcNow;
 	}
 
 	// Phase 1's "Existing Data Backfill": every Division/Local Unit Site
