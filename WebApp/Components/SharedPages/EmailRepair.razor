@@ -1,0 +1,88 @@
+@page "/email-repair"
+@using WebApp.Services
+@inject EmailRepairService EmailRepairService
+
+@* Deliberately unlinked — documented only in md/EmailRepair.md. Lets someone
+   who knows the SMTP account's real password re-save it when sending is broken
+   and nobody can sign in. Server details are never shown here. *@
+
+<PageTitle>Email repair</PageTitle>
+<HeadContent>
+    <meta name="robots" content="noindex, nofollow" />
+</HeadContent>
+
+<div class="d-flex justify-content-center" style="min-height: 60vh;">
+    <div class="card shadow-sm p-4 my-4" style="width: 100%; max-width: 440px;">
+        <h1 class="h4 mb-2">Repair email sending</h1>
+        <p class="text-muted small mb-4">
+            Enter the email account the site sends from and that account's current password.
+            If the mail server accepts them, the site saves the password and sign-in codes start working again.
+        </p>
+
+        @if (_result?.Outcome == EmailRepairOutcome.Repaired)
+        {
+            <div class="alert alert-success" role="status">
+                Email settings repaired. You can now <a href="/login">request a sign-in code</a>.
+            </div>
+        }
+        else
+        {
+            <form @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+                <div class="mb-3">
+                    <label for="repair-account" class="form-label">Sending email account</label>
+                    <input id="repair-account" class="form-control" type="text" autocomplete="username"
+                           @bind="_account" disabled="@_busy" />
+                </div>
+                <div class="mb-3">
+                    <label for="repair-password" class="form-label">Account password</label>
+                    <input id="repair-password" class="form-control" type="password" autocomplete="current-password"
+                           @bind="_password" disabled="@_busy" />
+                </div>
+
+                @if (_message is not null)
+                {
+                    <div class="alert @(_result?.Outcome == EmailRepairOutcome.Rejected ? "alert-warning" : "alert-danger")" role="alert">@_message</div>
+                }
+
+                <button type="submit" class="btn btn-primary w-100" disabled="@(_busy || string.IsNullOrWhiteSpace(_account) || string.IsNullOrEmpty(_password))">
+                    @(_busy ? "Checking with the mail server…" : "Check and save")
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+@code {
+    private string _account = string.Empty;
+    private string _password = string.Empty;
+    private bool _busy;
+    private string? _message;
+    private EmailRepairResult? _result;
+
+    private async Task SubmitAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(_account) || string.IsNullOrEmpty(_password))
+            return;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            _result = await EmailRepairService.RepairAsync(_account, _password);
+            _message = _result.Outcome switch
+            {
+                EmailRepairOutcome.Rejected => _result.AttemptsRemaining == 1
+                    ? "That didn't work. 1 attempt left before repair locks."
+                    : $"That didn't work. {_result.AttemptsRemaining} attempts left before repair locks.",
+                EmailRepairOutcome.Locked => "Email repair is locked after too many attempts. It has to be unlocked in the database.",
+                EmailRepairOutcome.NotConfigured => "Email sending hasn't been set up on this site yet.",
+                _ => null,
+            };
+        }
+        finally
+        {
+            _password = string.Empty;
+            _busy = false;
+        }
+    }
+}

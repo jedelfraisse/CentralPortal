@@ -143,10 +143,10 @@ Framework yet, so its next promotion carries those database migrations too.
   support tickets inside the app: a basic admin/developer view to read,
   reply to, assign, and close requests, so help requests don't get lost in a
   personal inbox. Do this after sign-in email works reliably.
-- **"Break glass" admin access.** If email breaks and nobody is signed in, there's
-  no way back in on stage or live without running the app locally with the
-  server's DataProtection keys. Options: a one-time recovery code written to the
-  server log, or email settings that can be overridden from the hosting panel.
+- **"Break glass" admin access.** Partly done: the hidden `/email-repair` page
+  (md/EmailRepair.md) fixes a wrong stored SMTP password without signing in.
+  Other lockouts (e.g. the mail server itself is down) still need the
+  local-run-with-server-keys routine.
 - **Self-host the Plus Jakarta Sans font.** The portal home loads it from Google
   Fonts for now.
 

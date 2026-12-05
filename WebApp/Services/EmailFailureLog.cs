@@ -33,6 +33,15 @@ public class EmailFailureLog(IWebHostEnvironment env, ILogger<EmailFailureLog> l
 			entry.Append("  ").Append(depth == 0 ? "" : "caused by ")
 				.Append(e.GetType().FullName).Append(": ").AppendLine(e.Message);
 
+		Append(entry.ToString());
+	}
+
+	// A one-line event with no exception (e.g. an email-repair attempt).
+	public void RecordEvent(string context, string message) =>
+		Append($"{DateTimeOffset.UtcNow:u} | {context} | {message}{Environment.NewLine}");
+
+	private void Append(string text)
+	{
 		try
 		{
 			lock (FileLock)
@@ -41,7 +50,7 @@ public class EmailFailureLog(IWebHostEnvironment env, ILogger<EmailFailureLog> l
 				var info = new FileInfo(FilePath);
 				if (info.Exists && info.Length > MaxBytes)
 					File.Move(FilePath, Path.ChangeExtension(FilePath, ".old.log"), overwrite: true);
-				File.AppendAllText(FilePath, entry.ToString());
+				File.AppendAllText(FilePath, text);
 			}
 		}
 		catch (Exception writeEx)

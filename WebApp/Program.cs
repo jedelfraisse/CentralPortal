@@ -109,6 +109,8 @@ builder.Services.AddScoped<LoginTrackingService>();
 builder.Services.AddScoped<LoginAnalyticsService>();
 builder.Services.AddScoped<UserModerationService>();
 builder.Services.AddSingleton<EmailFailureLog>();
+builder.Services.AddSingleton<ISmtpLoginChecker, MailKitSmtpLoginChecker>();
+builder.Services.AddScoped<EmailRepairService>();
 builder.Services.AddScoped<PasswordlessSignInService>();
 
 // ------------------------------------------------------------

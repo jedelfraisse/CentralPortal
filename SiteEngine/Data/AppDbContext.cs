@@ -119,6 +119,8 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 			entity.Property(x => x.SmtpUsername).HasMaxLength(255).IsRequired();
 			entity.Property(x => x.SmtpPassword).HasMaxLength(255).IsRequired();
 			entity.Property(x => x.UseSsl).IsRequired();
+			entity.Property(x => x.EmailRepairFailedAttempts).HasDefaultValue(0);
+			entity.Property(x => x.EmailRepairMaxAttempts).HasDefaultValue(5);
 
 			entity.Property(x => x.LogoTemplateUrl).HasMaxLength(512);
 			entity.Property(x => x.LogoTemplateFontFamily).HasMaxLength(100).IsRequired();

@@ -20,6 +20,14 @@ public class PortalConfig
 	// when blank, senders fall back to SmtpFromAddress.
 	public string SmtpReplyToAddress { get; set; } = string.Empty;
 
+	// Hidden /email-repair page (see md/EmailRepair.md): someone who knows the
+	// SMTP account's own password can re-save it when the stored one is wrong.
+	// Every failed attempt counts here; at EmailRepairMaxAttempts the page locks
+	// until someone resets EmailRepairFailedAttempts to 0 in SQL. There is
+	// deliberately no automatic unlock.
+	public int EmailRepairFailedAttempts { get; set; }
+	public int EmailRepairMaxAttempts { get; set; } = 5;
+
 	// The one global logo template (a real logo graphic, e.g. exported from
 	// Canva/PPT/Word) that PtaLogoGenerationService stamps a site's name onto,
 	// in place of the code-drawn placeholder badge. Null/empty means no

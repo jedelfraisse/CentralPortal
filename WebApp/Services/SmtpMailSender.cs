@@ -27,6 +27,19 @@ public static class SmtpMailSender
 	// really just a cold start.
 	private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
+	// Connects and logs in only — no message is sent. Throws when the server
+	// rejects the login (535 etc.), the TLS handshake fails, or it can't connect.
+	public static async Task VerifyLoginAsync(
+		string host, int port, bool useSsl, string username, string password,
+		CancellationToken cancellationToken = default)
+	{
+		using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
+		var socketOptions = useSsl ? SecureSocketOptions.Auto : SecureSocketOptions.None;
+		await client.ConnectAsync(host, port, socketOptions, cancellationToken);
+		await client.AuthenticateAsync(username, password, cancellationToken);
+		await client.DisconnectAsync(true, cancellationToken);
+	}
+
 	public static async Task SendAsync(
 		string host, int port, bool useSsl, string username, string password,
 		string fromAddress, string? replyToAddress, IEnumerable<string> toAddresses,
