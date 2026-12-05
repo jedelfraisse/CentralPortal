@@ -120,6 +120,22 @@ Tool UI does **not** live here. Each tool is a separate project at the repo root
 
 ---
 
+## **7a. Every Page Answers a Question (Important)**
+
+Each page exists to answer one or more questions for the person looking at it. Design the content around those questions, and write them in a header comment at the very top of the page file (below the `@page` lines) so anyone working on it knows what it's for. Example:
+
+```razor
+@page "/portal-tools"
+@* Questions this page answers:
+   - What tools does Central Portal offer (or plan to)?
+   - What could my group use them for?
+   - Can my group ask for a tool it needs? *@
+```
+
+If a page's purpose is better stated than asked, a one-line `Purpose:` is fine. Apply this to every new page, and add it to an existing page whenever you substantially change it. The portal and unit-site questions in [md/LaunchFocus.md](md/LaunchFocus.md) are the starting list.
+
+---
+
 ## **SharedPages/Home.razor**
 
 SharedPages/Home.razor is the universal entry point for all site types.  
