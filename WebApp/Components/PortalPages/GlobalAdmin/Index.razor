@@ -5,54 +5,54 @@
 
 <PageTitle>Global Admin</PageTitle>
 
-@if (_stats is not null)
-{
-    <div class="row text-center g-3 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="fs-4 fw-bold">@_stats.DivisionCount</div>
-            <div class="text-muted small">Divisions</div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="fs-4 fw-bold">@_stats.UnitCount</div>
-            <div class="text-muted small">Local Units</div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="fs-4 fw-bold">@_stats.UserCount</div>
-            <div class="text-muted small">Users</div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="fs-4 fw-bold">@_stats.MembershipCount</div>
-            <div class="text-muted small">Role Assignments</div>
-        </div>
-    </div>
-}
+<div class="d-flex flex-column gap-4">
+    @if (_stats is not null)
+    {
+        <section class="ga-stats" aria-label="Portal at a glance">
+            @foreach (var stat in Stats)
+            {
+                <div class="ga-stat">
+                    <span class="ga-icon-tile @(stat.Tile)">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@stat.Icon"></path></svg>
+                    </span>
+                    <span>
+                        <span class="ga-stat-value">@stat.Value.ToString("N0")</span>
+                        <span class="ga-stat-label">@stat.Label</span>
+                    </span>
+                </div>
+            }
+        </section>
+    }
 
-<div class="ga-overview-cards">
-    <div class="card shadow-sm ga-overview-card">
-        <div class="card-body ga-overview-card">
-            <h6 class="card-title">Identity &amp; Access</h6>
-            <p class="card-text text-muted mb-0">Custom domains, the user directory, role &amp; permission assignments, and login analytics for everyone signed in across the portal.</p>
-            <a class="btn btn-sm btn-outline-primary mt-auto" href="/globaladmin/identity">Manage Identity &amp; Access &rarr;</a>
-        </div>
-    </div>
-    <div class="card shadow-sm ga-overview-card">
-        <div class="card-body ga-overview-card">
-            <h6 class="card-title">Sites &amp; Content</h6>
-            <p class="card-text text-muted mb-0">Divisions and Local Units, portal branding, form templates, and submitted requests.</p>
-            <a class="btn btn-sm btn-outline-primary mt-auto" href="/globaladmin/sites">Manage Sites &amp; Content &rarr;</a>
-        </div>
-    </div>
-    <div class="card shadow-sm ga-overview-card">
-        <div class="card-body ga-overview-card">
-            <h6 class="card-title">System &amp; Developer</h6>
-            <p class="card-text text-muted mb-0">Developer diagnostics, system logs, background jobs, feature flags, environment information, and system settings (global settings, database connection, and email server).</p>
-            <a class="btn btn-sm btn-outline-primary mt-auto" href="/globaladmin/system">Manage System &amp; Developer &rarr;</a>
-        </div>
+    <h2 class="ga-overview-heading">Where to next?</h2>
+
+    <div class="ga-overview-cards">
+        @foreach (var section in GlobalAdminLayout.Sections.Skip(1))
+        {
+            <a class="ga-overview-card" href="@section.Href">
+                <span class="ga-icon-tile @(string.IsNullOrEmpty(section.Tile) ? "" : $"ga-icon-tile--{section.Tile}")">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@section.Icon"></path></svg>
+                </span>
+                <h2>@section.Name</h2>
+                <p>@section.Description</p>
+                <span class="ga-card-go">Open @section.Name &rarr;</span>
+            </a>
+        }
     </div>
 </div>
 
 @code {
+    private record Stat(string Label, int Value, string Icon, string Tile);
+
     private SystemStats? _stats;
+
+    private IEnumerable<Stat> Stats => _stats is null ? [] :
+    [
+        new("Divisions", _stats.DivisionCount, AdminIcons.Building, "ga-icon-tile--navy"),
+        new("Local Units", _stats.UnitCount, AdminIcons.School, "ga-icon-tile--yellow"),
+        new("Users", _stats.UserCount, AdminIcons.User, "ga-icon-tile--green"),
+        new("Role assignments", _stats.MembershipCount, AdminIcons.Key, "ga-icon-tile--purple"),
+    ];
 
     protected override async Task OnInitializedAsync()
     {

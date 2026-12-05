@@ -1,64 +1,107 @@
 /* --------------------------------------------------
-   Global Admin — control center shell
-   Loaded once by GlobalAdminLayout and shared by every
-   /globaladmin page and section layout underneath it.
+   Global Admin — control center shell and theme.
+   Loaded once by GlobalAdminLayout and shared by every /globaladmin page and
+   section layout underneath it. Same look as the portal home page: navy
+   #003366, yellow #FFCC00, soft blue-grey grounds, rounded cards, Plus
+   Jakarta Sans. Bootstrap components are restyled only inside .ga-shell, so
+   pages keep their own markup and nothing outside the admin area changes.
 -------------------------------------------------- */
 
 .ga-shell {
+    --ga-navy: #003366;
+    --ga-navy-dark: #002447;
+    --ga-yellow: #FFCC00;
+    --ga-ink: #1A2433;
+    --ga-muted: #4A5568;
+    --ga-ground: #F6F8FB;
+    --ga-line: #E1E7EF;
+    --ga-tint: #EAF1FA;
+
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--ga-ink);
+}
+
+/* ---------- Header band ---------- */
+.ga-header {
+    position: relative;
+    overflow: hidden;
+    background: var(--ga-navy);
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 28px 28px 20px;
+}
+
+.ga-header-ring {
+    position: absolute;
+    right: -90px;
+    top: -110px;
+    opacity: .16;
+    pointer-events: none;
+}
+
+.ga-eyebrow {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ga-yellow);
 }
 
 .ga-header .ga-title {
-    margin-bottom: 0.15rem;
+    margin: 0 0 6px;
+    font-size: clamp(26px, 4vw, 34px);
+    font-weight: 800;
+    letter-spacing: -.01em;
 }
 
 .ga-header .ga-subtitle {
-    margin-bottom: 0;
+    margin: 0 0 20px;
+    max-width: 640px;
+    color: #D3DEEC;
+    font-size: 16px;
 }
 
-/* ---------- Top-level section switcher ---------- */
-/* flex-wrap (not overflow-x/auto-scroll) is what keeps this from ever
-   growing its own mini horizontal scrollbar — it just wraps to a second
-   row on narrow viewports instead. */
+/* ---------- Top-level section switcher (inside the header) ---------- */
+/* flex-wrap (not horizontal scroll) so it wraps to a second row on phones. */
 .ga-top-nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    border-bottom: 1px solid #e5e7eb;
-    padding-bottom: 1rem;
+    gap: 8px;
+    position: relative;
 }
 
 .ga-top-link {
     display: inline-flex;
     align-items: center;
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    color: #374151;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .1);
+    color: #FFFFFF;
     text-decoration: none;
-    font-size: 0.95rem;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 700;
     white-space: nowrap;
     transition: background-color .15s ease, color .15s ease;
 }
 
-.ga-top-link:hover {
-    background: #f3f4f6;
-    color: #15803d;
-}
+.ga-top-link svg { flex: none; }
 
-.ga-top-link.active {
-    background: #2f9e44;
-    color: #ffffff;
-}
+.ga-top-link:hover { background: rgba(255, 255, 255, .2); color: #FFFFFF; }
 
-/* ---------- Section layout: left nav + right content ---------- */
+.ga-top-link.active { background: var(--ga-yellow); color: var(--ga-ink); }
+
+/* ---------- Section layout: left menu card + content ---------- */
 .ga-section {
     display: grid;
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 230px minmax(0, 1fr);
     align-items: start;
-    gap: 2rem;
+    gap: 1.5rem;
 }
 
 .ga-section-nav {
@@ -67,75 +110,227 @@
     gap: 2px;
     position: sticky;
     top: 80px;
+    background: #FFFFFF;
+    border: 1px solid var(--ga-line);
+    border-radius: 16px;
+    padding: 10px;
 }
 
 .ga-section-link {
-    padding: 0.55rem 0.75rem;
-    border-radius: 8px;
-    color: #374151;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--ga-ink);
     text-decoration: none;
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-
-.ga-section-link:hover {
-    background: #f3f4f6;
-    color: #15803d;
-}
-
-.ga-section-link.active {
-    background: #eaf7ec;
-    color: #15803d;
+    font-size: 14px;
     font-weight: 600;
 }
 
-/* Non-link group header inside .ga-section-nav (e.g. "System Settings" over
-   its Global Settings / Database Connection / Email Server children). */
+.ga-section-link:hover { background: var(--ga-ground); color: var(--ga-navy); }
+
+.ga-section-link.active { background: var(--ga-navy); color: #FFFFFF; }
+
+/* Non-link group header inside .ga-section-nav (e.g. "System Settings"). */
 .ga-section-nav-group {
-    margin-top: 0.75rem;
-    padding: 0 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 700;
+    margin-top: 10px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #9ca3af;
+    letter-spacing: .06em;
+    color: #8A6A00;
 }
 
-.ga-section-sublink {
-    padding-left: 1.5rem;
+.ga-section-sublink { padding-left: 24px; }
+
+.ga-section-content { min-width: 0; }
+
+/* ---------- Overview page ---------- */
+.ga-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
 }
 
-.ga-section-content {
-    min-width: 0;
+.ga-stat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #FFFFFF;
+    border: 1px solid var(--ga-line);
+    border-radius: 16px;
+    padding: 18px;
 }
 
-/* ---------- Overview cards ---------- */
+.ga-stat-value { display: block; font-size: 28px; font-weight: 800; line-height: 1; color: var(--ga-navy); }
+.ga-stat-label { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ga-muted); }
+
+.ga-icon-tile {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ga-tint);
+    color: var(--ga-navy);
+}
+
+.ga-icon-tile--navy { background: var(--ga-navy); color: #FFFFFF; }
+.ga-icon-tile--yellow { background: #FFF2BF; color: #5A4300; }
+.ga-icon-tile--green { background: #E6F4EA; color: #276749; }
+.ga-icon-tile--purple { background: #EFE9FB; color: #553C9A; }
+
+.ga-overview-heading { margin: 8px 0 0; font-size: 20px; font-weight: 800; }
+
 .ga-overview-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
 }
 
 .ga-overview-card {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 10px;
     height: 100%;
+    background: #FFFFFF;
+    border: 1px solid var(--ga-line);
+    border-radius: 18px;
+    padding: 22px;
+    color: var(--ga-ink);
+    text-decoration: none;
+    transition: box-shadow .15s, transform .15s;
 }
 
-.ga-overview-card .card-title {
-    margin-bottom: 0;
+a.ga-overview-card:hover, a.ga-overview-card:focus-visible {
+    color: var(--ga-ink);
+    box-shadow: 0 10px 28px rgba(0, 51, 102, .12);
+    transform: translateY(-2px);
 }
+
+.ga-overview-card h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.ga-overview-card p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ga-muted); }
+.ga-overview-card .ga-card-go { margin-top: auto; font-size: 14px; font-weight: 700; color: var(--ga-navy); }
+
+/* ---------- Bootstrap components, admin-only theme ---------- */
+.ga-shell h5, .ga-shell h6, .ga-shell .h5, .ga-shell .h6 { font-weight: 800; }
+
+.ga-shell .card {
+    border: 1px solid var(--ga-line);
+    border-radius: 16px;
+    box-shadow: none;
+}
+
+.ga-shell .card.shadow-sm { box-shadow: 0 4px 16px rgba(0, 51, 102, .06) !important; }
+
+.ga-shell .card-header, .ga-shell .card-footer {
+    background: var(--ga-ground);
+    border-color: var(--ga-line);
+}
+
+.ga-shell .card-header:first-child { border-radius: 15px 15px 0 0; }
+.ga-shell .card-footer:last-child { border-radius: 0 0 15px 15px; }
+
+.ga-shell .btn { border-radius: 10px; font-weight: 700; }
+
+.ga-shell .btn-primary {
+    --bs-btn-bg: var(--ga-navy);
+    --bs-btn-border-color: var(--ga-navy);
+    --bs-btn-hover-bg: var(--ga-navy-dark);
+    --bs-btn-hover-border-color: var(--ga-navy-dark);
+    --bs-btn-active-bg: var(--ga-navy-dark);
+    --bs-btn-active-border-color: var(--ga-navy-dark);
+    --bs-btn-disabled-bg: var(--ga-navy);
+    --bs-btn-disabled-border-color: var(--ga-navy);
+}
+
+.ga-shell .btn-outline-primary {
+    --bs-btn-color: var(--ga-navy);
+    --bs-btn-border-color: var(--ga-navy);
+    --bs-btn-hover-bg: var(--ga-navy);
+    --bs-btn-hover-border-color: var(--ga-navy);
+    --bs-btn-active-bg: var(--ga-navy-dark);
+    --bs-btn-active-border-color: var(--ga-navy-dark);
+}
+
+.ga-shell .btn-outline-secondary {
+    --bs-btn-color: var(--ga-ink);
+    --bs-btn-border-color: #C5CEDA;
+    --bs-btn-hover-color: var(--ga-ink);
+    --bs-btn-hover-bg: var(--ga-ground);
+    --bs-btn-hover-border-color: #A0AEC0;
+    --bs-btn-active-color: var(--ga-ink);
+    --bs-btn-active-bg: var(--ga-tint);
+    --bs-btn-active-border-color: #A0AEC0;
+}
+
+.ga-shell .form-control, .ga-shell .form-select {
+    border-radius: 10px;
+    border-color: #C5CEDA;
+}
+
+.ga-shell .form-control:focus, .ga-shell .form-select:focus, .ga-shell .form-check-input:focus {
+    border-color: var(--ga-navy);
+    box-shadow: 0 0 0 3px rgba(0, 51, 102, .2);
+}
+
+.ga-shell .form-check-input:checked { background-color: var(--ga-navy); border-color: var(--ga-navy); }
+
+.ga-shell .form-label, .ga-shell .col-form-label { font-weight: 600; }
+
+.ga-shell .table { --bs-table-hover-bg: var(--ga-ground); }
+
+.ga-shell .table > thead th {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--ga-muted);
+    border-bottom-color: var(--ga-line);
+    background: transparent;
+}
+
+.ga-shell .table > :not(caption) > * > * { border-bottom-color: var(--ga-line); }
+
+.ga-shell .badge { border-radius: 999px; font-weight: 700; padding: .4em .7em; }
+
+.ga-shell .alert { border-radius: 12px; }
+
+.ga-shell .list-group { border-radius: 14px; }
+.ga-shell .list-group-item { border-color: var(--ga-line); }
+.ga-shell .list-group-item.active { background: var(--ga-navy); border-color: var(--ga-navy); }
+
+.ga-shell .nav-tabs { border-bottom-color: var(--ga-line); gap: 4px; }
+
+.ga-shell .nav-tabs .nav-link {
+    border: 0;
+    border-radius: 10px 10px 0 0;
+    color: var(--ga-muted);
+    font-weight: 700;
+}
+
+.ga-shell .nav-tabs .nav-link:hover { color: var(--ga-navy); background: var(--ga-ground); }
+
+.ga-shell .nav-tabs .nav-link.active {
+    color: var(--ga-navy);
+    background: transparent;
+    box-shadow: inset 0 -3px 0 var(--ga-yellow);
+}
+
+.ga-shell a:not(.btn):not(.ga-top-link):not(.ga-section-link):not(.ga-overview-card):not(.nav-link):not(.list-group-item) {
+    color: var(--ga-navy);
+}
+
+.ga-shell .modal-content { border: 0; border-radius: 18px; }
 
 /* ---------- "Current Configuration" summary panels ---------- */
 /* Used by Database Connection and Email Server's read-only summary cards.
-   ConfigItem renders label-above-value cells into this grid; unlike
-   FieldBox's compact inline chip (built for a table row), this is sized for
-   a spacious standalone panel. */
+   ConfigItem renders label-above-value cells into this grid. */
 .config-panel .card-title {
     margin-bottom: 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid #eef0f2;
+    padding-bottom: .75rem;
+    border-bottom: 1px solid #EEF0F2;
 }
 
 .config-grid {
@@ -147,22 +342,22 @@
 .config-item {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: .3rem;
     min-width: 0;
 }
 
 .config-item-label {
-    font-size: 0.72rem;
+    font-size: .72rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #9ca3af;
+    letter-spacing: .04em;
+    color: #6B7280;
 }
 
 .config-item-value {
-    font-size: 0.9rem;
+    font-size: .9rem;
     font-weight: 600;
-    color: #1f2937;
+    color: #1F2937;
     font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -170,20 +365,17 @@
     text-decoration: none;
 }
 
-a.config-item-value:hover {
-    text-decoration: underline;
-    color: #15803d;
-}
+a.config-item-value:hover { text-decoration: underline; color: #003366; }
 
 .config-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: .4rem;
     width: fit-content;
     max-width: 100%;
-    padding: 0.2rem 0.65rem;
+    padding: .2rem .65rem;
     border-radius: 999px;
-    font-size: 0.8rem;
+    font-size: .8rem;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -199,18 +391,18 @@ a.config-item-value:hover {
     flex: none;
 }
 
-.config-pill--success { background: #eaf7ec; color: #15803d; }
-.config-pill--warning { background: #fef3c7; color: #b45309; }
-.config-pill--neutral { background: #f3f4f6; color: #6b7280; }
+.config-pill--success { background: #E6F4EA; color: #276749; }
+.config-pill--warning { background: #FEF3C7; color: #92400E; }
+.config-pill--neutral { background: #EDF0F4; color: #4A5568; }
 
 @media (max-width: 576px) {
-    .config-grid {
-        grid-template-columns: 1fr 1fr;
-    }
+    .config-grid { grid-template-columns: 1fr 1fr; }
 }
 
-/* ---------- Breakpoint: stack the section nav above its content ---------- */
+/* ---------- Phones: stack the section menu above its content ---------- */
 @media (max-width: 768px) {
+    .ga-header { padding: 22px 18px 16px; border-radius: 16px; }
+
     .ga-section {
         grid-template-columns: 1fr;
         gap: 1rem;
@@ -220,20 +412,24 @@ a.config-item-value:hover {
         position: static;
         flex-direction: row;
         flex-wrap: wrap;
-        border-bottom: 1px solid #e5e7eb;
-        padding-bottom: 0.75rem;
     }
 
-    /* In the stacked row layout there's no "above the children" visual grouping
-       left, so the group header collapses to an inline chip instead of a
-       full-width label, and its children lose the indent that implied nesting. */
+    /* In the row layout there's no visual nesting, so the group header
+       becomes an inline label and its children lose their indent. */
     .ga-section-nav-group {
         margin-top: 0;
-        padding: 0.55rem 0.25rem;
+        padding: 10px 6px;
         align-self: center;
     }
 
-    .ga-section-sublink {
-        padding-left: 0.75rem;
-    }
+    .ga-section-sublink { padding-left: 12px; }
+}
+
+/* Page headings: admin pages open with an <h5> title directly in the
+   section content; give it page-title weight. */
+.ga-section-content > h5:first-of-type,
+.ga-section-content > .ga-page-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 16px;
 }

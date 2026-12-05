@@ -9,6 +9,11 @@
 @inject SiteRoleResolver SiteRoleResolver
 
 <link href="global-admin.css" rel="stylesheet" />
+<HeadContent>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" />
+</HeadContent>
 
 @if (_loaded)
 {
@@ -20,19 +25,24 @@
     {
         <div class="container">
             <div class="ga-shell">
-                <div class="ga-header">
-                    <h1 class="ga-title">Global Admin</h1>
-                    <p class="ga-subtitle text-muted">The central control center for the Portal — identity, sites, and system tools all in one place.</p>
-                </div>
+                <header class="ga-header">
+                    <svg class="ga-header-ring" width="300" height="300" viewBox="0 0 300 300" aria-hidden="true">
+                        <circle cx="150" cy="150" r="130" fill="none" stroke="#FFCC00" stroke-width="34"></circle>
+                    </svg>
+                    <p class="ga-eyebrow">Global Admin</p>
+                    <h1 class="ga-title">Control center</h1>
+                    <p class="ga-subtitle">People, communities, branding and system settings for the whole portal, all in one place.</p>
 
-                <nav class="ga-top-nav" aria-label="Global Admin sections">
-                    <NavLink class="ga-top-link" href="/globaladmin" Match="NavLinkMatch.All">Overview</NavLink>
-                    <NavLink class="ga-top-link" href="/globaladmin/identity">Identity &amp; Access</NavLink>
-                    <NavLink class="ga-top-link" href="/globaladmin/sites">Sites &amp; Content</NavLink>
-                    <NavLink class="ga-top-link" href="/globaladmin/organizations">Organizations</NavLink>
-                    <NavLink class="ga-top-link" href="/globaladmin/branding">Branding</NavLink>
-                    <NavLink class="ga-top-link" href="/globaladmin/system">System &amp; Developer</NavLink>
-                </nav>
+                    <nav class="ga-top-nav" aria-label="Global Admin sections">
+                        @foreach (var section in Sections)
+                        {
+                            <NavLink class="ga-top-link" href="@section.Href" Match="@(section.Exact ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@section.Icon"></path></svg>
+                                @section.Name
+                            </NavLink>
+                        }
+                    </nav>
+                </header>
 
                 <div class="ga-body">
                     @Body
@@ -53,6 +63,24 @@
 
     private bool _loaded;
     private bool _hasAccess;
+
+    // Shared with the Overview page so its cards always match this menu.
+    public record AdminSection(string Name, string Href, string Description, string Icon, string Tile, bool Exact = false);
+
+    public static readonly AdminSection[] Sections =
+    [
+        new("Overview", "/globaladmin", "", AdminIcons.Grid, "", Exact: true),
+        new("Identity & Access", "/globaladmin/identity",
+            "Domains, the user directory, roles and permissions, and sign-in analytics.", AdminIcons.People, "navy"),
+        new("Sites & Content", "/globaladmin/sites",
+            "Divisions and Local Units, form templates, and submitted requests.", AdminIcons.Globe, "yellow"),
+        new("Organizations", "/globaladmin/organizations",
+            "Organization types and their levels and cycles, every organization, and parent access grants.", AdminIcons.Tree, "green"),
+        new("Branding", "/globaladmin/branding",
+            "The logo template every site's generated logo is stamped from.", AdminIcons.Palette, "purple"),
+        new("System & Developer", "/globaladmin/system",
+            "Diagnostics, logs, background jobs, feature flags, and global, database and email settings.", AdminIcons.Gear, ""),
+    ];
 
     protected override async Task OnInitializedAsync()
     {

@@ -19,9 +19,18 @@
     }
     else
     {
+        <link href="global-admin.css" rel="stylesheet" />
         <div class="container">
-            <h1 class="mb-4">Site Admin</h1>
-            <p class="text-muted">Sites where you hold the Site Admin role, and their current status.</p>
+            <div class="ga-shell">
+            <header class="ga-header">
+                <svg class="ga-header-ring" width="300" height="300" viewBox="0 0 300 300" aria-hidden="true">
+                    <circle cx="150" cy="150" r="130" fill="none" stroke="#FFCC00" stroke-width="34"></circle>
+                </svg>
+                <p class="ga-eyebrow">Site admin</p>
+                <h1 class="ga-title">Your sites</h1>
+                <p class="ga-subtitle">Sites where you hold the Site Admin role, and their current status.</p>
+            </header>
+            <div>
 
             @if (_adminSites.Count == 0)
             {
@@ -52,6 +61,8 @@
             }
 
             <ComingSoonBox Title="Site Settings" Description="Per-site configuration such as branding, contact info, and school year defaults." />
+            </div>
+            </div>
         </div>
     }
 }

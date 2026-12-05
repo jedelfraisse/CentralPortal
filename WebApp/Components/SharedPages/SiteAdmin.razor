@@ -24,9 +24,18 @@
     }
     else
     {
+        <link href="global-admin.css" rel="stylesheet" />
         <div class="container">
-            <h1 class="mb-1">@_site.SiteName Admin</h1>
-            <p class="text-muted mb-4">Branding for this @(_site.SiteType == SiteType.Division ? "Division" : "Local Unit").</p>
+            <div class="ga-shell">
+            <header class="ga-header">
+                <svg class="ga-header-ring" width="300" height="300" viewBox="0 0 300 300" aria-hidden="true">
+                    <circle cx="150" cy="150" r="130" fill="none" stroke="#FFCC00" stroke-width="34"></circle>
+                </svg>
+                <p class="ga-eyebrow">Site admin</p>
+                <h1 class="ga-title">@_site.SiteName</h1>
+                <p class="ga-subtitle">Logos and branding for this @(_site.SiteType == SiteType.Division ? "Division" : "Local Unit").</p>
+            </header>
+            <div>
 
             <div class="card shadow-sm mb-4">
                 <div class="card-body">
@@ -74,6 +83,8 @@
                     <ImageUploadField Label="District Logo" CurrentUrl="_site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="SaveDistrictLogoAsync" />
                     <ImageUploadField Label="Partner Logo" CurrentUrl="_site.PartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="SavePartnerLogoAsync" />
                 </div>
+            </div>
+            </div>
             </div>
         </div>
     }
