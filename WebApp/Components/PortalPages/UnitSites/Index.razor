@@ -9,55 +9,76 @@
    Organization. A future phase may rename the route itself (e.g. to
    /communities) once this has proven out. *@
 
-<div class="container">
-    <h1>Community Directory</h1>
-    <p class="lead">Browse communities in the directory</p>
+<PageTitle>Community Directory — Central Portal</PageTitle>
 
-    <div class="row g-2 mb-3 align-items-center">
-        <div class="col-sm-6">
-            <input type="search" class="form-control" placeholder="Search by name..."
+<div class="cp-page">
+    <PageHero Eyebrow="Community Directory" Title="Find your community">
+        <Subtitle>
+            Schools, PTAs, booster clubs, councils and community groups. Pick one to see
+            its news, events and how to get involved.
+        </Subtitle>
+    </PageHero>
+
+    <section class="d-flex flex-column gap-3">
+        <div class="cp-controls">
+            <label for="directory-search" class="visually-hidden">Search communities</label>
+            <input id="directory-search" type="search" class="cp-search"
+                   placeholder="Search by school or group name"
                    value="@_searchText" @oninput="OnSearchChanged" />
         </div>
-        <div class="col-sm-4">
-            <select class="form-select" value="@_organizationTypeId" @onchange="OnTypeChanged">
-                <option value="">All Organization Types</option>
+
+        @if (_types.Count > 0)
+        {
+            <div class="cp-chips" role="group" aria-label="Filter by type">
+                <button type="button" class="cp-chip @(_organizationTypeId is null ? "active" : "")"
+                        aria-pressed="@((_organizationTypeId is null).ToString().ToLowerInvariant())"
+                        @onclick="() => SetType(null)">All</button>
                 @foreach (var type in _types)
                 {
-                    <option value="@type.Id">@type.Name</option>
+                    var id = type.Id;
+                    <button type="button" class="cp-chip @(_organizationTypeId == id ? "active" : "")"
+                            aria-pressed="@((_organizationTypeId == id).ToString().ToLowerInvariant())"
+                            @onclick="() => SetType(id)">@type.Name</button>
                 }
-            </select>
-        </div>
-        <div class="col-sm-2 text-muted small text-sm-end">
+            </div>
+        }
+
+        <p class="cp-count" aria-live="polite">
             @_organizations.Count communit@(_organizations.Count == 1 ? "y" : "ies")
-        </div>
-    </div>
+        </p>
+    </section>
 
     @if (_loading)
     {
-        <p class="text-muted">Loading&hellip;</p>
+        <p class="cp-empty">Loading communities&hellip;</p>
     }
     else if (_organizations.Count == 0)
     {
-        <p class="text-muted">No communities match your search.</p>
+        <p class="cp-empty">
+            @(string.IsNullOrWhiteSpace(_searchText) && _organizationTypeId is null
+                ? "No communities are listed yet. Check back soon!"
+                : "No communities match your search.")
+        </p>
     }
     else
     {
-        <div class="list-group mb-3">
+        <div class="cp-community-grid">
             @foreach (var org in _organizations)
             {
-                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
-                   href="@($"/communities/{org.IdentifierValue ?? org.Id.ToString()}")">
-                    <div>
-                        <div class="fw-semibold">@org.Name</div>
-                        <span class="text-muted small">
+                var (bg, ink) = CommunityFinder.BadgeColors(org.Name);
+                <a class="cp-community" href="@($"/communities/{Uri.EscapeDataString(org.IdentifierValue ?? org.Id.ToString())}")">
+                    <span class="cp-badge" style="background: @bg; color: @ink" aria-hidden="true">@CommunityFinder.Initials(org.Name)</span>
+                    <span class="cp-community-text">
+                        <span class="cp-community-name">@org.Name</span>
+                        <span class="cp-community-meta">
                             @org.OrganizationTypeName &middot; @org.OrganizationLevelName
                             @if (org.ParentOrganizationName is not null)
                             {
                                 <text> &middot; part of @org.ParentOrganizationName</text>
                             }
                         </span>
-                    </div>
-                    <span class="badge text-bg-light border">@PresenceLabel(org.PresenceType)</span>
+                    </span>
+                    <span class="cp-tag">@PresenceLabel(org.PresenceType)</span>
                 </a>
             }
         </div>
@@ -74,6 +95,7 @@
     private string _searchText = string.Empty;
     private int? _organizationTypeId;
     private bool _loading = true;
+    private int _loadVersion;
 
     protected override async Task OnInitializedAsync()
     {
@@ -83,8 +105,12 @@
 
     private async Task LoadAsync()
     {
-        _loading = true;
-        _organizations = await OrganizationService.GetDirectoryOrganizationsAsync(_searchText, _organizationTypeId);
+        // Typing fires a load per keystroke; only the newest one may win.
+        var version = ++_loadVersion;
+        var results = await OrganizationService.GetDirectoryOrganizationsAsync(_searchText, _organizationTypeId);
+        if (version != _loadVersion)
+            return;
+        _organizations = results;
         _loading = false;
     }
 
@@ -94,17 +120,16 @@
         return LoadAsync();
     }
 
-    private Task OnTypeChanged(ChangeEventArgs e)
+    private Task SetType(int? typeId)
     {
-        var value = e.Value?.ToString();
-        _organizationTypeId = string.IsNullOrEmpty(value) ? null : int.Parse(value);
+        _organizationTypeId = typeId;
         return LoadAsync();
     }
 
     private static string PresenceLabel(PresenceType type) => type switch
     {
-        PresenceType.Hosted => "Hosted",
-        PresenceType.External => "External Website",
-        _ => "Directory Listing"
+        PresenceType.Hosted => "Website here",
+        PresenceType.External => "Own website",
+        _ => "Listing"
     };
 }

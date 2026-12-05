@@ -1,0 +1,352 @@
+/* --------------------------------------------------
+   Portal pages — the supporting public pages (directory, community profile,
+   tools, organization types, dashboard, sign-in) in the same look as the
+   portal home: navy #003366, yellow #FFCC00, soft blue-grey ground, rounded
+   cards, Plus Jakarta Sans. Everything is scoped to .cp-page, so pages that
+   don't opt in are untouched. Loaded once from App.razor.
+-------------------------------------------------- */
+
+.cp-page {
+    --cp-navy: #003366;
+    --cp-navy-dark: #002447;
+    --cp-yellow: #FFCC00;
+    --cp-ink: #1A2433;
+    --cp-muted: #4A5568;
+    --cp-ground: #F6F8FB;
+    --cp-line: #E1E7EF;
+    --cp-tint: #EAF1FA;
+
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--cp-ink);
+}
+
+.cp-page h1, .cp-page h2, .cp-page h3, .cp-page h4, .cp-page h5 { font-family: inherit; font-weight: 800; }
+
+/* ---------- Header band (PageHero) ---------- */
+.cp-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--cp-navy);
+    color: #FFFFFF;
+    border-radius: 24px;
+    padding: 40px 36px;
+}
+
+.cp-hero-ring { position: absolute; right: -100px; top: -120px; opacity: .16; pointer-events: none; }
+
+.cp-hero-inner { position: relative; max-width: 760px; }
+
+.cp-hero-back {
+    display: inline-block;
+    margin-bottom: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, .85);
+    text-decoration: none;
+}
+.cp-hero-back:hover { color: #FFFFFF; text-decoration: underline; }
+
+.cp-eyebrow {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--cp-yellow);
+}
+
+.cp-hero h1 {
+    margin: 0 0 10px;
+    font-size: clamp(30px, 5vw, 44px);
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1.1;
+}
+
+.cp-hero-sub { margin: 0; font-size: 18px; line-height: 1.6; color: rgba(255, 255, 255, .88); }
+.cp-hero-sub a { color: #FFFFFF; font-weight: 700; }
+
+.cp-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+/* ---------- Buttons (match the home page) ---------- */
+.cp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 12px 24px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.cp-btn:disabled { opacity: .65; cursor: default; }
+.cp-btn-accent { background: var(--cp-yellow); color: var(--cp-ink); }
+.cp-btn-accent:hover { background: #F0BE00; color: var(--cp-ink); }
+.cp-btn-navy { background: var(--cp-navy); color: #FFFFFF; }
+.cp-btn-navy:hover { background: var(--cp-navy-dark); color: #FFFFFF; }
+.cp-btn-ghost { border-color: rgba(255, 255, 255, .6); color: #FFFFFF; }
+.cp-btn-ghost:hover { background: rgba(255, 255, 255, .1); color: #FFFFFF; }
+.cp-btn-outline { border-color: var(--cp-navy); color: var(--cp-navy); background: #FFFFFF; }
+.cp-btn-outline:hover { background: rgba(0, 51, 102, .06); color: var(--cp-navy); }
+.cp-btn-block { width: 100%; }
+.cp-btn-sm { min-height: 40px; padding: 8px 16px; font-size: 15px; border-radius: 10px; }
+
+/* ---------- Sections and panels ---------- */
+.cp-section-title { margin: 0 0 6px; font-size: clamp(22px, 3vw, 28px); }
+.cp-section-lead { margin: 0 0 20px; font-size: 17px; line-height: 1.6; color: var(--cp-muted); max-width: 760px; }
+
+.cp-panel {
+    background: #FFFFFF;
+    border: 1px solid var(--cp-line);
+    border-radius: 20px;
+    padding: 28px;
+}
+
+.cp-panel-butter { background: #FFF6D6; border-color: #F2E2A6; }
+
+.cp-muted { color: var(--cp-muted); }
+.cp-empty { color: var(--cp-muted); font-size: 16px; margin: 0; }
+
+/* ---------- Card grid (tools, organization types) ---------- */
+.cp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.cp-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--cp-line);
+    border-radius: 20px;
+    padding: 24px;
+    color: var(--cp-ink);
+    text-decoration: none;
+}
+.cp-card h2, .cp-card h3 { margin: 0; font-size: 20px; }
+.cp-card p { margin: 0; color: var(--cp-muted); line-height: 1.6; }
+
+a.cp-card { transition: box-shadow .15s, transform .15s; }
+a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8px 24px rgba(0, 51, 102, .12); transform: translateY(-2px); }
+
+.cp-icon-tile {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    background: var(--cp-tint);
+    color: var(--cp-navy);
+}
+.cp-icon-tile--yellow { background: #FFF1B8; color: #6B5000; }
+.cp-icon-tile--green { background: #E3F3E9; color: #2F7D4F; }
+.cp-icon-tile--purple { background: #EEE8FA; color: #6B46C1; }
+.cp-icon-tile--orange { background: #FCEBDF; color: #B7501A; }
+
+.cp-tag {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--cp-tint);
+    color: var(--cp-navy);
+}
+.cp-tag--soon { background: #FFF1B8; color: #6B5000; }
+.cp-tag--on-navy { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
+
+/* ---------- Directory: search, chips, community cards ---------- */
+.cp-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+.cp-search {
+    flex: 1 1 320px;
+    min-width: 0;
+    font: inherit;
+    font-size: 16px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1px solid #C5CEDA;
+    background: #FFFFFF;
+}
+.cp-search:focus { outline: 3px solid rgba(0, 51, 102, .3); border-color: var(--cp-navy); }
+
+.cp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.cp-chip {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid #C5CEDA;
+    background: #FFFFFF;
+    color: var(--cp-ink);
+    cursor: pointer;
+}
+.cp-chip.active { background: var(--cp-navy); border-color: var(--cp-navy); color: #FFFFFF; }
+
+.cp-count { margin: 0; font-size: 15px; font-weight: 600; color: var(--cp-muted); }
+
+.cp-community-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.cp-community {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    text-decoration: none;
+    color: var(--cp-ink);
+    background: #FFFFFF;
+    border: 1px solid var(--cp-line);
+    border-radius: 16px;
+    padding: 16px;
+    transition: box-shadow .15s, transform .15s;
+}
+.cp-community:hover, .cp-community:focus-visible { color: var(--cp-ink); box-shadow: 0 8px 24px rgba(0, 51, 102, .12); transform: translateY(-2px); }
+
+.cp-badge {
+    flex: 0 0 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+}
+.cp-badge-lg { flex-basis: 72px; width: 72px; height: 72px; font-size: 26px; border-radius: 18px; }
+
+.cp-community-text { min-width: 0; flex: 1; }
+.cp-community-name { display: block; font-size: 16px; font-weight: 800; }
+.cp-community-meta { display: block; font-size: 13px; color: var(--cp-muted); margin-top: 2px; }
+
+/* Community profile header: badge beside the title */
+.cp-hero-identity { display: flex; gap: 20px; align-items: center; }
+.cp-hero-identity h1 { margin-bottom: 4px; }
+
+/* Facts list (profile pages) */
+.cp-facts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 24px; margin: 0; }
+.cp-facts dt { font-weight: 700; color: var(--cp-muted); }
+.cp-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- Centered single-card pages (sign in, profile, notices) ---------- */
+.cp-auth {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 70vh;
+    padding: 24px 0;
+}
+
+.cp-auth-card {
+    width: 100%;
+    max-width: 440px;
+    background: #FFFFFF;
+    border: 1px solid var(--cp-line);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 51, 102, .10);
+}
+
+.cp-auth-head {
+    position: relative;
+    overflow: hidden;
+    background: var(--cp-navy);
+    color: #FFFFFF;
+    padding: 28px 28px 24px;
+}
+.cp-auth-head .cp-hero-ring { right: -70px; top: -90px; }
+.cp-auth-head h1 { position: relative; margin: 0 0 6px; font-size: 26px; font-weight: 800; }
+.cp-auth-head p { position: relative; margin: 0; color: rgba(255, 255, 255, .88); line-height: 1.5; }
+.cp-auth-head .cp-eyebrow { position: relative; }
+
+.cp-auth-body { padding: 28px; }
+
+/* ---------- Bootstrap pieces inside portal pages ---------- */
+.cp-page .card { border: 1px solid var(--cp-line); border-radius: 20px; box-shadow: none; }
+.cp-page .card-body { padding: 24px; }
+.cp-page .card-title { font-weight: 800; }
+
+.cp-page .form-label { font-weight: 600; }
+.cp-page .form-control, .cp-page .form-select { border-radius: 12px; border-color: #C5CEDA; min-height: 48px; font-size: 16px; }
+.cp-page .form-control-sm, .cp-page .form-select-sm { min-height: 36px; font-size: 14px; border-radius: 10px; }
+.cp-page .form-control:focus, .cp-page .form-select:focus { border-color: var(--cp-navy); box-shadow: 0 0 0 .25rem rgba(0, 51, 102, .2); }
+.cp-page .form-check-input:checked { background-color: var(--cp-navy); border-color: var(--cp-navy); }
+
+.cp-page .btn { border-radius: 10px; font-weight: 700; }
+.cp-page .btn-primary, .cp-page .btn-success {
+    --bs-btn-bg: var(--cp-navy);
+    --bs-btn-border-color: var(--cp-navy);
+    --bs-btn-hover-bg: var(--cp-navy-dark);
+    --bs-btn-hover-border-color: var(--cp-navy-dark);
+    --bs-btn-active-bg: var(--cp-navy-dark);
+    --bs-btn-active-border-color: var(--cp-navy-dark);
+    --bs-btn-disabled-bg: var(--cp-navy);
+    --bs-btn-disabled-border-color: var(--cp-navy);
+    --bs-btn-color: #FFFFFF;
+    --bs-btn-hover-color: #FFFFFF;
+}
+.cp-page .btn-outline-primary, .cp-page .btn-outline-secondary {
+    --bs-btn-color: var(--cp-navy);
+    --bs-btn-border-color: var(--cp-navy);
+    --bs-btn-hover-bg: rgba(0, 51, 102, .06);
+    --bs-btn-hover-color: var(--cp-navy);
+    --bs-btn-hover-border-color: var(--cp-navy);
+    --bs-btn-active-bg: rgba(0, 51, 102, .12);
+    --bs-btn-active-color: var(--cp-navy);
+}
+
+.cp-page .list-group { border-radius: 16px; }
+.cp-page .list-group-item { border-color: var(--cp-line); }
+
+.cp-page .badge { border-radius: 999px; font-weight: 700; padding: .4em .8em; }
+.cp-page .text-bg-primary { background-color: var(--cp-navy) !important; }
+.cp-page .text-bg-secondary { background-color: var(--cp-tint) !important; color: var(--cp-navy) !important; }
+.cp-page .text-bg-info { background-color: #FFF1B8 !important; color: #6B5000 !important; }
+
+.cp-page .alert { border-radius: 14px; border: 0; }
+.cp-page .alert-info { background: var(--cp-tint); color: var(--cp-navy); }
+
+.cp-page a:not(.btn):not(.cp-btn):not(.cp-card):not(.cp-community):not(.list-group-item) { color: var(--cp-navy); font-weight: 600; }
+.cp-page .cp-hero a:not(.cp-btn), .cp-page .cp-auth-head a { color: #FFFFFF; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 576px) {
+    .cp-hero { padding: 28px 22px; border-radius: 18px; }
+    .cp-panel { padding: 20px; }
+    .cp-hero-identity { flex-direction: column; align-items: flex-start; }
+    .cp-facts { grid-template-columns: 1fr; gap: 2px; }
+    .cp-facts dd { margin-bottom: 10px; }
+    .cp-auth { min-height: 0; }
+}
+
+/* ---------- Portal footer (PortalLayout) ---------- */
+.cp-footer {
+    background: #002447;
+    color: rgba(255, 255, 255, .82);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.cp-footer-link { color: #FFCC00; font-weight: 700; }
+.cp-footer-link:hover { color: #FFFFFF; }
+
+/* Soft blue-grey page ground behind portal pages, so white cards stand out. */
+.cp-ground { background: #F6F8FB; }

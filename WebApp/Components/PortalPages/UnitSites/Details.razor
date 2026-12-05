@@ -4,83 +4,100 @@
 @inject DashboardService DashboardService
 @inject NavigationManager NavigationManager
 
-@if (_loading)
-{
-    <div class="container">
-        <p class="text-muted">Loading&hellip;</p>
-    </div>
-}
-else if (_site is null)
-{
-    @* Not found, or the site exists but isn't part of the public directory
-       (Archived/Disabled, or any status DashboardService.GetSiteDetailsAsync
-       doesn't surface) - render inline rather than redirect, same idiom as
-       SharedPages/Home.razor's SiteContext.SiteNotFound branch. *@
-    <div class="container">
-        <h2>Sorry, we couldn't find that site.</h2>
-        <p>
-            It may have been removed, or is no longer publicly listed.
-            <a href="/unit-sites">Back to Community Directory</a>.
-        </p>
-    </div>
-}
-else if (_site.SiteStatus == SiteStatus.Active)
-{
-    @* Active sites are fully hosted here - send visitors straight to the
-       real thing instead of showing a directory stub. *@
-}
-else
-{
-    <div class="container">
-        <p><a href="/unit-sites">&larr; Back to Community Directory</a></p>
+<PageTitle>@(_site?.SiteName ?? "Community") — Central Portal</PageTitle>
 
-        <h1>@_site.SiteName</h1>
-        <p class="text-muted">
-            @_site.SiteType
-            @if (_site.ParentSiteName is not null)
-            {
-                <text> &middot; part of @_site.ParentSiteName</text>
-            }
-        </p>
+<div class="cp-page">
+    @if (_loading)
+    {
+        <p class="cp-empty">Loading&hellip;</p>
+    }
+    else if (_site is null)
+    {
+        @* Not found, or the site exists but isn't part of the public directory
+           (Archived/Disabled, or any status DashboardService.GetSiteDetailsAsync
+           doesn't surface) - render inline rather than redirect, same idiom as
+           SharedPages/Home.razor's SiteContext.SiteNotFound branch. *@
+        <PageHero Title="We couldn't find that site" BackHref="/unit-sites" BackText="Community Directory">
+            <Subtitle>It may have been removed, or is no longer publicly listed.</Subtitle>
+            <ChildContent>
+                <a class="cp-btn cp-btn-accent" href="/unit-sites">Browse the directory</a>
+            </ChildContent>
+        </PageHero>
+    }
+    else if (_site.SiteStatus == SiteStatus.Active)
+    {
+        @* Active sites are fully hosted here - send visitors straight to the
+           real thing instead of showing a directory stub. *@
+    }
+    else
+    {
+        var (bg, ink) = CommunityFinder.BadgeColors(_site.SiteName);
+        <PageHero Eyebrow="@(_site.SiteType == SiteType.Division ? "Division" : "Local Unit")" Title="@_site.SiteName"
+                  BackHref="/unit-sites" BackText="Community Directory">
+            <Leading>
+                <span class="cp-badge cp-badge-lg" style="background: @bg; color: @ink" aria-hidden="true">@CommunityFinder.Initials(_site.SiteName)</span>
+            </Leading>
+            <Subtitle>
+                @if (_site.ParentSiteName is not null)
+                {
+                    <text>Part of @_site.ParentSiteName</text>
+                }
+            </Subtitle>
+            <ChildContent>
+                @if (_site.ExternalUrl is not null)
+                {
+                    <a class="cp-btn cp-btn-accent" href="@_site.ExternalUrl" target="_blank" rel="noopener noreferrer">Visit website &rarr;</a>
+                }
+            </ChildContent>
+        </PageHero>
 
-        <dl class="row">
-            <dt class="col-sm-3">PTA ID</dt>
-            <dd class="col-sm-9">@_site.PtaId</dd>
+        <section class="cp-panel">
+            <h2 class="cp-section-title">Details</h2>
+            <dl class="cp-facts mt-3">
+                <dt>PTA ID</dt>
+                <dd>@_site.PtaId</dd>
 
-            @if (_site.ExternalUrl is not null)
-            {
-                <dt class="col-sm-3">Website</dt>
-                <dd class="col-sm-9"><a href="@_site.ExternalUrl" target="_blank" rel="noopener noreferrer">@_site.ExternalUrl</a></dd>
-            }
-        </dl>
+                @if (_site.ExternalUrl is not null)
+                {
+                    <dt>Website</dt>
+                    <dd><a href="@_site.ExternalUrl" target="_blank" rel="noopener noreferrer">@_site.ExternalUrl</a></dd>
+                }
+            </dl>
+        </section>
 
         @if (_site.SiteType == SiteType.Division)
         {
-            <h2 class="h4 mt-4">Local Units</h2>
+            <section>
+                <h2 class="cp-section-title">Local Units</h2>
 
-            @if (_childUnitsLoading)
-            {
-                <p class="text-muted">Loading&hellip;</p>
-            }
-            else if (_childUnits.Count == 0)
-            {
-                <p class="text-muted">No Local Units are listed under this Division yet.</p>
-            }
-            else
-            {
-                <div class="list-group mb-3">
-                    @foreach (var unit in _childUnits)
-                    {
-                        <a class="list-group-item list-group-item-action" href="@($"/unit-sites/{unit.PtaId}")">
-                            <div class="fw-semibold">@unit.SiteName</div>
-                            <span class="text-muted small">PTA ID @unit.PtaId</span>
-                        </a>
-                    }
-                </div>
-            }
+                @if (_childUnitsLoading)
+                {
+                    <p class="cp-empty">Loading&hellip;</p>
+                }
+                else if (_childUnits.Count == 0)
+                {
+                    <p class="cp-empty">No Local Units are listed under this Division yet.</p>
+                }
+                else
+                {
+                    <div class="cp-community-grid mt-3">
+                        @foreach (var unit in _childUnits)
+                        {
+                            var (ubg, uink) = CommunityFinder.BadgeColors(unit.SiteName);
+                            <a class="cp-community" href="@($"/unit-sites/{Uri.EscapeDataString(unit.PtaId)}")">
+                                <span class="cp-badge" style="background: @ubg; color: @uink" aria-hidden="true">@CommunityFinder.Initials(unit.SiteName)</span>
+                                <span class="cp-community-text">
+                                    <span class="cp-community-name">@unit.SiteName</span>
+                                    <span class="cp-community-meta">PTA ID @unit.PtaId</span>
+                                </span>
+                            </a>
+                        }
+                    </div>
+                }
+            </section>
         }
-    </div>
-}
+    }
+</div>
 
 @code {
     [Parameter] public string PtaId { get; set; } = string.Empty;

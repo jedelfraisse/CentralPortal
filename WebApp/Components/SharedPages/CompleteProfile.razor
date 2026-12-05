@@ -6,14 +6,18 @@
 
 <PageTitle>Complete your profile</PageTitle>
 
-<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
-    <div class="card shadow-sm p-4" style="width: 100%; max-width: 420px;">
-
-        <div class="text-center mb-4">
-            <h3>Complete your profile</h3>
-            <p class="text-muted">Just a couple of details before you continue.</p>
+<div class="cp-page">
+<div class="cp-auth">
+    <div class="cp-auth-card">
+        <div class="cp-auth-head">
+            <svg class="cp-hero-ring" width="240" height="240" viewBox="0 0 240 240" aria-hidden="true">
+                <circle cx="120" cy="120" r="96" fill="none" stroke="#FFCC00" stroke-width="30" />
+            </svg>
+            <p class="cp-eyebrow">Almost there</p>
+            <h1>Complete your profile</h1>
+            <p>Just a couple of details before you continue.</p>
         </div>
-
+        <div class="cp-auth-body">
         @if (_loaded)
         {
             <div class="mb-3">
@@ -21,7 +25,7 @@
                 <input id="displayName" type="text" class="form-control" @bind="_displayName" placeholder="How other members will see you" />
             </div>
 
-            <button class="btn btn-primary w-100" @onclick="SaveAsync">
+            <button class="cp-btn cp-btn-navy cp-btn-block" @onclick="SaveAsync">
                 Continue
             </button>
 
@@ -32,7 +36,9 @@
                 </div>
             }
         }
+        </div>
     </div>
+</div>
 </div>
 
 @code {

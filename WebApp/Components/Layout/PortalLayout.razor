@@ -23,7 +23,7 @@
         string.IsNullOrEmpty(new Uri(Nav.Uri).AbsolutePath.Trim('/'));
 }
 
-<div class="d-flex flex-column min-vh-100">
+<div class="d-flex flex-column min-vh-100 cp-ground">
 
     <TopNavBar CurrentRole="@CurrentRole" />
 
@@ -33,11 +33,11 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-dark text-white py-4 mt-auto">
+    <footer class="cp-footer py-4 mt-auto">
         <div class="container text-center small">
             © @DateTime.UtcNow.Year Delfraisse.com. All rights reserved.<br />
             Central Portal supports many kinds of community organizations. Any organization names, logos, or trademarks
-            referenced on the <a href="/organizations" class="link-light">Organization Types</a> page belong to their
+            referenced on the <a href="/organizations" class="cp-footer-link">Organization Types</a> page belong to their
             respective owners and are used here for identification purposes only, under fair use.
         </div>
     </footer>

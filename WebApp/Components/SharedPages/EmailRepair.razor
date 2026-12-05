@@ -11,13 +11,21 @@
     <meta name="robots" content="noindex, nofollow" />
 </HeadContent>
 
-<div class="d-flex justify-content-center" style="min-height: 60vh;">
-    <div class="card shadow-sm p-4 my-4" style="width: 100%; max-width: 440px;">
-        <h1 class="h4 mb-2">Repair email sending</h1>
-        <p class="text-muted small mb-4">
-            Enter the email account the site sends from and that account's current password.
-            If the mail server accepts them, the site saves the password and sign-in codes start working again.
-        </p>
+<div class="cp-page">
+<div class="cp-auth">
+    <div class="cp-auth-card">
+        <div class="cp-auth-head">
+            <svg class="cp-hero-ring" width="240" height="240" viewBox="0 0 240 240" aria-hidden="true">
+                <circle cx="120" cy="120" r="96" fill="none" stroke="#FFCC00" stroke-width="30" />
+            </svg>
+            <p class="cp-eyebrow">Maintenance</p>
+            <h1>Repair email sending</h1>
+            <p>
+                Enter the email account the site sends from and that account's current password.
+                If the mail server accepts them, the site saves the password and sign-in codes start working again.
+            </p>
+        </div>
+        <div class="cp-auth-body">
 
         @if (_result?.Outcome == EmailRepairOutcome.Repaired)
         {
@@ -44,12 +52,14 @@
                     <div class="alert @(_result?.Outcome == EmailRepairOutcome.Rejected ? "alert-warning" : "alert-danger")" role="alert">@_message</div>
                 }
 
-                <button type="submit" class="btn btn-primary w-100" disabled="@(_busy || string.IsNullOrWhiteSpace(_account) || string.IsNullOrEmpty(_password))">
+                <button type="submit" class="cp-btn cp-btn-navy cp-btn-block" disabled="@(_busy || string.IsNullOrWhiteSpace(_account) || string.IsNullOrEmpty(_password))">
                     @(_busy ? "Checking with the mail server…" : "Check and save")
                 </button>
             </form>
         }
+        </div>
     </div>
+</div>
 </div>
 
 @code {

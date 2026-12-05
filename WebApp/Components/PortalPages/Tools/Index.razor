@@ -1,36 +1,52 @@
 @page "/portal-tools"
 
-<div class="container">
-    <h1>Tools</h1>
-    <p class="lead">Tools available in Central Portal</p>
+<PageTitle>Tools — Central Portal</PageTitle>
 
-    <div class="row g-3">
-        @foreach (var tool in _placeholderTools)
-        {
-            <div class="col-md-6 col-lg-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title d-flex align-items-center gap-2">
-                            <i class="@tool.IconClass" aria-hidden="true"></i>
-                            @tool.Name
-                            <span class="badge text-bg-light border">Coming soon</span>
-                        </h5>
-                        <p class="card-text text-muted">@tool.Description</p>
-                    </div>
+<div class="cp-page">
+    <PageHero Eyebrow="Tools" Title="Tools that help groups run smoothly">
+        <Subtitle>
+            Every community gets the basics: a home page, weekly updates, events, and member-only content.
+            Tools add more on top, and each group turns on only the ones it needs.
+        </Subtitle>
+    </PageHero>
+
+    <section>
+        <h2 class="cp-section-title">On the way</h2>
+        <p class="cp-section-lead">
+            These tools are planned and being built one at a time. Each one will be switched on per
+            community, so a PTA, a booster club and a council can each pick what fits.
+        </p>
+
+        <div class="cp-grid">
+            @foreach (var tool in _plannedTools)
+            {
+                <div class="cp-card">
+                    <span class="cp-icon-tile @tool.Tile"><i class="@tool.IconClass" aria-hidden="true"></i></span>
+                    <h3>@tool.Name</h3>
+                    <p>@tool.Description</p>
+                    <span class="cp-tag cp-tag--soon">Planned</span>
                 </div>
-            </div>
-        }
-    </div>
+            }
+        </div>
+    </section>
+
+    <section class="cp-panel cp-panel-butter">
+        <h2 class="cp-section-title">Have an idea for a tool?</h2>
+        <p class="cp-section-lead mb-0">
+            Tools are built around what real groups need week to week. If there's a task your group
+            does by hand every year, it may belong on this list.
+        </p>
+    </section>
 </div>
 
 @code {
-    private readonly List<PlaceholderTool> _placeholderTools = new()
+    private readonly List<PlannedTool> _plannedTools = new()
     {
-        new("GiveBacks Membership Import Tool", "Import member emails from a GiveBacks CSV export.", "fa-solid fa-file-import"),
-        new("Bingo Caller", "Call numbers for in-person bingo events.", "fa-solid fa-dice"),
-        new("Newsletter Builder", "Draft and send unit newsletters.", "fa-solid fa-newspaper"),
-        new("Event Calendar", "Browse upcoming portal-wide events.", "fa-solid fa-calendar-days"),
+        new("GiveBacks Membership Import Tool", "Import member emails from a GiveBacks CSV export.", "fa-solid fa-file-import", ""),
+        new("Bingo Caller", "Call numbers for in-person bingo events.", "fa-solid fa-dice", "cp-icon-tile--yellow"),
+        new("Newsletter Builder", "Draft and send unit newsletters.", "fa-solid fa-newspaper", "cp-icon-tile--green"),
+        new("Event Calendar", "Browse upcoming portal-wide events.", "fa-solid fa-calendar-days", "cp-icon-tile--purple"),
     };
 
-    private record PlaceholderTool(string Name, string Description, string IconClass);
+    private record PlannedTool(string Name, string Description, string IconClass, string Tile);
 }

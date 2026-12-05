@@ -14,18 +14,24 @@
 
 @if (_loaded)
 {
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="mb-0">Dashboard</h1>
-            @if (CurrentRole is not null)
-            {
-                <span class="badge text-bg-primary">@EffectiveRole</span>
-            }
+    <div class="cp-page container">
+        <PageHero Eyebrow="Your dashboard" Title="Everything in one place">
+            <Subtitle>
+                Your profile, the Divisions and Local Units you belong to, and quick links to each of their sites.
+            </Subtitle>
+            <ChildContent>
+                @if (CurrentRole is not null)
+                {
+                    <span class="cp-tag cp-tag--on-navy">Your role: @EffectiveRole</span>
+                }
+            </ChildContent>
+        </PageHero>
+
+        <div>
+            <ProfileBox />
+
+            <MembershipsBox Memberships="_memberships" VisitedSites="_visitedSites" PortalDomain="_portalDomain" CurrentSiteId="RuntimeSiteContext.CurrentSite?.Id" />
         </div>
-
-        <ProfileBox />
-
-        <MembershipsBox Memberships="_memberships" VisitedSites="_visitedSites" PortalDomain="_portalDomain" CurrentSiteId="RuntimeSiteContext.CurrentSite?.Id" />
     </div>
 }
 

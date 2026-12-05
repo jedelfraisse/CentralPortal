@@ -6,28 +6,18 @@
 
 <PageTitle>Sign in</PageTitle>
 
-<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
-    <div class="card shadow-sm p-4" style="width: 100%; max-width: 420px;">
-
-        <div class="text-center mb-4">
-            <div class="gateway-logo"></div>
-
-<style>
-.gateway-logo {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: radial-gradient(circle,
-    #ffffff 0%,
-    #a3d5a3 40%,
-    #4caf50 100%);
-  box-shadow: 0 0 8px rgba(0,0,0,0.2);
-}
-</style>
-            <h3 class="mt-3">Sign in</h3>
-            <p class="text-muted">Use your email address to receive a one‑time code.</p>
+<div class="cp-page">
+<div class="cp-auth">
+    <div class="cp-auth-card">
+        <div class="cp-auth-head">
+            <svg class="cp-hero-ring" width="240" height="240" viewBox="0 0 240 240" aria-hidden="true">
+                <circle cx="120" cy="120" r="96" fill="none" stroke="#FFCC00" stroke-width="30" />
+            </svg>
+            <p class="cp-eyebrow">Central Portal</p>
+            <h1>Sign in</h1>
+            <p>Enter your email and we'll send you a one‑time code. No password to remember.</p>
         </div>
-
+        <div class="cp-auth-body">
         <div class="mb-3">
             <label for="email" class="form-label">Email address</label>
             <input id="email" type="email" class="form-control" @bind="_email" placeholder="you@example.com" />
@@ -35,7 +25,7 @@
 
         @if (!_codeSent)
         {
-            <button class="btn btn-primary w-100" disabled="@_sending" @onclick="SendCodeAsync">
+            <button class="cp-btn cp-btn-navy cp-btn-block" disabled="@_sending" @onclick="SendCodeAsync">
                 @if (_sending)
                 {
                     <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
@@ -54,7 +44,7 @@
                 <input id="code" type="text" class="form-control" @bind="_code" placeholder="123456" />
             </div>
 
-            <button class="btn btn-success w-100" @onclick="VerifyCodeAsync">
+            <button class="cp-btn cp-btn-navy cp-btn-block" @onclick="VerifyCodeAsync">
                 Sign in
             </button>
         }
@@ -65,7 +55,9 @@
                 @_statusMessage
             </div>
         }
+        </div>
     </div>
+</div>
 </div>
 
 @code {
