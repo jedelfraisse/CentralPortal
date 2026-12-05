@@ -97,6 +97,19 @@ that type's Operational Cycles. Types with no cycles never lapse. A test in
 4. **Good to Know page.**
 5. **Go live:** load the real school's content, deploy, and have a few parents try
    it on their phones.
+6. **Reliable sign-in email (launch blocker).** Sign-in depends entirely on the
+   emailed code. As of 2026-12-05:
+   - **Live** sends via `localhost`, port 0 (the default, 25), no encryption, from
+     `support@centralportal.org`. The app reports success, but the email never
+     arrives, probably because no SPF/DKIM is set up for that server.
+   - **Stage** sends via `delfraisse.com:587`, encryption on, from
+     `centralportal@delfraisse.com`. It fails with `535 Invalid Username or
+     Password`: the stored mailbox password is wrong.
+
+   Plan: use a dedicated sending service (Postmark, Brevo, SendGrid, or Amazon
+   SES) for both sites, with SPF/DKIM DNS records for `centralportal.org`, entered
+   in Global Admin → Email Server. No code change is needed. Failures are written
+   to `logs/email-errors.log` in the site folder (readable over FTP).
 
 ### Deployment path
 `main` → `stage` (stage.yml, FTP deploy) → `live` (live.yml, FTP deploy to
@@ -126,6 +139,14 @@ Framework yet, so its next promotion carries those database migrations too.
   board handoff.
 - **Request-a-site flow.** The portal home lists "request a site for your own
   group" for signed-in users, but there's no flow yet, so there's no button.
+- **Support inbox as tickets.** Treat email to `support@centralportal.org` as
+  support tickets inside the app: a basic admin/developer view to read,
+  reply to, assign, and close requests, so help requests don't get lost in a
+  personal inbox. Do this after sign-in email works reliably.
+- **"Break glass" admin access.** If email breaks and nobody is signed in, there's
+  no way back in on stage or live without running the app locally with the
+  server's DataProtection keys. Options: a one-time recovery code written to the
+  server log, or email settings that can be overridden from the hosting panel.
 - **Self-host the Plus Jakarta Sans font.** The portal home loads it from Google
   Fonts for now.
 
