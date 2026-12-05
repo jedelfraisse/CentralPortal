@@ -115,6 +115,19 @@ Framework yet, so its next promotion carries those database migrations too.
 - On-Prem profile, CueConnect, other org types' special features
 - Division-level content flowing down to units
 - **Fundraising Partners directory** (see below)
+- **New Central Portal logo.** The current mark (`gateway-logo` in the top nav)
+  needs replacing. The home page redesign kept it as is.
+- **Organizer "good standing" checklist:** a yearly list of requirements per
+  Organization Type (bylaws review, budget approval, financial review, tax
+  filing, officer elections, ...), with reminders and a record of completion.
+  The portal home advertises it as "Coming soon".
+- **Organizer tools** shown as "Coming soon" on the portal home: meetings and
+  minutes, membership and dues import, volunteer sign-ups, fundraising, and
+  board handoff.
+- **Request-a-site flow.** The portal home lists "request a site for your own
+  group" for signed-in users, but there's no flow yet, so there's no button.
+- **Self-host the Plus Jakarta Sans font.** The portal home loads it from Google
+  Fonts for now.
 
 ## Future idea: Fundraising Partners directory
 

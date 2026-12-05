@@ -1,0 +1,145 @@
+@* PortalHome's "Find your community": live search and type filter over the
+   public Community Directory (same data as /unit-sites). Shows a handful of
+   matches; the full list lives on the directory page. Each community keeps
+   its own news and events on its own page, so nothing here aggregates them. *@
+@using WebApp.Services
+@inject OrganizationService OrganizationService
+
+<div class="finder">
+    <div class="finder-controls">
+        <label for="community-search" class="visually-hidden">Search communities</label>
+        <input id="community-search" type="search" class="finder-search"
+               placeholder="Search by school or group name"
+               value="@_searchText" @oninput="OnSearchChanged" />
+
+        <div class="finder-filters" role="group" aria-label="Filter by type">
+            <button type="button" class="chip @(_typeId is null ? "active" : "")"
+                    aria-pressed="@((_typeId is null).ToString().ToLowerInvariant())"
+                    @onclick="() => SetType(null)">All</button>
+            @foreach (var type in _types)
+            {
+                var id = type.Id;
+                <button type="button" class="chip @(_typeId == id ? "active" : "")"
+                        aria-pressed="@((_typeId == id).ToString().ToLowerInvariant())"
+                        @onclick="() => SetType(id)">@type.Name</button>
+            }
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <p class="finder-empty">Loading communities&hellip;</p>
+    }
+    else if (_results.Count == 0)
+    {
+        <p class="finder-empty">
+            @(string.IsNullOrWhiteSpace(_searchText) && _typeId is null
+                ? "No communities are listed yet. Check back soon!"
+                : "No communities match that search yet.")
+        </p>
+    }
+    else
+    {
+        <div class="finder-grid">
+            @foreach (var org in _results.Take(MaxShown))
+            {
+                var (bg, ink) = BadgeColors(org.Name);
+                <a class="community-card" href="@($"/communities/{Uri.EscapeDataString(org.IdentifierValue ?? org.Id.ToString())}")">
+                    <span class="community-badge" style="background: @bg; color: @ink" aria-hidden="true">@Initials(org.Name)</span>
+                    <span class="community-text">
+                        <span class="community-name">@org.Name</span>
+                        <span class="community-meta">
+                            @org.OrganizationTypeName
+                            @if (org.ParentOrganizationName is not null)
+                            {
+                                <text> &middot; part of @org.ParentOrganizationName</text>
+                            }
+                        </span>
+                    </span>
+                </a>
+            }
+        </div>
+    }
+
+    <p class="finder-more">
+        <a href="/unit-sites">
+            @(_results.Count > MaxShown ? $"See all {_results.Count} matching communities" : "Browse the full Community Directory") &rarr;
+        </a>
+    </p>
+</div>
+
+@code {
+    private const int MaxShown = 8;
+
+    // Badge colors: each pair passes 4.5:1 contrast for the initials.
+    private static readonly (string Bg, string Ink)[] Palette =
+    [
+        ("#FFCC00", "#1A2433"),
+        ("#2F6DB5", "#FFFFFF"),
+        ("#003366", "#FFFFFF"),
+        ("#B7501A", "#FFFFFF"),
+        ("#2F7D4F", "#FFFFFF"),
+        ("#6B46C1", "#FFFFFF"),
+    ];
+
+    private List<OrganizationTypeSummary> _types = new();
+    private List<OrganizationSummary> _results = new();
+    private string _searchText = string.Empty;
+    private int? _typeId;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _types = await OrganizationService.GetOrganizationTypeSummariesAsync();
+        await LoadAsync();
+    }
+
+    private int _loadVersion;
+
+    private async Task LoadAsync()
+    {
+        // Typing fires a load per keystroke; only the newest one may win, so a
+        // slow earlier query can't overwrite newer results.
+        var version = ++_loadVersion;
+        var results = await OrganizationService.GetDirectoryOrganizationsAsync(_searchText, _typeId);
+        if (version != _loadVersion)
+            return;
+        _results = results;
+        _loading = false;
+    }
+
+    private Task OnSearchChanged(ChangeEventArgs e)
+    {
+        _searchText = e.Value?.ToString() ?? string.Empty;
+        return LoadAsync();
+    }
+
+    private Task SetType(int? typeId)
+    {
+        _typeId = typeId;
+        return LoadAsync();
+    }
+
+    public static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => char.IsLetterOrDigit(w[0]))
+            .ToArray();
+        return words.Length switch
+        {
+            0 => "?",
+            1 => words[0][..Math.Min(2, words[0].Length)].ToUpperInvariant(),
+            _ => string.Concat(char.ToUpperInvariant(words[0][0]), char.ToUpperInvariant(words[1][0])),
+        };
+    }
+
+    // Stable per name (not string.GetHashCode, which is randomized per process),
+    // so a community keeps the same badge color across visits.
+    public static (string Bg, string Ink) BadgeColors(string name)
+    {
+        var sum = 0;
+        foreach (var ch in name)
+            sum = (sum * 31 + ch) % 10007;
+        return Palette[sum % Palette.Length];
+    }
+}

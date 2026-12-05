@@ -15,6 +15,12 @@
         // initialized yet at this point in the component tree.
         await RefreshUserStateAsync(SeedData.DefaultPortalSiteId);
     }
+
+    // The portal home page draws its own full-width colored bands (each
+    // centering its own content), so it skips the container/margins every
+    // other portal page gets.
+    private bool IsHomePage =>
+        string.IsNullOrEmpty(new Uri(Nav.Uri).AbsolutePath.Trim('/'));
 }
 
 <div class="d-flex flex-column min-vh-100">
@@ -22,7 +28,7 @@
     <TopNavBar CurrentRole="@CurrentRole" />
 
     <!-- Main Body -->
-    <main class="container my-5 flex-grow-1">
+    <main class="@(IsHomePage ? "flex-grow-1" : "container my-5 flex-grow-1")">
         @Body
     </main>
 

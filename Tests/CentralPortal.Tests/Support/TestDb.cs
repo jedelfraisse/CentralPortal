@@ -86,6 +86,35 @@ public sealed class TestDb : IDisposable
 		db.SaveChanges();
 	}
 
+	// An Organization Type with one level; returns both ids for AddOrganization.
+	public (int TypeId, Guid LevelId) AddOrganizationType(string name = "PTA", string levelName = "Unit")
+	{
+		using var db = CreateContext();
+		var type = new OrganizationType { Name = name, Description = $"{name} description" };
+		var level = new OrganizationLevel { OrganizationType = type, Name = levelName, Rank = 1, IsSiteEligible = true };
+		db.OrganizationLevels.Add(level);
+		db.SaveChanges();
+		return (type.Id, level.Id);
+	}
+
+	public Organization AddOrganization(
+		string name, (int TypeId, Guid LevelId) type,
+		OrganizationVisibility visibility = OrganizationVisibility.Public, string? identifier = null)
+	{
+		using var db = CreateContext();
+		var org = new Organization
+		{
+			Name = name,
+			OrganizationTypeId = type.TypeId,
+			OrganizationLevelId = type.LevelId,
+			Visibility = visibility,
+			IdentifierValue = identifier,
+		};
+		db.Organizations.Add(org);
+		db.SaveChanges();
+		return org;
+	}
+
 	public void Dispose() => _connection.Dispose();
 
 	private sealed class TestDbContextFactory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>

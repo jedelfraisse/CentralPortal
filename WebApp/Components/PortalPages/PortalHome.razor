@@ -1,192 +1,270 @@
-@* Loaded by SharedPages/Home.razor when SiteContext.CurrentSite.SiteType == SiteType.Portal *@
-@using SiteEngine.Entities
-@using WebApp.Services
-@inject DashboardService DashboardService
+@* Loaded by SharedPages/Home.razor when SiteContext.CurrentSite.SiteType == SiteType.Portal.
+   Layout follows the approved mockup (Central Portal Home Mockup). PortalLayout
+   renders this page full-width so the colored bands reach the window edges;
+   each band centers its own content in .wrap. *@
 
-<div class="home-container container py-4">
+<HeadContent>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" />
+</HeadContent>
 
-    <!-- ============================================================ -->
-    <!-- HERO                                                          -->
-    <!-- ============================================================ -->
-    <section class="hero text-center mb-5">
-        <h1 class="display-5 fw-bold">Welcome to the Central Portal</h1>
-        <p class="lead col-lg-8 mx-auto">
-            A shared home for PTA groups, school organizations, booster clubs, councils,
-            and community groups to connect with the people they serve and access shared
-            tools — whether they host their site here, link out to their own website, or
-            simply want to be found.
-        </p>
+<div class="cp-home">
 
-        <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-            <a class="btn btn-primary btn-lg" href="/unit-sites">Browse Communities</a>
-            <a class="btn btn-outline-primary btn-lg" href="/portal-tools">Explore Tools</a>
-
-            <AuthorizeView>
-                <Authorized>
-                    <a class="btn btn-success btn-lg" href="/dashboard">Go to Dashboard</a>
-                </Authorized>
-                <NotAuthorized>
-                    <a class="btn btn-outline-secondary btn-lg" href="/login">Login</a>
-                </NotAuthorized>
-            </AuthorizeView>
+    <!-- HERO: what it is, plus the feature tour -->
+    <section class="band band-hero">
+        <svg class="hero-ring" width="420" height="420" viewBox="0 0 420 420" aria-hidden="true">
+            <circle cx="210" cy="210" r="200" fill="none" stroke="#FFCC00" stroke-width="40"></circle>
+        </svg>
+        <div class="wrap hero-layout">
+            <div class="hero-text">
+                <p class="hero-pill">For PTAs, booster clubs, councils &amp; community groups</p>
+                <h1>Where your community <span class="accent">comes together.</span></h1>
+                <p class="hero-lead">
+                    One friendly home for every school and community group: what's happening this week,
+                    what families need to do, and how to pitch in. Plus the checklists and tools that keep
+                    volunteer groups running smoothly.
+                </p>
+                <div class="btn-row">
+                    <a class="btn-cp btn-accent" href="#communities">Find your school or group</a>
+                    <a class="btn-cp btn-ghost" href="#organizers">I run a group</a>
+                </div>
+            </div>
+            <div class="hero-tour">
+                <FeatureTour />
+            </div>
         </div>
     </section>
 
-    <!-- ============================================================ -->
-    <!-- WHAT THIS PLATFORM IS                                         -->
-    <!-- ============================================================ -->
-    <section class="mb-5">
-        <h2>One Platform, Many Communities</h2>
-        <p>
-            Central Portal is a community management platform that helps organizations govern, organize, communicate, and engage with their members while providing each community its own branded space and specialized tools.
-        </p>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- COMMUNITY DIRECTORY                                           -->
-    <!-- ============================================================ -->
-    <section class="mb-5">
-        <h2>Community Directory</h2>
-        <p>
-            Central Portal is home to communities of many kinds — browse the directory to find
-            PTAs, Scout troops, booster clubs, and more, whether they're hosted here, linked to
-            their own site, or simply listed so you can find them.
-        </p>
-        <p class="mt-3">
-            <a class="btn btn-primary" href="/unit-sites">Browse the Community Directory &rarr;</a>
-        </p>
-
-        @if (_organizationTypes.Count > 0)
-        {
-            <div class="row g-3 mt-1">
-                @foreach (var org in _organizationTypes)
+    <!-- HOW IT WORKS -->
+    <section class="band band-white">
+        <div class="wrap">
+            <p class="eyebrow">How it works</p>
+            <h2>Three steps, about ten seconds</h2>
+            <div class="card-grid three">
+                @foreach (var step in Steps)
                 {
-                    <div class="col-md-4">
-                        <div class="card h-100">
-                            <div class="card-body">
-                                <h3 class="h6 card-title">
-                                    @if (!string.IsNullOrWhiteSpace(org.IconClass))
-                                    {
-                                        <i class="@org.IconClass me-2" aria-hidden="true"></i>
-                                    }
-                                    @org.Name
-                                </h3>
-                                <p class="card-text text-muted small">@Excerpt(org.Description)</p>
-                            </div>
+                    <div class="step-card">
+                        <div class="step-head">
+                            <span class="icon-tile">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@step.Icon"></path></svg>
+                            </span>
+                            <span class="step-num">Step @step.Number</span>
                         </div>
+                        <h3>@step.Title</h3>
+                        <p>@step.Body</p>
                     </div>
                 }
             </div>
-            <p class="mt-3">
-                <a href="/organizations">See all organization types &rarr;</a>
-            </p>
-        }
+        </div>
     </section>
 
-    <!-- ============================================================ -->
-    <!-- WHAT VISITORS / REGISTERED USERS CAN DO                       -->
-    <!-- ============================================================ -->
-    <section class="mb-5">
-        <h2>What You Can Do Here</h2>
+    <!-- FIND YOUR COMMUNITY -->
+    <section id="communities" class="band">
+        <div class="wrap">
+            <p class="eyebrow">Community directory</p>
+            <h2>Find your community</h2>
+            <p class="section-lead">
+                Each group has its own page with its own news and events, so you only see what matters to you.
+            </p>
+            <CommunityFinder />
+        </div>
+    </section>
 
-        <div class="row g-4 mt-1">
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h3 class="h5 card-title">Just Visiting</h3>
-                        <p class="card-text text-muted">
-                            You don't need an account to start exploring:
-                        </p>
-                        <ul>
-                            <li>Browse Communities</li>
-                            <li>Search the Community Directory</li>
-                            <li>Learn about participating organizations</li>
-                            <li>Discover available tools</li>
-                        </ul>
-                    </div>
+    <!-- WHO WE SERVE + WHAT YOU CAN DO -->
+    <section class="band band-white">
+        <div class="wrap">
+            <p class="eyebrow">Who we serve</p>
+            <h2>Built for groups that run on volunteers</h2>
+            <p class="section-lead">
+                Every group gets its own space, in its own colors, inside a larger network: a city
+                council and its school PTAs, a league and its teams. Organizations can link up to the
+                groups above them and share what they choose.
+            </p>
+            <div class="chips">
+                @foreach (var (name, dot) in Groups)
+                {
+                    <span class="group-chip"><span class="chip-dot" style="background: @dot"></span>@name</span>
+                }
+            </div>
+            <p class="more-link"><a href="/organizations">See all organization types &rarr;</a></p>
+
+            <div class="card-grid two can-do">
+                <div class="soft-card">
+                    <h3>Just visiting</h3>
+                    <p>No account needed to look around:</p>
+                    <ul>
+                        <li>Find schools and community groups near you</li>
+                        <li>See each group's public news, events and schedules</li>
+                        <li>Learn how memberships work for each group</li>
+                        <li>Discover the tools groups can use</li>
+                    </ul>
+                </div>
+                <div class="soft-card">
+                    <h3>Once you're signed in</h3>
+                    <p>A free account opens up more:</p>
+                    <ul>
+                        <li>Join groups and manage your memberships</li>
+                        <li>See members-only information</li>
+                        <li>Use the tools your groups have turned on</li>
+                        <li>Request a site for your own group</li>
+                    </ul>
                 </div>
             </div>
+        </div>
+    </section>
 
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h3 class="h5 card-title">Once You're Signed In</h3>
-                        <p class="card-text text-muted">
-                            Creating an account opens up a lot more:
-                        </p>
-                        <ul>
-                            <li>Join communities</li>
-                            <li>Manage memberships</li>
-                            <li>Use community tools</li>
-                            <li>Request hosted community sites</li>
-                        </ul>
+    <!-- FOR ORGANIZERS -->
+    <section id="organizers" class="band band-butter">
+        <div class="wrap">
+            <p class="eyebrow eyebrow-dark">For organizers</p>
+            <h2>Keep your group on track, year after year</h2>
+            <p class="section-lead lead-dark">
+                Volunteer boards change every year, but the rules don't. Central Portal is being built to
+                remember what's due, keep the records, and hand everything to next year's team.
+            </p>
+
+            <div class="organizer-layout">
+                <div class="checklist-card">
+                    <div class="checklist-head">
+                        <span class="icon-tile icon-green">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                        </span>
+                        <h3>Stay in good standing</h3>
+                        <span class="soon">Coming soon</span>
+                    </div>
+                    <p>
+                        A yearly checklist built for your type of organization, with reminders before each
+                        deadline and a record of when it was done. For example:
+                    </p>
+                    <ul class="check-list">
+                        @foreach (var item in ChecklistExamples)
+                        {
+                            <li><span class="check-box" aria-hidden="true"></span>@item</li>
+                        }
+                    </ul>
+                    <p class="fine-print">Examples only. Each organization type sets its own requirements.</p>
+                </div>
+
+                <div class="tools-block">
+                    <h3>Tools to run your group</h3>
+                    <div class="card-grid tools">
+                        @foreach (var tool in Tools)
+                        {
+                            <div class="tool-card">
+                                <div class="tool-head">
+                                    <strong>@tool.Title</strong>
+                                    <span class="@(tool.First ? "soon soon-first" : "soon")">@(tool.First ? "Arriving first" : "Coming soon")</span>
+                                </div>
+                                <p>@tool.Body</p>
+                            </div>
+                        }
+                    </div>
+                    <div class="btn-row">
+                        <a class="btn-cp btn-navy" href="/portal-tools">Explore tools</a>
+                        <AuthorizeView>
+                            <NotAuthorized>
+                                <a class="btn-cp btn-outline-navy" href="/login">Log in or create an account</a>
+                            </NotAuthorized>
+                        </AuthorizeView>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- ============================================================ -->
-    <!-- DASHBOARD (AUTHENTICATED ONLY)                                -->
-    <!-- ============================================================ -->
+    <!-- DASHBOARD (SIGNED-IN ONLY) -->
     <AuthorizeView>
         <Authorized>
-            <section class="mb-5">
-                <h2>Your Dashboard</h2>
-                <p>
-                    Your Dashboard is your personal starting point on the portal. It brings
-                    together your memberships, any applications you've submitted, and the
-                    communities you've recently visited — so you always know
-                    where things stand across every group you're part of.
-                </p>
-                <a class="btn btn-success" href="/dashboard">Go to Dashboard</a>
+            <section class="band band-white">
+                <div class="wrap dashboard-strip">
+                    <div>
+                        <h2>Your Dashboard</h2>
+                        <p class="section-lead">
+                            Your personal starting point: your memberships, any site requests you've made,
+                            and the communities you're part of, all in one place.
+                        </p>
+                    </div>
+                    <a class="btn-cp btn-navy" href="/dashboard">Go to Dashboard</a>
+                </div>
             </section>
         </Authorized>
     </AuthorizeView>
 
-    <!-- ============================================================ -->
-    <!-- CLOSING CTA                                                   -->
-    <!-- ============================================================ -->
-    <section class="text-center">
-        <h2>Ready to Explore?</h2>
-        <p class="col-lg-6 mx-auto">
-            Start by browsing the communities already in our directory, or take
-            a look at the tools available to help your own group get organized.
-        </p>
-        <div class="d-flex flex-wrap justify-content-center gap-2">
-            <a class="btn btn-primary" href="/unit-sites">Browse Communities</a>
-            <a class="btn btn-outline-primary" href="/portal-tools">Explore Tools</a>
-
-            <AuthorizeView>
-                <NotAuthorized>
-                    <a class="btn btn-outline-secondary" href="/login">Login</a>
-                </NotAuthorized>
-            </AuthorizeView>
+    <!-- FUNDRAISING TEASER -->
+    <section class="band band-tight">
+        <div class="wrap">
+            <div class="teaser">
+                <div>
+                    <span class="soon soon-blue">Coming soon</span>
+                    <h2>Fundraising partners near you</h2>
+                    <p>Local businesses that host Spirit Nights and give back a share of sales, with the scheduling handled for you.</p>
+                </div>
+            </div>
         </div>
     </section>
 
+    <!-- CLOSING CTA -->
+    <section class="band band-navy">
+        <div class="wrap closing">
+            <h2>Ready to explore?</h2>
+            <p>Find your school or group, or see the tools that help groups get organized.</p>
+            <div class="btn-row center">
+                <a class="btn-cp btn-accent" href="/unit-sites">Browse communities</a>
+                <a class="btn-cp btn-ghost" href="/portal-tools">Explore tools</a>
+                <AuthorizeView>
+                    <Authorized>
+                        <a class="btn-cp btn-ghost" href="/dashboard">Go to Dashboard</a>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="btn-cp btn-ghost" href="/login">Log in or create an account</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </section>
 </div>
 
 @code {
-    private List<OrganizationType> _organizationTypes = new();
+    private record Step(int Number, string Title, string Body, string Icon);
+    private record Tool(string Title, string Body, bool First = false);
 
-    protected override async Task OnInitializedAsync()
-    {
-        _organizationTypes = await DashboardService.GetOrganizationTypesAsync();
-    }
+    private static readonly Step[] Steps =
+    [
+        new(1, "Find your school or group", "Search by name or browse by type. No account needed.",
+            "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"),
+        new(2, "See what's happening", "This week's newsletter, upcoming events, and what families need to do, right at the top.",
+            "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"),
+        new(3, "Get involved", "Join, volunteer, or sign up, whenever you have a few minutes to give.",
+            "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"),
+    ];
 
-    // Home page teaser card gets a short excerpt, not the full description —
-    // the full text is what /organizations is for.
-    private static string Excerpt(string description, int maxLength = 110)
-    {
-        if (description.Length <= maxLength)
-            return description;
+    private static readonly (string Name, string Dot)[] Groups =
+    [
+        ("PTAs and PTOs", "#FFCC00"),
+        ("Booster clubs", "#2F6DB5"),
+        ("PTA councils", "#003366"),
+        ("Scout troops", "#2F7D4F"),
+        ("Sports leagues", "#B7501A"),
+        ("Community groups", "#6B46C1"),
+    ];
 
-        var trimmed = description[..maxLength];
-        var lastSpace = trimmed.LastIndexOf(' ');
-        if (lastSpace > 0)
-            trimmed = trimmed[..lastSpace];
+    private static readonly string[] ChecklistExamples =
+    [
+        "Bylaws reviewed",
+        "Budget approved by members",
+        "Mid-year financial review",
+        "Annual tax filing",
+        "Officer elections",
+    ];
 
-        return trimmed + "…";
-    }
+    private static readonly Tool[] Tools =
+    [
+        new("Weekly updates", "Post the newsletter link and events from a phone in minutes.", First: true),
+        new("Meetings & minutes", "Agendas, minutes and votes, kept together and easy to find."),
+        new("Membership & dues", "Import member lists and see who has joined this year."),
+        new("Volunteer sign-ups", "Fill shifts for events without a separate sign-up site."),
+        new("Fundraising", "Plan Spirit Nights and track what each one raised."),
+        new("Board handoff", "Files, contacts and history pass cleanly to next year's officers."),
+    ];
 }

@@ -1,0 +1,82 @@
+.finder-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.finder-search {
+    flex: 1 1 320px;
+    min-width: 0;
+    font: inherit;
+    font-size: 16px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1px solid #C5CEDA;
+    background: #FFFFFF;
+}
+
+.finder-search:focus { outline: 3px solid rgba(0, 51, 102, .3); border-color: #003366; }
+
+.finder-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chip {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid #C5CEDA;
+    background: #FFFFFF;
+    color: #1A2433;
+    cursor: pointer;
+}
+
+.chip.active { background: #003366; border-color: #003366; color: #FFFFFF; }
+
+.finder-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.community-card {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    text-decoration: none;
+    color: #1A2433;
+    background: #FFFFFF;
+    border: 1px solid #E1E7EF;
+    border-radius: 16px;
+    padding: 16px;
+    transition: box-shadow .15s, transform .15s;
+}
+
+.community-card:hover, .community-card:focus-visible {
+    color: #1A2433;
+    box-shadow: 0 8px 24px rgba(0, 51, 102, .12);
+    transform: translateY(-2px);
+}
+
+.community-badge {
+    flex: 0 0 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.community-text { min-width: 0; display: block; }
+.community-name { display: block; font-size: 16px; font-weight: 800; }
+.community-meta { display: block; font-size: 13px; color: #4A5568; margin-top: 2px; }
+
+.finder-empty { color: #4A5568; font-size: 16px; }
+
+.finder-more { margin: 24px 0 0; }
+.finder-more a { font-weight: 700; font-size: 16px; color: #003366; }

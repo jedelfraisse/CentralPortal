@@ -1,0 +1,157 @@
+@* Hero "feature tour" on PortalHome: five example screens of a community site,
+   stepped through with arrows or dots. The screens are illustrative sample
+   content (badged "Example"), not live data. *@
+
+<div class="tour" role="region" aria-roledescription="carousel" aria-label="Feature tour">
+    <div class="tour-window">
+        <div class="tour-chrome" aria-hidden="true">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="tour-url">yourschool.centralportal.org@(Current.Path)</span>
+        </div>
+
+        <div class="tour-screen" aria-live="polite">
+            <span class="tour-example">Example</span>
+
+            @switch (_index)
+            {
+                case 0:
+                    <p class="tour-label">This week</p>
+                    <div class="tour-newsletter">
+                        <p class="tour-newsletter-title">Weekly newsletter &middot; Dec 5</p>
+                        <p class="tour-newsletter-body">Winter concert Tuesday, spirit wear orders close Friday, early dismissal Dec 19.</p>
+                        <span class="tour-newsletter-btn">Read the newsletter</span>
+                    </div>
+                    <p class="tour-label tour-label-alert">Action needed</p>
+                    <div class="tour-rows">
+                        <div class="tour-row"><strong>Spirit wear order form</strong><span class="due-soon">Due Fri</span></div>
+                        <div class="tour-row"><strong>Field trip permission slip</strong><span class="muted">Due Dec 15</span></div>
+                    </div>
+                    break;
+
+                case 1:
+                    <p class="tour-label">Coming up</p>
+                    <div class="tour-events">
+                        @foreach (var e in Events)
+                        {
+                            <div class="tour-event">
+                                <div class="date-badge"><span>DEC</span><strong>@e.Day</strong></div>
+                                <div class="tour-event-text"><strong>@e.Title</strong><span>@e.Time</span></div>
+                                <span class="tag tag-@e.Tag.ToLowerInvariant()">@e.Tag</span>
+                            </div>
+                        }
+                    </div>
+                    break;
+
+                case 2:
+                    <p class="tour-label">Good to know</p>
+                    <div class="tour-rows">
+                        <div class="tour-group open">
+                            <strong>Every school day &#9662;</strong>
+                            <span>School hours: 9:25 AM – 4:05 PM</span>
+                            <span>A/B day calendar &middot; Calling in an absence</span>
+                        </div>
+                        <div class="tour-group"><strong>Rules &amp; expectations &#9656;</strong></div>
+                        <div class="tour-group"><strong>Meals &amp; money &#9656;</strong></div>
+                        <div class="tour-group"><strong>Who to contact &#9656;</strong></div>
+                    </div>
+                    break;
+
+                case 3:
+                    <p class="tour-label">Members only</p>
+                    <div class="tour-rows">
+                        @foreach (var (title, kind) in MemberDocs)
+                        {
+                            <div class="tour-row">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+                                <strong>@title</strong><span class="muted">@kind</span>
+                            </div>
+                        }
+                    </div>
+                    <p class="tour-note">Visitors see a friendly &ldquo;Join to see this&rdquo; note instead.</p>
+                    break;
+
+                default:
+                    <div class="tour-label-row">
+                        <p class="tour-label">Organizer checklist</p>
+                        <span class="done-count">5 of 8 done</span>
+                    </div>
+                    <div class="progress-track"><div class="progress-fill" style="width: 62%"></div></div>
+                    <div class="tour-rows">
+                        @foreach (var c in Checklist)
+                        {
+                            <div class="tour-row">
+                                <span class="check @(c.Done ? "done" : "")" aria-hidden="true">@(c.Done ? "✓" : "")</span>
+                                <span class="grow">@c.Task</span>
+                                <span class="@(c.Done ? "done-text" : c.Soon ? "due-soon" : "muted")">@c.Due</span>
+                            </div>
+                        }
+                    </div>
+                    break;
+            }
+        </div>
+    </div>
+
+    <div class="tour-controls">
+        <button type="button" class="tour-arrow" aria-label="Previous feature" @onclick="Previous">&lsaquo;</button>
+        <div class="tour-caption">
+            <p>@Current.Name</p>
+            <div class="tour-dots">
+                @for (var i = 0; i < Slides.Length; i++)
+                {
+                    var slide = i;
+                    <button type="button" class="tour-dot @(slide == _index ? "active" : "")"
+                            aria-label="@($"Show feature {slide + 1}: {Slides[slide].Name}")"
+                            aria-current="@(slide == _index ? "true" : "false")"
+                            @onclick="() => _index = slide"></button>
+                }
+            </div>
+        </div>
+        <button type="button" class="tour-arrow" aria-label="Next feature" @onclick="Next">&rsaquo;</button>
+    </div>
+</div>
+
+@code {
+    private record Slide(string Name, string Path);
+    private record SampleEvent(string Day, string Title, string Time, string Tag);
+    private record CheckItem(string Task, string Due, bool Done, bool Soon = false);
+
+    private static readonly Slide[] Slides =
+    [
+        new("This week: what parents see first", ""),
+        new("Coming up: events, tagged by who runs them", "/events"),
+        new("Good to know: rules and schedules in one place", "/good-to-know"),
+        new("Members only: minutes, budget, directory", "/members"),
+        new("Organizer checklist: never miss a deadline", "/admin/checklist"),
+    ];
+
+    private static readonly SampleEvent[] Events =
+    [
+        new("9", "Winter band concert", "Tue · 6:00 PM", "School"),
+        new("10", "Spirit Night: pizza", "Wed · all day", "PTA"),
+        new("11", "PTA general meeting", "Thu · 7:00 PM", "PTA"),
+        new("13", "Family resource fair", "Sat · 10:00 AM", "District"),
+    ];
+
+    private static readonly (string Title, string Kind)[] MemberDocs =
+    [
+        ("November meeting minutes", "PDF"),
+        ("Budget vs. actual, this year", "Sheet"),
+        ("Board contacts & directory", "List"),
+    ];
+
+    private static readonly CheckItem[] Checklist =
+    [
+        new("Bylaws reviewed", "Done Sep 12", true),
+        new("Budget approved by members", "Done Sep 30", true),
+        new("Mid-year financial review", "Due Jan 15", false, Soon: true),
+        new("Annual tax filing", "Due Feb 15", false),
+        new("Officer elections", "Due Apr 30", false),
+    ];
+
+    private int _index;
+
+    private Slide Current => Slides[_index];
+
+    private void Previous() => _index = (_index - 1 + Slides.Length) % Slides.Length;
+    private void Next() => _index = (_index + 1) % Slides.Length;
+}
