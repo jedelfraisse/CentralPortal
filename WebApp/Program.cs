@@ -108,6 +108,7 @@ builder.Services.AddScoped<PtaLogoGenerationService>();
 builder.Services.AddScoped<LoginTrackingService>();
 builder.Services.AddScoped<LoginAnalyticsService>();
 builder.Services.AddScoped<UserModerationService>();
+builder.Services.AddSingleton<EmailFailureLog>();
 builder.Services.AddScoped<PasswordlessSignInService>();
 
 // ------------------------------------------------------------

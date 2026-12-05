@@ -18,7 +18,8 @@ public class PasswordlessSignInService(
 	ProfileService profileService,
 	MembershipLookupService membershipLookup,
 	LoginTrackingService loginTracking,
-	UserModerationService userModeration
+	UserModerationService userModeration,
+	EmailFailureLog emailFailureLog
 )
 {
 	private readonly UserManager<ApplicationUser> _userManager = userManager;
@@ -31,6 +32,7 @@ public class PasswordlessSignInService(
 	private readonly MembershipLookupService _membershipLookup = membershipLookup;
 	private readonly LoginTrackingService _loginTracking = loginTracking;
 	private readonly UserModerationService _userModeration = userModeration;
+	private readonly EmailFailureLog _emailFailureLog = emailFailureLog;
 
 	// -----------------------------
 	// SEND CODE
@@ -88,6 +90,8 @@ public class PasswordlessSignInService(
 		}
 		catch (Exception ex)
 		{
+			_emailFailureLog.Record("Sign-in code", normalizedEmail, ex);
+
 			// The code above is already generated and stored — a send failure
 			// doesn't invalidate it. Wrap it so the code travels with the
 			// exception; only a localhost caller (Login.razor) actually reads it.
