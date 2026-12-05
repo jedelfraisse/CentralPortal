@@ -8,6 +8,8 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      SITE_URL: https://centralportal.org
 
     steps:
       - name: Checkout
@@ -29,6 +31,16 @@ jobs:
 
       - name: Publish
         run: dotnet publish WebApp/WebApp.csproj --configuration Release --output ./publish --no-build
+
+      # Countdown banner on open pages; waits 60s only if signed-in users
+      # are connected. See md/PublishPlan.md.
+      - name: Announce update
+        env:
+          FTP_HOST: ${{ secrets.FTP_LIVE_HOST }}
+          FTP_USER: ${{ secrets.FTP_LIVE_USER }}
+          FTP_PASS: ${{ secrets.FTP_LIVE_PASS }}
+          WARN_SECONDS: 60
+        run: bash ./Deployment/announce-update.sh
 
       - name: Upload app_offline.htm
         run: |
@@ -65,11 +77,10 @@ jobs:
             --quote "DELE app_offline.htm" \
             "ftp://${{ secrets.FTP_LIVE_HOST }}/"
 
+      # Also what starts the app under IIS (and runs its migrations).
       - name: Health check
-        if: always() && env.LIVE_HEALTHCHECK_URL != ''
-        env:
-          LIVE_HEALTHCHECK_URL: ${{ secrets.LIVE_HEALTHCHECK_URL }}
-        run: curl --silent --show-error --fail "$LIVE_HEALTHCHECK_URL"
+        if: always()
+        run: bash ./Deployment/wait-for-health.sh
 
       - name: Deployment notification
         if: always() && env.LIVE_DEPLOY_WEBHOOK_URL != ''

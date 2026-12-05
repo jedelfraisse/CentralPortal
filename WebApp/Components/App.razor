@@ -20,6 +20,44 @@
 
 <body>
     <Routes @rendermode="RenderMode.InteractiveServer" />
+
+    @* Replaces Blazor's default "Reconnecting / Failed" box. Blazor adds
+       components-reconnect-show / -retrying / -failed / -rejected / -hide to
+       this element. A rejected circuit means the server came back as a new
+       process (a deploy), so reload straight away; if Blazor gave up retrying,
+       poll /health and reload once the site answers. The reload keeps the URL.
+       See md/PublishPlan.md. *@
+    <div id="components-reconnect-modal" class="cp-reconnect" role="alert" aria-live="polite">
+        <div class="cp-reconnect-box">
+            <div class="cp-reconnect-spinner" aria-hidden="true"></div>
+            <p class="cp-reconnect-title">Reconnecting&hellip;</p>
+            <p class="cp-reconnect-text">If the site is being updated, this page will come back on its own.</p>
+        </div>
+    </div>
+    <script>
+        (function () {
+            const modal = document.getElementById('components-reconnect-modal');
+            let poll = null;
+            const stopPolling = () => { if (poll) { clearInterval(poll); poll = null; } };
+            const pollHealth = () => {
+                if (poll) return;
+                poll = setInterval(() => {
+                    fetch('/health', { cache: 'no-store' })
+                        .then(r => { if (r.ok) location.reload(); })
+                        .catch(() => { });
+                }, 4000);
+            };
+            new MutationObserver(() => {
+                const c = modal.classList;
+                if (c.contains('components-reconnect-rejected') || c.contains('components-reconnect-resume-failed'))
+                    location.reload();
+                else if (c.contains('components-reconnect-failed'))
+                    pollHealth();
+                else if (c.contains('components-reconnect-hide'))
+                    stopPolling();
+            }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+        })();
+    </script>
     <script src="_framework/blazor.web.js"></script>
     <script src="bootstrap.bundle.min.js"></script>
 </body>

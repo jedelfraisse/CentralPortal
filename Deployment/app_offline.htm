@@ -3,10 +3,61 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Temporarily Offline</title>
+    <meta name="robots" content="noindex" />
+    <title>Updating — back in a minute</title>
+    <!-- While this file is in the site folder, IIS answers every request with
+         it (503). Inline CSS/JS only: nothing else from the site can load.
+         Checks every 5 seconds and reloads when the site is back, keeping the
+         URL. See md/PublishPlan.md. -->
+    <style>
+        html, body { margin: 0; height: 100%; }
+        body {
+            display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+            background: #003366; color: #FFFFFF;
+            font-family: system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+        }
+        .box { max-width: 460px; text-align: center; }
+        .spinner {
+            width: 56px; height: 56px; margin: 0 auto 24px; border-radius: 50%;
+            border: 6px solid rgba(255, 255, 255, .2); border-top-color: #FFCC00;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+        .eyebrow { margin: 0 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #FFCC00; }
+        h1 { margin: 0 0 12px; font-size: 32px; font-weight: 800; line-height: 1.15; }
+        p { margin: 0 0 10px; font-size: 18px; line-height: 1.6; color: rgba(255, 255, 255, .88); }
+        .still { min-height: 1.6em; font-size: 15px; color: rgba(255, 255, 255, .7); }
+    </style>
 </head>
 <body>
-    <h1>Site is temporarily offline</h1>
-    <p>We are deploying an update and will be back shortly.</p>
+    <main class="box" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="eyebrow">Central Portal</p>
+        <h1>We're updating the site</h1>
+        <p>This usually takes about a minute.</p>
+        <p>No need to refresh: this page will come back on its own.</p>
+        <p class="still" id="still"></p>
+    </main>
+    <script>
+        (function () {
+            var started = Date.now();
+            function schedule() {
+                var secs = Math.round((Date.now() - started) / 1000);
+                if (secs >= 60) {
+                    var mins = Math.max(1, Math.round(secs / 60));
+                    document.getElementById('still').textContent = 'Still updating (' + mins + ' min)…';
+                }
+                setTimeout(check, 5000);
+            }
+            function check() {
+                // redirect: "manual" makes a redirect (e.g. to sign-in) count as "the site is up".
+                fetch(location.href, { cache: 'no-store', redirect: 'manual' })
+                    .then(function (r) { if (r.status !== 503) location.reload(); else schedule(); })
+                    .catch(schedule);
+            }
+            schedule();
+        })();
+    </script>
 </body>
 </html>

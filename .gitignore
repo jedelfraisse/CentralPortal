@@ -449,3 +449,4 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+WebApp/update-notice.token

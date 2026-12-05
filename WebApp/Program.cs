@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.DataProtection;
+﻿using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -122,6 +122,16 @@ builder.Services.AddScoped<RuntimeSiteContext>();
 builder.Services.AddScoped<SetupSiteContext>();
 builder.Services.AddScoped<SiteContext>();
 builder.Services.AddScoped<SiteRoleResolver>();
+
+// ------------------------------------------------------------
+// Graceful publish: update-warning banner and connected-user count
+// (see md/PublishPlan.md)
+// ------------------------------------------------------------
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<UpdateNotice>();
+builder.Services.AddSingleton<ActiveCircuitTracker>();
+builder.Services.AddSingleton<UpdateNoticeGate>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, TrackingCircuitHandler>();
 
 // ------------------------------------------------------------
 // Build the app
@@ -280,6 +290,35 @@ app.MapRazorComponents<App>()
 // Health endpoint for setup restart detection
 // ------------------------------------------------------------
 app.MapGet("/health", () => Results.Ok("OK"));
+
+// ------------------------------------------------------------
+// Deploy announces an update: show the countdown banner on every open page
+// and reply with how many signed-in non-admin users are connected, so the
+// deploy only waits out the warning when someone is actually here. The
+// caller proves it has FTP access via UpdateNoticeGate; anyone else gets a
+// 404. Plain number + CRLF so a shell script can read it.
+// ------------------------------------------------------------
+app.MapPost("/maintenance/update-notice", async (
+	HttpContext context,
+	int? seconds,
+	UpdateNoticeGate gate,
+	UpdateNotice notice,
+	ActiveCircuitTracker tracker,
+	SiteRoleResolver roles) =>
+{
+	if (!gate.TryConsume(context.Request.Headers[UpdateNoticeGate.HeaderName]))
+		return Results.NotFound();
+
+	var others = await UpdateAnnouncement.CountOthersAsync(
+		tracker.SignedInUserIds(),
+		userId => roles.ResolveAsync(userId, SiteEngine.Data.SeedData.DefaultPortalSiteId));
+
+	notice.Announce(UpdateAnnouncement.WarningFor(others, seconds ?? 60));
+
+	context.Response.Headers.CacheControl = "no-store";
+	// CR LF after the number: some shell readers drop a last line without one.
+	return Results.Text(string.Concat(others, (char)13, (char)10), "text/plain");
+}).AllowAnonymous().DisableAntiforgery();
 
 // ------------------------------------------------------------
 // Passwordless login completion. Login.razor does a full-page

@@ -350,3 +350,60 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
 
 /* Soft blue-grey page ground behind portal pages, so white cards stand out. */
 .cp-ground { background: #F6F8FB; }
+
+/* ---------- Graceful publish (md/PublishPlan.md) ---------- */
+/* Update countdown banner: fixed, so it never shifts the layout. */
+.update-notice-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2000;
+    padding: 12px 20px;
+    background: #FFCC00;
+    color: #1A2433;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .15);
+}
+
+/* Reconnect box: hidden until Blazor marks it shown/retrying/failed/rejected. */
+.cp-reconnect { display: none; }
+.cp-reconnect.components-reconnect-show,
+.cp-reconnect.components-reconnect-retrying,
+.cp-reconnect.components-reconnect-failed,
+.cp-reconnect.components-reconnect-rejected {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 2100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 36, 71, .55);
+}
+.cp-reconnect-box {
+    max-width: 380px;
+    background: #FFFFFF;
+    border-radius: 20px;
+    padding: 28px;
+    text-align: center;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: #1A2433;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .25);
+}
+.cp-reconnect-spinner {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 16px;
+    border: 5px solid #EAF1FA;
+    border-top-color: #003366;
+    border-radius: 50%;
+    animation: cp-spin 1s linear infinite;
+}
+.cp-reconnect-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+.cp-reconnect-text { margin: 0; color: #4A5568; line-height: 1.5; }
+@keyframes cp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cp-reconnect-spinner { animation-duration: 3s; } }
