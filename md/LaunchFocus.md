@@ -103,8 +103,9 @@ that type's Operational Cycles. Types with no cycles never lapse. A test in
      `support@centralportal.org`. The app reports success, but the email never
      arrives, probably because no SPF/DKIM is set up for that server.
    - **Stage** sends via `delfraisse.com:587`, encryption on, from
-     `centralportal@delfraisse.com`. It fails with `535 Invalid Username or
-     Password`: the stored mailbox password is wrong.
+     `centralportal@delfraisse.com`. It failed with `535 Invalid Username or
+     Password` until the mailbox password was reset and re-saved through
+     `/email-repair`. **Working as of 2026-12-05**, and codes arrive.
 
    Plan: use a dedicated sending service (Postmark, Brevo, SendGrid, or Amazon
    SES) for both sites, with SPF/DKIM DNS records for `centralportal.org`, entered

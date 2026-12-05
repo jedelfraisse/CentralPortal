@@ -43,7 +43,8 @@ public static class SmtpMailSender
 	public static async Task SendAsync(
 		string host, int port, bool useSsl, string username, string password,
 		string fromAddress, string? replyToAddress, IEnumerable<string> toAddresses,
-		string subject, string body, CancellationToken cancellationToken = default)
+		string subject, string body, CancellationToken cancellationToken = default,
+		string? htmlBody = null)
 	{
 		var message = new MimeMessage();
 		message.From.Add(MailboxAddress.Parse(fromAddress));
@@ -55,7 +56,11 @@ public static class SmtpMailSender
 			message.ReplyTo.Add(MailboxAddress.Parse(replyToAddress));
 
 		message.Subject = subject;
-		message.Body = new TextPart("plain") { Text = body };
+		// With an HTML version, send both (multipart/alternative): mail apps
+		// that can't or won't show HTML fall back to the plain text.
+		message.Body = htmlBody is null
+			? new TextPart("plain") { Text = body }
+			: new BodyBuilder { TextBody = body, HtmlBody = htmlBody }.ToMessageBody();
 
 		using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
 

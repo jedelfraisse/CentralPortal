@@ -31,21 +31,11 @@ public class EmailLoginSender : IEmailLoginSender
 		// Decrypt password
 		var smtpPassword = _protector.Unprotect(cfg.SmtpPassword);
 
-		var (subject, intro) = template switch
-		{
-			LoginEmailTemplate.Welcome => ("Welcome — here's your sign-in code", "Welcome! We're glad you're here."),
-			LoginEmailTemplate.WelcomeBack => ("Welcome back — here's your sign-in code", "Welcome back."),
-			_ => throw new ArgumentOutOfRangeException(nameof(template), template, null)
-		};
-
-		var body = $"{intro}\n\n" +
-			$"Your login code is: {code}\n\n" +
-			$"This code will expire in {PasswordlessCodeStore.Lifetime.TotalMinutes:0} minutes. " +
-			"If you didn't request this code, you can safely ignore this email.";
+		var content = LoginEmailContent.Build(code, template, PasswordlessCodeStore.Lifetime);
 
 		await SmtpMailSender.SendAsync(
 			cfg.SmtpHost, cfg.SmtpPort, cfg.UseSsl, cfg.SmtpUsername, smtpPassword,
 			cfg.SmtpFromAddress, replyToAddress: null, toAddresses: [email],
-			subject, body, cancellationToken);
+			content.Subject, content.Text, cancellationToken, content.Html);
 	}
 }
