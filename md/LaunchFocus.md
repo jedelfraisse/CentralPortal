@@ -128,7 +128,7 @@ Framework yet, so its next promotion carries those database migrations too.
 - Membership expiry per cycle (an option per Organization Type, using Operational Cycles)
 - On-Prem profile, CueConnect, other org types' special features
 - Division-level content flowing down to units
-- **Fundraising Partners directory** (see below)
+- **Community Partners directory** (see below)
 - **New Central Portal logo.** The current mark (`gateway-logo` in the top nav)
   needs replacing. The home page redesign kept it as is.
 - **Organizer "good standing" checklist:** a yearly list of requirements per
@@ -136,7 +136,7 @@ Framework yet, so its next promotion carries those database migrations too.
   filing, officer elections, ...), with reminders and a record of completion.
   The portal home advertises it as "Coming soon".
 - **Organizer tools** shown as "Coming soon" on the portal home: meetings and
-  minutes, membership and dues import, volunteer sign-ups, fundraising, and
+  minutes, membership and dues import, volunteer sign-ups, community partners, and
   board handoff.
 - **Request-a-site flow.** The portal home lists "request a site for your own
   group" for signed-in users, but there's no flow yet, so there's no button.
@@ -151,13 +151,19 @@ Framework yet, so its next promotion carries those database migrations too.
 - **Self-host the Plus Jakarta Sans font.** The portal home loads it from Google
   Fonts for now.
 
-## Future idea: Fundraising Partners directory
+## Future idea: Community Partners directory
 
-_Captured 2026-11-19. Post-launch, not in scope now._
+_Captured 2026-11-19 as "Fundraising Partners"; reframed 2026-12-05. Post-launch, not in scope now._
 
-Nearly every group on the platform is a nonprofit that is always looking for
-fundraisers. Central Portal could host a directory of local fundraising opportunities,
-focused on small businesses near each group but open to any business.
+**Framing:** a PTA isn't a fundraiser. Its purpose is to bring parents and
+teachers together for children, and to connect families, schools and the wider
+community. The portal presents this as **community partners**, not fundraising.
+Spirit Nights are one kind of partnership among several: sponsorships, volunteers
+and expertise (career days, workshops), donated space or supplies, and joint
+community events.
+
+Central Portal could host a directory of local community partners, focused on
+small businesses and organizations near each group but open to anyone.
 
 **Example:** "Big Apple Pizzeria" partners with Central Portal to run a "Spirit
 Night". The school community is invited to order from the business on a set night,
