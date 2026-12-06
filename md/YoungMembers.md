@@ -61,3 +61,14 @@ on its Terminology tab.
    (or by the teen if none is linked, and the group's rules allow it).
 5. **Turning 18:** guardian management ends (view-only, or the link closes), and the young adult can claim the record
    with their own login.
+
+## Guardians act for their young members
+
+The common case is a guardian doing things for the young people they're linked to, from their own login,
+e.g. RSVPing their young pool players to each match date (see "Events with RSVPs" in md/LaunchFocus.md).
+
+- **One place for the whole family:** a guardian with two young members sees both and answers for each.
+- **A record is often just a name**, plus a member number if the group uses one (the Organization Type's
+  Member ID on its Terminology tab). Nothing else is needed for this to work.
+- **Teen with their own login:** acts for themselves. A linked guardian can see what they did and change it.
+- **Organizers** see names and answers only for their own group's young members, because of their role there.

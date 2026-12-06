@@ -171,6 +171,33 @@ Portal should hold them, so a new board inherits what the old one knew.
   by an integration (e.g. a membership import) per CLAUDE.md §0a.
 - Organizer tools (meetings and minutes, board handoff) build on the same records.
 
+## Future idea: Events with RSVPs
+
+_Captured 2026-12-05. Post-launch, not in scope now. Likely the Event Framework / `EventTool` core (ToolsArchitecture.md)._
+
+Example: a youth pool group plays every other Sunday. A guardian adds their young
+player (a name, and the member number if the group uses one), then signs in and
+RSVPs for each match date as it comes up, plus any other events. The organizer
+sees who's coming and can plan tables, teams, drivers and supplies.
+
+- **Recurring series:** "every other Sunday" within an Operational Cycle (the
+  season), with skipped dates (holidays) and one-off changes. Each date is its
+  own occurrence with its own RSVPs. Plain one-off events work the same way.
+- **RSVP per Person, per occurrence:** going / not going / maybe, with an
+  optional note ("arriving late"). An optional RSVP-by deadline and an optional
+  capacity, with a waitlist.
+- **Guardians answer for their young members** from their own login, all on one
+  screen ("Sunday 12/14: Alex going, Sam not going"). A teen with their own login
+  answers for themselves, and any linked guardian sees and can change it. Adults
+  can RSVP for themselves too (volunteers, drivers).
+- **Reminders:** "RSVP needed by Friday" to whoever answers for each member
+  (guardian or teen), and a reminder the day before for those going.
+- **Organizer view:** counts per date, and names for the group's leaders only.
+  Young members' names never show to other families or the public
+  (md/YoungMembers.md).
+- **Not tied to a platform (§0a):** an event or RSVP can come from another
+  system and carries its source.
+
 ## Future idea: Community Partners directory
 
 _Captured 2026-11-19 as "Fundraising Partners"; reframed 2026-12-05. Post-launch, not in scope now._
