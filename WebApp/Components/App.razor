@@ -68,6 +68,6 @@
     // ModuleVersionId changes on every single compile, so this query string
     // forces browsers to fetch fresh CSS after every rebuild/republish instead
     // of silently reusing a cached copy served under the same unversioned URL.
-    private static readonly string CacheBustToken =
+    public static readonly string CacheBustToken =
         typeof(App).Assembly.ManifestModule.ModuleVersionId.ToString("N");
 }
