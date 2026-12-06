@@ -48,3 +48,23 @@ public class SignInClientInfoTests : IDisposable
 		Assert.Contains(rows, r => r.Referrer is null && r.UserAgent!.Length == SignInClientInfo.MaxUserAgentLength);
 	}
 }
+
+public class SmtpMessageTests
+{
+	[Fact]
+	public void A_bare_from_address_gets_the_portal_name_and_a_message_id_on_our_domain()
+	{
+		var message = WebApp.Services.SmtpMailSender.BuildMessage(
+			"support@centralportal.org", null, ["parent@example.com"], "Subject", "Body", "<p>Body</p>");
+
+		var from = Assert.Single(message.From.Mailboxes);
+		Assert.Equal("Central Portal", from.Name);
+		Assert.Equal("support@centralportal.org", from.Address);
+		Assert.EndsWith("@centralportal.org", message.MessageId);
+	}
+
+	[Fact]
+	public void A_from_setting_that_names_someone_keeps_that_name() =>
+		Assert.Equal("Bayside PTA", WebApp.Services.SmtpMailSender.BuildMessage(
+			"Bayside PTA <pta@example.org>", null, ["parent@example.com"], "S", "B").From.Mailboxes.Single().Name);
+}

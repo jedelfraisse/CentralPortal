@@ -27,6 +27,8 @@ public static class SmtpMailSender
 	// really just a cold start.
 	private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
+	public const string DefaultSenderName = "Central Portal";
+
 	// Connects and logs in only — no message is sent. Throws when the server
 	// rejects the login (535 etc.), the TLS handshake fails, or it can't connect.
 	public static async Task VerifyLoginAsync(
@@ -46,21 +48,7 @@ public static class SmtpMailSender
 		string subject, string body, CancellationToken cancellationToken = default,
 		string? htmlBody = null)
 	{
-		var message = new MimeMessage();
-		message.From.Add(MailboxAddress.Parse(fromAddress));
-
-		foreach (var to in toAddresses)
-			message.To.Add(MailboxAddress.Parse(to));
-
-		if (!string.IsNullOrWhiteSpace(replyToAddress))
-			message.ReplyTo.Add(MailboxAddress.Parse(replyToAddress));
-
-		message.Subject = subject;
-		// With an HTML version, send both (multipart/alternative): mail apps
-		// that can't or won't show HTML fall back to the plain text.
-		message.Body = htmlBody is null
-			? new TextPart("plain") { Text = body }
-			: new BodyBuilder { TextBody = body, HtmlBody = htmlBody }.ToMessageBody();
+		var message = BuildMessage(fromAddress, replyToAddress, toAddresses, subject, body, htmlBody);
 
 		using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
 
@@ -75,5 +63,37 @@ public static class SmtpMailSender
 
 		await client.SendAsync(message, cancellationToken);
 		await client.DisconnectAsync(true, cancellationToken);
+	}
+
+	// Builds the message without sending it (kept separate so it can be tested).
+	public static MimeMessage BuildMessage(
+		string fromAddress, string? replyToAddress, IEnumerable<string> toAddresses,
+		string subject, string body, string? htmlBody = null)
+	{
+		var message = new MimeMessage();
+		var from = MailboxAddress.Parse(fromAddress);
+		// A bare address ("support@…") reads as automated to spam filters and
+		// people; show who it's from unless the setting already names someone.
+		if (string.IsNullOrWhiteSpace(from.Name))
+			from.Name = DefaultSenderName;
+		message.From.Add(from);
+		// Message-Id on our own domain, not the sending machine's name ("…@p1400").
+		var fromDomain = from.Domain;
+		if (!string.IsNullOrWhiteSpace(fromDomain))
+			message.MessageId = MimeKit.Utils.MimeUtils.GenerateMessageId(fromDomain);
+
+		foreach (var to in toAddresses)
+			message.To.Add(MailboxAddress.Parse(to));
+
+		if (!string.IsNullOrWhiteSpace(replyToAddress))
+			message.ReplyTo.Add(MailboxAddress.Parse(replyToAddress));
+
+		message.Subject = subject;
+		// With an HTML version, send both (multipart/alternative): mail apps
+		// that can't or won't show HTML fall back to the plain text.
+		message.Body = htmlBody is null
+			? new TextPart("plain") { Text = body }
+			: new BodyBuilder { TextBody = body, HtmlBody = htmlBody }.ToMessageBody();
+		return message;
 	}
 }
