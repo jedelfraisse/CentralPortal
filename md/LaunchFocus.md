@@ -212,12 +212,20 @@ sees who's coming and can plan tables, teams, drivers and supplies.
   guardian.
   - The team page is the team's own, not the league's official site, so the
     league's name is shown for identification only.
-- **Fees, tracked rather than processed (first):** the leader sets what's owed
-  (season dues, weekly match fees), and the system shows who has paid, who
-  still owes and the history. Paid by cash or any outside service (league app,
-  PayPal, Venmo, Square…) and marked paid by the leader, or later by an
-  integration, per §0a. Taking card payments ourselves (processor, refunds,
-  payouts) is a separate, later decision.
+- **Fees: tracked, never processed.** The leader sets what's owed (season
+  dues, weekly match fees) and marks each person paid; the system shows who
+  has paid, who still owes and the history. Money moves person to person: we
+  recommend peer apps (Venmo, Cash App, PayPal, Zelle) or cash, and the
+  leader can show their own payment handle or link on the fee page. We never
+  take payments or hold money.
+- **Standalone teams (no parent group needed):** a team can use just the
+  team management tool (RSVPs and/or fee tracking per date) without any
+  league or division being on Central Portal. It's an Organization with no
+  parent and no hosted site, with the tool turned on. The league it plays in
+  (e.g. APA) can be noted as text and a link, not a parent Organization.
+  Needs a self-serve "Start a team" flow (today only Global Admin creates
+  Organizations), likely a simple Organization Type such as "Team" with one
+  level.
 
 ## Future idea: Community Partners directory
 
