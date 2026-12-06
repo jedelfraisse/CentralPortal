@@ -11,6 +11,7 @@
 @inject OrganizationService OrganizationService
 @inject DashboardService DashboardService
 @inject FastInfoService FastInfoService
+@inject TerminologyService TerminologyService
 
 <PageTitle>@(_org?.Name ?? "Community") — Central Portal</PageTitle>
 
@@ -53,7 +54,7 @@
                 @if (_children.Count > 0)
                 {
                     <section>
-                        <h2 class="cp-section-title">Groups in @_org.Name</h2>
+                        <h2 class="cp-section-title">@_childrenHeading in @_org.Name</h2>
                         <div class="cp-community-grid mt-3">
                             @foreach (var child in _children)
                             {
@@ -135,6 +136,8 @@
     private bool _loading = true;
     private string? _hostedUrl;
     private List<OrganizationSummary> _children = new();
+    // "Local Units" / "Troops" when all children share a level, else "Groups".
+    private string _childrenHeading = "Groups";
 
     // The parent's own IdentifierValue isn't on OrganizationSummary (only its
     // Name is) — re-resolving it isn't worth a second field on a DTO used
@@ -177,5 +180,11 @@
 
         var allOfType = await OrganizationService.GetDirectoryOrganizationsAsync(organizationTypeId: _org.OrganizationTypeId);
         _children = allOfType.Where(o => o.ParentOrganizationId == _org.Id).ToList();
+
+        var childLevels = _children.Select(c => c.OrganizationLevelId).Distinct().ToList();
+        _childrenHeading = "Groups";
+        if (childLevels.Count == 1 && await TerminologyService.GetAsync(_org.OrganizationTypeId) is { } terms
+            && terms.Levels.FirstOrDefault(l => l.LevelId == childLevels[0]) is { } level)
+            _childrenHeading = level.Plural;
     }
 }

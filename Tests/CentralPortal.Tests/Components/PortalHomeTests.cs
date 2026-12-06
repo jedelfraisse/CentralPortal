@@ -180,7 +180,7 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 	}
 
 	[Fact]
-	public void Signed_in_users_get_the_dashboard_right_under_the_hero()
+	public void Signed_in_users_get_the_dashboard_right_under_the_menu()
 	{
 		_auth.SetAuthorized("parent@example.com");
 
@@ -189,8 +189,8 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 		var strip = cut.Find(".welcome-back");
 		Assert.Contains("Welcome back", strip.TextContent);
 		Assert.Equal("/dashboard", strip.QuerySelector("a")!.GetAttribute("href"));
-		// It's the first thing after the hero.
-		Assert.Equal("welcome-back", cut.Find(".band-hero").NextElementSibling!.ClassName);
+		// It's the first thing on the page, above the hero.
+		Assert.Equal("welcome-back", cut.Find(".cp-home").FirstElementChild!.ClassName);
 		Assert.DoesNotContain("Log in or create an account", cut.Markup);
 	}
 

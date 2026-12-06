@@ -1,0 +1,120 @@
+using CentralPortal.Tests.Support;
+using SiteEngine.Entities;
+using SiteEngine.Enums;
+using WebApp.Services;
+
+namespace CentralPortal.Tests.Services;
+
+public class TerminologyServiceTests : IDisposable
+{
+	private readonly TestDb _db = new();
+	private readonly TerminologyService _service;
+
+	public TerminologyServiceTests() => _service = new TerminologyService(_db.Factory);
+
+	public void Dispose() => _db.Dispose();
+
+	[Theory]
+	[InlineData("Troop", null, "Troops")]
+	[InlineData("Local Unit", null, "Local Units")]
+	[InlineData("Council", null, "Councils")]
+	[InlineData("Pack", null, "Packs")]
+	[InlineData("Ministry", null, "Ministries")]
+	[InlineData("Day", null, "Days")]
+	[InlineData("Class", null, "Classes")]
+	[InlineData("Branch", null, "Branches")]
+	[InlineData("Den", " Dens of Cubs ", "Dens of Cubs")]
+	public void Plurals(string name, string? plural, string expected) =>
+		Assert.Equal(expected, TerminologyService.Plural(name, plural));
+
+	[Theory]
+	[InlineData("Troop Number", "Unit ID", "Troop Number")]
+	[InlineData(null, "PTA ID", "PTA ID")]
+	[InlineData(" ", null, "ID")]
+	public void Id_label_prefers_the_level(string? level, string? type, string expected) =>
+		Assert.Equal(expected, TerminologyService.IdentifierLabel(level, type));
+
+	// A Scouting type: Council > Troop, with a Troop Number and BSA Member ID.
+	private (int TypeId, Guid CouncilId, Guid TroopId) Scouts()
+	{
+		var scouts = _db.AddOrganizationType("Scouts", "Council");
+		using var db = _db.CreateContext();
+		var type = db.OrganizationTypes.Find(scouts.TypeId)!;
+		type.IdentifierRequirement = IdentifierRequirement.Optional;
+		type.IdentifierLabel = "Unit ID";
+		var troop = new OrganizationLevel { OrganizationTypeId = scouts.TypeId, Name = "Troop", Rank = 2, IsSiteEligible = true };
+		db.OrganizationLevels.Add(troop);
+		db.SaveChanges();
+		return (scouts.TypeId, scouts.LevelId, troop.Id);
+	}
+
+	[Fact]
+	public async Task Saved_terms_come_back_and_automatic_plurals_are_not_stored()
+	{
+		var (typeId, councilId, troopId) = Scouts();
+		var terms = (await _service.GetAsync(typeId))!;
+
+		var result = await _service.SaveAsync(terms with
+		{
+			MemberIdentifierRequirement = IdentifierRequirement.Optional,
+			MemberIdentifierLabel = " BSA Member ID ",
+			Levels = terms.Levels.Select(l => l.LevelId == troopId
+				? l with { PluralName = "Troops", IdentifierLabel = "Troop Number" }
+				: l).ToList(),
+		});
+		var saved = (await _service.GetAsync(typeId))!;
+
+		Assert.True(result.Success);
+		Assert.Equal("BSA Member ID", saved.MemberIdentifierLabel);
+		var troop = saved.Levels.Single(l => l.LevelId == troopId);
+		Assert.Null(troop.PluralName);
+		Assert.Equal("Troops", troop.Plural);
+		Assert.Equal("Troop Number", saved.IdentifierLabelFor(troopId));
+		Assert.Equal("Unit ID", saved.IdentifierLabelFor(councilId));
+	}
+
+	[Fact]
+	public async Task Overlong_names_are_rejected()
+	{
+		var (typeId, _, _) = Scouts();
+		var terms = (await _service.GetAsync(typeId))!;
+
+		var result = await _service.SaveAsync(terms with { MemberIdentifierLabel = new string('x', TerminologyService.MaxLabelLength + 1) });
+
+		Assert.False(result.Success);
+	}
+
+	[Fact]
+	public async Task A_hosted_site_gets_its_own_words()
+	{
+		var (typeId, councilId, troopId) = Scouts();
+		var terms = (await _service.GetAsync(typeId))!;
+		await _service.SaveAsync(terms with
+		{
+			Levels = terms.Levels.Select(l => l.LevelId == troopId ? l with { IdentifierLabel = "Troop Number" } : l).ToList(),
+		});
+		var councilSite = _db.AddSite("Tidewater Council", SiteType.Division);
+		var troopSite = _db.AddSite("Troop 123");
+		var council = _db.AddOrganization("Tidewater Council", (typeId, councilId));
+		var troop = _db.AddOrganization("Troop 123", (typeId, troopId), identifier: "123");
+		using (var db = _db.CreateContext())
+		{
+			db.Organizations.Find(council.Id)!.SiteId = councilSite.Id;
+			db.Organizations.Find(troop.Id)!.SiteId = troopSite.Id;
+			db.SaveChanges();
+		}
+
+		var councilTerms = (await _service.GetSiteTermsAsync(councilSite.Id))!;
+		var troopTerms = (await _service.GetSiteTermsAsync(troopSite.Id))!;
+
+		Assert.Equal(("Council", "Troops"), (councilTerms.LevelName, councilTerms.ChildLevelPlural));
+		Assert.Null(councilTerms.IdentifierLabel);
+		Assert.Equal(("Troop", "Troop Number", "123"), (troopTerms.LevelName, troopTerms.IdentifierLabel, troopTerms.IdentifierValue));
+		Assert.Null(troopTerms.ChildLevelPlural);
+		Assert.Equal("Troop", (await _service.GetLevelNamesForSitesAsync([troopSite.Id]))[troopSite.Id]);
+	}
+
+	[Fact]
+	public async Task A_site_without_an_organization_has_no_terms() =>
+		Assert.Null(await _service.GetSiteTermsAsync(_db.AddSite().Id));
+}

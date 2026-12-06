@@ -1,0 +1,178 @@
+@* The "Terminology" tab on OrganizationTypeDetail: this type's own words.
+   What a group at each level is called (and its plural), what that level's
+   ID is called, and what an individual member's ID is called. The portal
+   shows these to people instead of its internal names, e.g. a Scout troop
+   sees "Troop" and "Troop Number", a PTA sees "Local Unit" and "PTA ID". *@
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject TerminologyService TerminologyService
+
+<p class="text-muted">
+    The words people in this kind of group actually use. Central Portal shows these on community pages,
+    site menus and footers, and the Dashboard, so nobody sees our internal names.
+</p>
+
+@if (!_loaded)
+{
+    <p class="text-muted">Loading...</p>
+}
+else if (_terms is null)
+{
+    <div class="alert alert-warning">That Organization Type no longer exists.</div>
+}
+else
+{
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_saved)
+    {
+        <div class="alert alert-success">Saved.</div>
+    }
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="card-title">Each level</h6>
+            @if (_levels.Count == 0)
+            {
+                <p class="text-muted mb-0">No Levels yet. Add them on the Levels tab (for example "Council" and "Troop").</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>A group at this level is called</th>
+                                <th>More than one</th>
+                                @if (_terms.IdentifierRequirement != IdentifierRequirement.NotUsed)
+                                {
+                                    <th>Its ID is called</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var level in _levels)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="fw-semibold">@level.Name</span>
+                                        <div class="small text-muted">Rename on the Levels tab.</div>
+                                    </td>
+                                    <td>
+                                        <input class="form-control form-control-sm" maxlength="@TerminologyService.MaxLabelLength"
+                                               placeholder="@TerminologyService.Plural(level.Name, null)"
+                                               aria-label="@($"Plural of {level.Name}")" @bind="level.PluralName" />
+                                    </td>
+                                    @if (_terms.IdentifierRequirement != IdentifierRequirement.NotUsed)
+                                    {
+                                        <td>
+                                            <input class="form-control form-control-sm" maxlength="@TerminologyService.MaxLabelLength"
+                                                   placeholder="@TerminologyService.IdentifierLabel(null, _terms.TypeIdentifierLabel)"
+                                                   aria-label="@($"ID name for {level.Name}")" @bind="level.IdentifierLabel" />
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (_terms.IdentifierRequirement == IdentifierRequirement.NotUsed)
+                {
+                    <p class="small text-muted mt-2 mb-0">This type doesn't use group IDs. Turn them on with "Organization ID" on the Description tab.</p>
+                }
+                else
+                {
+                    <p class="small text-muted mt-2 mb-0">A blank ID name uses the type's ID Label from the Description tab
+                        ("@TerminologyService.IdentifierLabel(null, _terms.TypeIdentifierLabel)").</p>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="card-title">Individual members</h6>
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label" for="term-member-id">Member ID</label>
+                    <select id="term-member-id" class="form-select" @bind="_memberIdRequirement">
+                        <option value="@IdentifierRequirement.NotUsed">Not needed</option>
+                        <option value="@IdentifierRequirement.Optional">Optional</option>
+                        <option value="@IdentifierRequirement.Required">Required</option>
+                    </select>
+                </div>
+                @if (_memberIdRequirement != IdentifierRequirement.NotUsed)
+                {
+                    <div class="col-md-8">
+                        <label class="form-label" for="term-member-label">What it's called</label>
+                        <input id="term-member-label" class="form-control" maxlength="@TerminologyService.MaxLabelLength"
+                               placeholder="BSA Member ID" @bind="_memberIdLabel" />
+                    </div>
+                }
+            </div>
+            <div class="form-text">
+                For groups whose members carry their own ID, like Scouting's BSA Member ID. Saved now; members will
+                enter it once membership moves to communities.
+            </div>
+        </div>
+    </div>
+
+    <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">Save</button>
+}
+
+@code {
+    [Parameter, EditorRequired] public int OrganizationTypeId { get; set; }
+
+    private sealed class LevelRow
+    {
+        public required Guid LevelId { get; init; }
+        public required string Name { get; init; }
+        public required int Rank { get; init; }
+        public string? PluralName { get; set; }
+        public string? IdentifierLabel { get; set; }
+    }
+
+    private TypeTerminology? _terms;
+    private List<LevelRow> _levels = new();
+    private IdentifierRequirement _memberIdRequirement;
+    private string? _memberIdLabel;
+    private bool _loaded, _saving, _saved;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _terms = await TerminologyService.GetAsync(OrganizationTypeId);
+        if (_terms is not null)
+        {
+            _levels = _terms.Levels.Select(l => new LevelRow
+            {
+                LevelId = l.LevelId, Name = l.Name, Rank = l.Rank, PluralName = l.PluralName, IdentifierLabel = l.IdentifierLabel,
+            }).ToList();
+            _memberIdRequirement = _terms.MemberIdentifierRequirement;
+            _memberIdLabel = _terms.MemberIdentifierLabel;
+        }
+        _loaded = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_terms is null)
+            return;
+        _saving = true;
+        _saved = false;
+        _error = null;
+        var result = await TerminologyService.SaveAsync(_terms with
+        {
+            MemberIdentifierRequirement = _memberIdRequirement,
+            MemberIdentifierLabel = _memberIdRequirement == IdentifierRequirement.NotUsed ? null : _memberIdLabel,
+            Levels = _levels.Select(l => new LevelTerms(l.LevelId, l.Name, l.Rank, l.PluralName, l.IdentifierLabel)).ToList(),
+        });
+        _saving = false;
+        if (result.Success)
+            _saved = true;
+        else
+            _error = result.Error;
+    }
+}

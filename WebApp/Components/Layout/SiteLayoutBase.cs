@@ -65,8 +65,32 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	// General information tab.
 	protected IReadOnlyList<CommunityLink> QuickLinks { get; private set; } = [];
 
-	protected async Task RefreshQuickLinksAsync(Site? site) =>
+	[Inject]
+	protected TerminologyService TerminologyService { get; set; } = default!;
+
+	// The community's own words (Organization Type → Terminology): "Troop"
+	// and "Troop Number" for Scouts, "Local Unit" and "PTA ID" for PTA. Null
+	// until the site has an Organization.
+	protected SiteTerms? Terms { get; private set; }
+
+	// Footer quick links and terminology, both from the site's Organization.
+	protected async Task RefreshQuickLinksAsync(Site? site)
+	{
 		QuickLinks = site is null ? [] : await FastInfoService.GetLinksForSiteAsync(site.Id);
+		Terms = site is null ? null : await TerminologyService.GetSiteTermsAsync(site.Id);
+	}
+
+	// "PTA ID# 12345678" / "Troop Number 123" for the footer's legal line.
+	// Falls back to the legacy Site.PtaId until the site has an Organization.
+	protected string? FooterIdText(Site? site)
+	{
+		if (Terms is not null)
+			return Terms.IdentifierValue is null ? null : $"{Terms.IdentifierLabel} {Terms.IdentifierValue}";
+		return !string.IsNullOrWhiteSpace(site?.PtaId) && site.PtaId != "00000000" ? $"PTA ID# {site.PtaId}" : null;
+	}
+
+	// "Local Units" / "Troops": what this site's member groups are called.
+	protected string ChildGroupsName => Terms?.ChildLevelPlural ?? "Local Units";
 
 	protected bool IsBlockedByMembersOnly { get; private set; }
 

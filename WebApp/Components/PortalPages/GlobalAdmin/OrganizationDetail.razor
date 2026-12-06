@@ -8,6 +8,7 @@
 @using WebApp.Components.Dashboard
 @using WebApp.Services
 @inject OrganizationService OrganizationService
+@inject TerminologyService TerminologyService
 @inject NavigationManager NavigationManager
 
 <PageTitle>@(_org?.Name ?? "Organization") — Global Admin</PageTitle>
@@ -31,7 +32,7 @@ else
         @_org.OrganizationTypeName &middot; @_org.OrganizationLevelName
         @if (!string.IsNullOrWhiteSpace(_org.IdentifierValue))
         {
-            <text> &middot; @(_type?.IdentifierLabel ?? "Identifier"): @_org.IdentifierValue</text>
+            <text> &middot; @IdLabel(_org.OrganizationLevelId): @_org.IdentifierValue</text>
         }
         &middot; <span class="badge text-bg-light border">@_org.PresenceType</span>
         <span class="badge text-bg-light border">@_org.Visibility</span>
@@ -108,7 +109,7 @@ else
             {
                 <div class="col-md-6">
                     <label class="form-label">
-                        @(_type.IdentifierLabel ?? "Identifier")
+                        @IdLabel(_levelId)
                         @if (_type.IdentifierRequirement == IdentifierRequirement.Required)
                         {
                             <span class="text-danger">*</span>
@@ -233,6 +234,10 @@ else
 
     private string _name = "";
     private Guid _levelId;
+    private TypeTerminology? _terms;
+
+    // The ID's name for the chosen level ("Troop Number"), else the type's.
+    private string IdLabel(Guid levelId) => _terms?.IdentifierLabelFor(levelId) ?? _type?.IdentifierLabel ?? "Identifier";
     private string _parentId = "";
     private string _siteId = "";
     private string _identifierValue = "";
@@ -255,6 +260,7 @@ else
             _visibility = _org.Visibility;
 
             _type = await OrganizationService.GetOrganizationTypeAsync(_org.OrganizationTypeId);
+            _terms = await TerminologyService.GetAsync(_org.OrganizationTypeId);
             _levels = await OrganizationService.GetLevelsAsync(_org.OrganizationTypeId);
             _organizationsOfType = await OrganizationService.GetOrganizationsAsync(_org.OrganizationTypeId);
             _unlinkedSites = await OrganizationService.GetUnlinkedSitesAsync();

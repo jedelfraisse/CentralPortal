@@ -115,9 +115,9 @@ else
 
         <footer class="unit-footer-legal">
             © @Site?.SiteName
-            @if (!string.IsNullOrWhiteSpace(Site?.PtaId) && Site.PtaId != "00000000")
+            @if (FooterIdText(Site) is { } idText)
             {
-                <text>. PTA ID# @Site.PtaId</text>
+                <text>. @idText</text>
             }
         </footer>
 

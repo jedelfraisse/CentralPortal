@@ -25,6 +25,15 @@ public class OrganizationLevel
 	// increasing downward. Used to order levels for display and to sanity-check
 	// that a parent/child Organization pair is placed at levels that make
 	// sense relative to each other — see OrganizationService.
+	// Terminology (Organization Type → Terminology tab): what people call a
+	// group at this level, so the portal never shows internal words like
+	// "Local Unit" to a Scout troop. PluralName null means Name + "s".
+	public string? PluralName { get; set; }
+
+	// What this level's ID is called ("PTA ID", "Troop Number", "Council
+	// Number"). Null falls back to the type's IdentifierLabel.
+	public string? IdentifierLabel { get; set; }
+
 	public int Rank { get; set; }
 
 	// Whether an Organization placed at this level is allowed to have a

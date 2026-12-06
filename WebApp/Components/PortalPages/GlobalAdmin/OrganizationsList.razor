@@ -7,6 +7,7 @@
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject OrganizationService OrganizationService
+@inject TerminologyService TerminologyService
 
 <PageTitle>Organizations — Global Admin</PageTitle>
 
@@ -81,7 +82,7 @@ else
                 {
                     <div class="col-md-3">
                         <label class="form-label">
-                            @(SelectedType.IdentifierLabel ?? "Identifier")
+                            @(_formTerms?.IdentifierLabelFor(_levelId) ?? SelectedType.IdentifierLabel ?? "Identifier")
                             @if (SelectedType.IdentifierRequirement == IdentifierRequirement.Required)
                             {
                                 <span class="text-danger">*</span>
@@ -168,6 +169,7 @@ else
     private string _name = "";
     private int _formTypeId;
     private Guid _levelId;
+    private TypeTerminology? _formTerms;
     private string _parentId = "";
     private string _siteId = "";
     private string _identifierValue = "";
@@ -193,6 +195,7 @@ else
     private async Task OnFormTypeChangedAsync()
     {
         _formLevels = await OrganizationService.GetLevelsAsync(_formTypeId);
+        _formTerms = await TerminologyService.GetAsync(_formTypeId);
         _formOrganizationsOfType = await OrganizationService.GetOrganizationsAsync(_formTypeId);
         if (_levelId == Guid.Empty || !_formLevels.Any(l => l.Id == _levelId))
             _levelId = _formLevels.Count > 0 ? _formLevels[0].Id : Guid.Empty;

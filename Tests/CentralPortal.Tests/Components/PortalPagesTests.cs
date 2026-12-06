@@ -22,6 +22,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Services.AddSingleton<OrganizationService>();
 		Services.AddSingleton<DashboardService>();
 		Services.AddSingleton<FastInfoService>();
+		Services.AddSingleton<TerminologyService>();
 	}
 
 	void IDisposable.Dispose()

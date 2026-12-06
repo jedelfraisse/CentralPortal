@@ -401,6 +401,10 @@ namespace SiteEngine.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("IdentifierLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsSiteEligible")
                         .HasColumnType("bit");
 
@@ -411,6 +415,10 @@ namespace SiteEngine.Migrations
 
                     b.Property<int>("OrganizationTypeId")
                         .HasColumnType("int");
+
+                    b.Property<string>("PluralName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("Rank")
                         .HasColumnType("int");
@@ -480,6 +488,13 @@ namespace SiteEngine.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("IdentifierRequirement")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MemberIdentifierLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("MemberIdentifierRequirement")
                         .HasColumnType("int");
 
                     b.Property<string>("Name")

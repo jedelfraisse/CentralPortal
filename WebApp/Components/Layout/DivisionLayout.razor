@@ -70,7 +70,7 @@ else
 
     <nav class="primary-nav" aria-label="Primary">
         <a href="/">Home</a>
-        <a href="/localunits">Our Local Units</a>
+        <a href="/localunits">Our @ChildGroupsName</a>
         <a href="/cityprograms">Programs</a>
         <a href="#">Get Involved</a>
         <a href="#">Events</a>
@@ -102,7 +102,7 @@ else
     <div class="footer-stack">
         <footer class="footer-nav">
             <a href="/">Home</a>
-            <a href="/localunits">Our Local Units</a>
+            <a href="/localunits">Our @ChildGroupsName</a>
             <a href="/cityprograms">Programs</a>
             <a href="#">Get Involved</a>
             <a href="#">Events</a>
@@ -124,9 +124,9 @@ else
 
         <footer class="footer-legal">
             © @Site?.SiteName
-            @if (!string.IsNullOrWhiteSpace(Site?.PtaId) && Site.PtaId != "00000000")
+            @if (FooterIdText(Site) is { } idText)
             {
-                <text>. PTA ID# @Site.PtaId</text>
+                <text>. @idText</text>
             }
             - PTA trademarks are acknowledged and respected.
         </footer>

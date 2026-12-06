@@ -1,9 +1,9 @@
-/* Slim butter strip right under the navy hero. PortalHome's .wrap/.btn-cp
+/* Slim butter strip right under the menu, above the navy hero. PortalHome's .wrap/.btn-cp
    styles are scoped to PortalHome, so this component carries its own. */
 .welcome-back {
-    padding: 20px 0;
     background: #FFF6D6;
     border-bottom: 1px solid #F2E2A6;
+    padding: 14px 0;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 

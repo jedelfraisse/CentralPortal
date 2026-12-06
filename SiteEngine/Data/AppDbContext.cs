@@ -135,6 +135,7 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 		// ---------------------------
 		modelBuilder.Entity<OrganizationType>(entity =>
 		{
+			entity.Property(x => x.MemberIdentifierLabel).HasMaxLength(100);
 			entity.ToTable("OrganizationTypes");
 			entity.HasKey(x => x.Id);
 
@@ -283,6 +284,8 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 		// ---------------------------
 		modelBuilder.Entity<OrganizationLevel>(entity =>
 		{
+			entity.Property(x => x.PluralName).HasMaxLength(100);
+			entity.Property(x => x.IdentifierLabel).HasMaxLength(100);
 			entity.ToTable("OrganizationLevels");
 			entity.HasKey(x => x.Id);
 

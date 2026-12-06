@@ -285,9 +285,11 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 	// ---- Shared -------------------------------------------------------------
 
 	private sealed record TypeInfo(IdentifierRequirement Requirement, string? IdentifierLabel);
+	private sealed record LevelInfo(string? IdentifierLabel);
 	private sealed record Loaded(
 		Dictionary<int, List<FastInfoFieldSetting>> Settings,
 		Dictionary<int, TypeInfo> Types,
+		Dictionary<Guid, LevelInfo> Levels,
 		Dictionary<int, (string Label, string TypeName)> CurrentCycles,
 		Dictionary<Guid, GeneralInfo> General,
 		Dictionary<Guid, List<CommunityLink>> Links);
@@ -304,6 +306,11 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 		var types = await db.OrganizationTypes
 			.Where(t => typeIds.Contains(t.Id))
 			.ToDictionaryAsync(t => t.Id, t => new TypeInfo(t.IdentifierRequirement, t.IdentifierLabel), ct);
+
+		var levelIds = orgs.Select(o => o.OrganizationLevelId).Distinct().ToList();
+		var levels = await db.OrganizationLevels
+			.Where(l => levelIds.Contains(l.Id))
+			.ToDictionaryAsync(l => l.Id, l => new LevelInfo(l.IdentifierLabel), ct);
 
 		// SQLite (tests) can't compare DateTimeOffset in SQL, so filter in memory;
 		// there are only a handful of cycles per type.
@@ -327,7 +334,7 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 			.GroupBy(l => l.OrganizationId)
 			.ToDictionary(g => g.Key, g => g.Select(l => new CommunityLink(l.Label, WebUrl(l.Url)!)).ToList());
 
-		return new Loaded(settings, types, cycles, general, links);
+		return new Loaded(settings, types, levels, cycles, general, links);
 	}
 
 	private static IEnumerable<FastInfoItem> Build(FastInfoFieldSetting s, OrganizationSummary org, Loaded data, string? hostedUrl, string? parentHref)
@@ -382,8 +389,9 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 			case FastInfoFields.Identifier when !string.IsNullOrWhiteSpace(org.IdentifierValue)
 					&& data.Types.TryGetValue(org.OrganizationTypeId, out var type)
 					&& type.Requirement != IdentifierRequirement.NotUsed:
+				// Renamed in Fast info > the level's own ID label > the type's.
 				var idLabel = !string.IsNullOrWhiteSpace(s.Label) ? s.Label.Trim()
-					: !string.IsNullOrWhiteSpace(type.IdentifierLabel) ? type.IdentifierLabel : s.DefaultLabel;
+					: TerminologyService.IdentifierLabel(data.Levels.GetValueOrDefault(org.OrganizationLevelId)?.IdentifierLabel, type.IdentifierLabel);
 				yield return new(s.Key, idLabel, org.IdentifierValue);
 				break;
 

@@ -35,4 +35,10 @@ public class OrganizationType
 	// falls back to a generic "Identifier" label in the UI. Meaningless when
 	// IdentifierRequirement is NotUsed.
 	public string? IdentifierLabel { get; set; }
+
+	// IDs for individual members, e.g. Scouting's "BSA Member ID". Captured
+	// with the type's terminology now; stored per member once membership moves
+	// to Organizations (see CLAUDE.md §1a).
+	public IdentifierRequirement MemberIdentifierRequirement { get; set; } = IdentifierRequirement.NotUsed;
+	public string? MemberIdentifierLabel { get; set; }
 }

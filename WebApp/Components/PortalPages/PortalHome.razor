@@ -14,6 +14,13 @@
 
 <div class="cp-home">
 
+    <!-- WELCOME BACK (SIGNED-IN ONLY): right under the menu, straight to the Dashboard -->
+    <AuthorizeView>
+        <Authorized>
+            <WelcomeBack />
+        </Authorized>
+    </AuthorizeView>
+
     <!-- HERO: what it is, plus the feature tour -->
     <section class="band band-hero">
         <svg class="hero-ring" width="420" height="420" viewBox="0 0 420 420" aria-hidden="true">
@@ -38,13 +45,6 @@
             </div>
         </div>
     </section>
-
-    <!-- WELCOME BACK (SIGNED-IN ONLY): straight to the Dashboard -->
-    <AuthorizeView>
-        <Authorized>
-            <WelcomeBack />
-        </Authorized>
-    </AuthorizeView>
 
     <!-- HOW IT WORKS -->
     <section class="band band-white">

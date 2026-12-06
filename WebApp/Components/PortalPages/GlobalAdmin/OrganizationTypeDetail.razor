@@ -49,6 +49,11 @@ else
             </button>
         </li>
         <li class="nav-item">
+            <button type="button" class="nav-link @(_activeTab == Tab.Terminology ? "active" : "")" @onclick='() => _activeTab = Tab.Terminology'>
+                Terminology
+            </button>
+        </li>
+        <li class="nav-item">
             <button type="button" class="nav-link @(_activeTab == Tab.FastInfo ? "active" : "")" @onclick='() => _activeTab = Tab.FastInfo'>
                 Fast info
             </button>
@@ -95,7 +100,7 @@ else
                 <div class="col-md-6">
                     <label class="form-label">ID Label</label>
                     <input class="form-control" @bind="_identifierLabel" placeholder="PTA ID #" />
-                    <div class="form-text">What to call it on the Organization form. Defaults to "Identifier" if left blank.</div>
+                    <div class="form-text">The default name for a group's ID. Each level can use its own (e.g. "Council Number", "Troop Number") on the Terminology tab.</div>
                 </div>
             }
         </div>
@@ -112,6 +117,10 @@ else
     {
         <OperationalCyclesPanel OrganizationTypeId="_type.Id" />
     }
+    else if (_activeTab == Tab.Terminology)
+    {
+        <TerminologyPanel OrganizationTypeId="_type.Id" />
+    }
     else if (_activeTab == Tab.FastInfo)
     {
         <FastInfoSettingsPanel OrganizationTypeId="_type.Id" />
@@ -121,7 +130,7 @@ else
 @code {
     [Parameter] public int Id { get; set; }
 
-    private enum Tab { Description, Levels, Cycles, FastInfo }
+    private enum Tab { Description, Levels, Cycles, Terminology, FastInfo }
     private Tab _activeTab = Tab.Description;
 
     private bool _loaded;
