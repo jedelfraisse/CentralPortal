@@ -21,14 +21,18 @@
             <p>Enter your email and we'll send you a one‑time code. No password to remember.</p>
         </div>
         <div class="cp-auth-body">
+        @* A form so Enter works: it sends the code on the first step and signs
+           in on the second. oninput binding so a pasted code is there before Enter. *@
+        <form @onsubmit="SubmitAsync">
         <div class="mb-3">
             <label for="email" class="form-label">Email address</label>
-            <input id="email" type="email" class="form-control" @bind="_email" placeholder="you@example.com" />
+            <input id="email" type="email" class="form-control" @bind="_email" @bind:event="oninput"
+                   autocomplete="email" placeholder="you@example.com" />
         </div>
 
         @if (!_codeSent)
         {
-            <button class="cp-btn cp-btn-navy cp-btn-block" disabled="@_sending" @onclick="SendCodeAsync">
+            <button type="submit" class="cp-btn cp-btn-navy cp-btn-block" disabled="@_sending">
                 @if (_sending)
                 {
                     <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
@@ -44,13 +48,15 @@
         {
             <div class="mb-3 mt-4">
                 <label for="code" class="form-label">One‑time code</label>
-                <input id="code" type="text" class="form-control" @bind="_code" placeholder="123456" />
+                <input id="code" type="text" class="form-control" @bind="_code" @bind:event="oninput"
+                       inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
             </div>
 
-            <button class="cp-btn cp-btn-navy cp-btn-block" @onclick="VerifyCodeAsync">
+            <button type="submit" class="cp-btn cp-btn-navy cp-btn-block">
                 Sign in
             </button>
         }
+        </form>
 
         @if (!string.IsNullOrWhiteSpace(_statusMessage))
         {
@@ -154,6 +160,9 @@
             _sending = false;
         }
     }
+
+    // Enter or either button: send the code first, then sign in with it.
+    private Task SubmitAsync() => _codeSent ? VerifyCodeAsync() : _sending ? Task.CompletedTask : SendCodeAsync();
 
     private Task VerifyCodeAsync()
     {
