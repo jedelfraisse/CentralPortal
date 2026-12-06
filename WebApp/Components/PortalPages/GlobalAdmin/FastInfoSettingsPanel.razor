@@ -1,0 +1,162 @@
+@* The "Fast info" tab on OrganizationTypeDetail: which at-a-glance details
+   this type's communities show on their public page and on Community
+   Directory cards, in what order, and under what names ("School year" vs
+   "Season", "Unit" vs "Troop"). Each community still shows only the fields
+   it has filled in. *@
+@using WebApp.Services
+@inject FastInfoService FastInfoService
+
+<p class="text-muted">
+    Choose what appears under <strong>Fast info</strong> on each community's public page, and on its card in the
+    Community Directory. Rename any field to fit this type. Communities fill in their own details on their
+    General information tab; empty fields never show.
+</p>
+
+@if (!_loaded)
+{
+    <p class="text-muted">Loading...</p>
+}
+else
+{
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_notice is not null)
+    {
+        <div class="alert alert-info">@_notice</div>
+    }
+    @if (_saved)
+    {
+        <div class="alert alert-success">Saved.</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Field</th>
+                    <th style="min-width: 200px;">Name shown</th>
+                    <th class="text-center">On page</th>
+                    <th class="text-center">On directory card</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < _rows.Count; i++)
+                {
+                    var index = i;
+                    var row = _rows[index];
+                    <tr>
+                        <td class="text-nowrap">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(index == 0)"
+                                    aria-label="@($"Move {row.DefaultLabel} up")" @onclick="() => Move(index, -1)">&uarr;</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(index == _rows.Count - 1)"
+                                    aria-label="@($"Move {row.DefaultLabel} down")" @onclick="() => Move(index, 1)">&darr;</button>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@row.DefaultLabel</div>
+                            <div class="small text-muted">@row.Help</div>
+                        </td>
+                        <td>
+                            <input class="form-control form-control-sm" maxlength="@FastInfoService.MaxLabelLength"
+                                   placeholder="@row.DefaultLabel" aria-label="@($"Name shown for {row.DefaultLabel}")"
+                                   @bind="row.Label" />
+                        </td>
+                        <td class="text-center">
+                            <input class="form-check-input" type="checkbox" aria-label="@($"Show {row.DefaultLabel} on the page")"
+                                   @bind="row.ShowOnProfile" />
+                        </td>
+                        <td class="text-center">
+                            @if (row.CardAllowed)
+                            {
+                                <input class="form-check-input" type="checkbox" aria-label="@($"Show {row.DefaultLabel} on directory cards")"
+                                       @bind="row.ShowOnCard" />
+                            }
+                            else
+                            {
+                                <span class="small text-muted" title="Directory cards are links themselves, so they can't hold links.">&mdash;</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">Save</button>
+        <button type="button" class="btn btn-outline-secondary" disabled="@_saving" @onclick="ResetToDefaults">Reset to defaults</button>
+    </div>
+    <p class="small text-muted mt-2 mb-0">
+        The ID field uses this type's ID label (Description tab) unless you rename it here; the current period uses the
+        Operational Cycle's type name (e.g. "School Year") unless renamed.
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired] public int OrganizationTypeId { get; set; }
+
+    private sealed class Row
+    {
+        public required string Key { get; init; }
+        public required string DefaultLabel { get; init; }
+        public required string Help { get; init; }
+        public required bool CardAllowed { get; init; }
+        public string? Label { get; set; }
+        public bool ShowOnProfile { get; set; }
+        public bool ShowOnCard { get; set; }
+    }
+
+    private List<Row> _rows = new();
+    private bool _loaded, _saving, _saved;
+    private string? _error;
+    private string? _notice;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Load(await FastInfoService.GetSettingsAsync(OrganizationTypeId));
+        _loaded = true;
+    }
+
+    private void Load(IEnumerable<FastInfoFieldSetting> settings) =>
+        _rows = settings.Select(s => new Row
+        {
+            Key = s.Key, DefaultLabel = s.DefaultLabel, Help = s.Help, CardAllowed = s.CardAllowed,
+            Label = s.Label, ShowOnProfile = s.ShowOnProfile, ShowOnCard = s.ShowOnCard,
+        }).ToList();
+
+    private void Move(int index, int by)
+    {
+        var target = index + by;
+        if (target < 0 || target >= _rows.Count)
+            return;
+        (_rows[index], _rows[target]) = (_rows[target], _rows[index]);
+        _saved = false;
+    }
+
+    private void ResetToDefaults()
+    {
+        Load(SiteEngine.Entities.FastInfoFields.All.Select(d =>
+            new FastInfoFieldSetting(d.Key, d.DefaultLabel, d.Help, d.CardAllowed, null, d.DefaultOnProfile, d.DefaultOnCard)));
+        _saved = false;
+        _error = null;
+        _notice = "Defaults loaded. Press Save to keep them.";
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _saved = false;
+        _error = null;
+        _notice = null;
+        var result = await FastInfoService.SaveSettingsAsync(OrganizationTypeId, _rows
+            .Select(r => new FastInfoFieldSetting(r.Key, r.DefaultLabel, r.Help, r.CardAllowed, r.Label, r.ShowOnProfile, r.ShowOnCard))
+            .ToList());
+        _saving = false;
+        if (result.Success)
+            _saved = true;
+        else
+            _error = result.Error;
+    }
+}

@@ -1,0 +1,110 @@
+@* The "General information" tab on OrganizationDetail: the community's own
+   Fast info (address, meetings, contact, join link). Field names come from the
+   community's Organization Type, so a Scout troop and a PTA each see their own
+   words. Everything is optional; the public page shows only what's filled in. *@
+@using SiteEngine.Entities
+@using WebApp.Services
+@inject FastInfoService FastInfoService
+
+<p class="text-muted">
+    The at-a-glance details on this community's public page, under <strong>Fast info</strong>.
+    Leave anything blank that doesn't apply; blank fields are hidden. Which fields appear, and what
+    they're called, is set for each Organization Type under Organization Types &rarr; Fast info.
+</p>
+
+@if (!_loaded)
+{
+    <p class="text-muted">Loading...</p>
+}
+else
+{
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_saved)
+    {
+        <div class="alert alert-success">Saved.</div>
+    }
+
+    <div class="card">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="gi-address">@Label(FastInfoFields.Address)</label>
+                    <textarea id="gi-address" class="form-control" rows="3" maxlength="500" @bind="_address"
+                              placeholder="1234 Main St&#10;Virginia Beach, VA 23451"></textarea>
+                    @Hidden(FastInfoFields.Address)
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="gi-meetings">@Label(FastInfoFields.Meetings)</label>
+                    <textarea id="gi-meetings" class="form-control" rows="3" maxlength="500" @bind="_meetings"
+                              placeholder="Second Tuesday of the month, 6:30 pm, school library"></textarea>
+                    @Hidden(FastInfoFields.Meetings)
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="gi-email">@Label(FastInfoFields.Email)</label>
+                    <input id="gi-email" type="email" class="form-control" maxlength="256" @bind="_email" placeholder="info@example.org" />
+                    @Hidden(FastInfoFields.Email)
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="gi-phone">@Label(FastInfoFields.Phone)</label>
+                    <input id="gi-phone" type="tel" class="form-control" maxlength="50" @bind="_phone" placeholder="(757) 555-0123" />
+                    @Hidden(FastInfoFields.Phone)
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="gi-join">@Label(FastInfoFields.Join)</label>
+                    <input id="gi-join" type="url" class="form-control" maxlength="512" @bind="_join" placeholder="https://..." />
+                    <div class="form-text">For example the group's GiveBacks page. If the group uses GiveBacks as its main website, put it in External Website on the Description tab instead (or both).</div>
+                    @Hidden(FastInfoFields.Join)
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-primary mt-3" disabled="@_saving" @onclick="SaveAsync">Save</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid OrganizationId { get; set; }
+    [Parameter, EditorRequired] public int OrganizationTypeId { get; set; }
+
+    private List<FastInfoFieldSetting> _settings = new();
+    private string? _address, _meetings, _email, _phone, _join;
+    private bool _loaded, _saving, _saved;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _settings = await FastInfoService.GetSettingsAsync(OrganizationTypeId);
+        var info = await FastInfoService.GetGeneralInfoAsync(OrganizationId);
+        _address = info?.Address;
+        _meetings = info?.MeetingInfo;
+        _email = info?.ContactEmail;
+        _phone = info?.Phone;
+        _join = info?.JoinUrl;
+        _loaded = true;
+    }
+
+    private string Label(string key) =>
+        _settings.FirstOrDefault(s => s.Key == key)?.EffectiveLabel ?? FastInfoFields.Find(key)?.DefaultLabel ?? key;
+
+    // A field this type doesn't show publicly can still be filled in; say so.
+    private RenderFragment? Hidden(string key) =>
+        _settings.FirstOrDefault(s => s.Key == key) is { ShowOnProfile: false }
+            ? @<div class="form-text">Not shown on the public page for this Organization Type.</div>
+            : null;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _saved = false;
+        _error = null;
+        var result = await FastInfoService.SaveGeneralInfoAsync(OrganizationId, new GeneralInfo(_address, _phone, _email, _meetings, _join));
+        _saving = false;
+        if (result.Success)
+            _saved = true;
+        else
+            _error = result.Error;
+    }
+}

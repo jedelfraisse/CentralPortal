@@ -5,6 +5,7 @@
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject OrganizationService OrganizationService
+@inject FastInfoService FastInfoService
 
 @* URL deliberately unchanged (still /unit-sites) — see
    OrganizationPublicExperience-Phase1.md's "Resolved Decisions": no
@@ -74,10 +75,10 @@
                     <span class="cp-community-text">
                         <span class="cp-community-name">@org.Name</span>
                         <span class="cp-community-meta">
-                            @org.OrganizationTypeName &middot; @org.OrganizationLevelName
-                            @if (org.ParentOrganizationName is not null)
+                            @org.OrganizationTypeName
+                            @foreach (var item in _cardItems.GetValueOrDefault(org.Id) ?? [])
                             {
-                                <text> &middot; part of @org.ParentOrganizationName</text>
+                                <text> &middot; @item.CardText</text>
                             }
                         </span>
                     </span>
@@ -95,6 +96,9 @@
     // OrganizationPublicExperience.md's "Future Enhancements").
     private List<OrganizationTypeSummary> _types = new();
     private List<OrganizationSummary> _organizations = new();
+    // Per-type "Fast info" fields chosen for directory cards (Global Admin →
+    // Organization Types → Fast info).
+    private Dictionary<Guid, List<FastInfoItem>> _cardItems = new();
     private string _searchText = string.Empty;
     private int? _organizationTypeId;
     private bool _loading = true;
@@ -111,9 +115,11 @@
         // Typing fires a load per keystroke; only the newest one may win.
         var version = ++_loadVersion;
         var results = await OrganizationService.GetDirectoryOrganizationsAsync(_searchText, _organizationTypeId);
+        var cardItems = await FastInfoService.GetCardItemsAsync(results, DateTimeOffset.UtcNow);
         if (version != _loadVersion)
             return;
         _organizations = results;
+        _cardItems = cardItems;
         _loading = false;
     }
 

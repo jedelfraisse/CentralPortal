@@ -31,6 +31,7 @@ public DbSet<BannedEmail> BannedEmails => Set<BannedEmail>();
 public DbSet<OrganizationType> OrganizationTypes => Set<OrganizationType>();
 public DbSet<OrganizationLevel> OrganizationLevels => Set<OrganizationLevel>();
 public DbSet<Organization> Organizations => Set<Organization>();
+public DbSet<OrganizationTypeInfoField> OrganizationTypeInfoFields => Set<OrganizationTypeInfoField>();
 public DbSet<OperationalCycle> OperationalCycles => Set<OperationalCycle>();
 public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
@@ -299,6 +300,19 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 		// ---------------------------
 		// Organization
 		// ---------------------------
+		modelBuilder.Entity<OrganizationTypeInfoField>(entity =>
+		{
+			entity.ToTable("OrganizationTypeInfoFields");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.FieldKey).HasMaxLength(40).IsRequired();
+			entity.Property(x => x.Label).HasMaxLength(100);
+			entity.HasIndex(x => new { x.OrganizationTypeId, x.FieldKey }).IsUnique();
+			entity.HasOne(x => x.OrganizationType)
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationTypeId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
+
 		modelBuilder.Entity<Organization>(entity =>
 		{
 			entity.ToTable("Organizations");
@@ -308,6 +322,11 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 			entity.Property(x => x.IdentifierValue).HasMaxLength(64);
 			entity.Property(x => x.Description).HasMaxLength(2000);
 			entity.Property(x => x.ExternalUrl).HasMaxLength(512);
+			entity.Property(x => x.Address).HasMaxLength(500);
+			entity.Property(x => x.Phone).HasMaxLength(50);
+			entity.Property(x => x.ContactEmail).HasMaxLength(256);
+			entity.Property(x => x.MeetingInfo).HasMaxLength(500);
+			entity.Property(x => x.JoinUrl).HasMaxLength(512);
 
 			entity.HasOne(x => x.OrganizationType)
 				.WithMany()

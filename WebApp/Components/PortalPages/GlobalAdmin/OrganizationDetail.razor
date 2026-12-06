@@ -48,6 +48,11 @@ else
             </button>
         </li>
         <li class="nav-item">
+            <button type="button" class="nav-link @(_activeTab == Tab.GeneralInfo ? "active" : "")" @onclick='() => _activeTab = Tab.GeneralInfo'>
+                General information
+            </button>
+        </li>
+        <li class="nav-item">
             <button type="button" class="nav-link @(_activeTab == Tab.Branding ? "active" : "")" @onclick='() => _activeTab = Tab.Branding'>
                 Branding
             </button>
@@ -197,6 +202,10 @@ else
             </div>
         }
     }
+    else if (_activeTab == Tab.GeneralInfo)
+    {
+        <GeneralInfoPanel OrganizationId="_org.Id" OrganizationTypeId="_org.OrganizationTypeId" />
+    }
     else if (_activeTab == Tab.Branding)
     {
         <ComingSoonBox Title="Branding" Description="Theme colors, logos, and other site branding for this Organization — coming in a later phase." />
@@ -206,7 +215,7 @@ else
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    private enum Tab { Description, Branding }
+    private enum Tab { Description, GeneralInfo, Branding }
     private Tab _activeTab = Tab.Description;
 
     private bool _loaded;

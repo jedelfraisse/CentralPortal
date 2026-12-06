@@ -48,6 +48,11 @@ else
                 Operational Cycles
             </button>
         </li>
+        <li class="nav-item">
+            <button type="button" class="nav-link @(_activeTab == Tab.FastInfo ? "active" : "")" @onclick='() => _activeTab = Tab.FastInfo'>
+                Fast info
+            </button>
+        </li>
     </ul>
 
     @if (_activeTab == Tab.Description)
@@ -107,12 +112,16 @@ else
     {
         <OperationalCyclesPanel OrganizationTypeId="_type.Id" />
     }
+    else if (_activeTab == Tab.FastInfo)
+    {
+        <FastInfoSettingsPanel OrganizationTypeId="_type.Id" />
+    }
 }
 
 @code {
     [Parameter] public int Id { get; set; }
 
-    private enum Tab { Description, Levels, Cycles }
+    private enum Tab { Description, Levels, Cycles, FastInfo }
     private Tab _activeTab = Tab.Description;
 
     private bool _loaded;

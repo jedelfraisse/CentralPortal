@@ -315,6 +315,14 @@ namespace SiteEngine.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -330,6 +338,14 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<string>("JoinUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("MeetingInfo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -343,6 +359,10 @@ namespace SiteEngine.Migrations
 
                     b.Property<Guid?>("ParentOrganizationId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid?>("SiteId")
                         .HasColumnType("uniqueidentifier");
@@ -441,6 +461,41 @@ namespace SiteEngine.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("OrganizationTypes", (string)null);
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.OrganizationTypeInfoField", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FieldKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("OrganizationTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ShowOnCard")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShowOnProfile")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationTypeId", "FieldKey")
+                        .IsUnique();
+
+                    b.ToTable("OrganizationTypeInfoFields", (string)null);
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.ParentAccessGrant", b =>
@@ -1349,6 +1404,17 @@ namespace SiteEngine.Migrations
                         .WithMany()
                         .HasForeignKey("OrganizationTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OrganizationType");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.OrganizationTypeInfoField", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.OrganizationType", "OrganizationType")
+                        .WithMany()
+                        .HasForeignKey("OrganizationTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("OrganizationType");

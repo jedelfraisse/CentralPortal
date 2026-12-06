@@ -47,6 +47,8 @@ As of Phase 1 (complete — this section is the current source of truth; the ori
 
 Managed at Global Admin → Organizations (`/globaladmin/organizations/**`, `OrganizationService`).
 
+**Fast info** — the at-a-glance details on a community's public page and directory card. Each Organization has optional general information (address, phone, contact email, meetings, join/donate link), edited on its **General information** tab. Each Organization Type decides which fields show, in what order, on the page and/or card, and what they're called ("Season" vs "School year", "Troop" vs "Unit") on its **Fast info** tab (`OrganizationTypeInfoField`; catalog in `SiteEngine/Entities/FastInfoFields.cs`; logic in `FastInfoService`). Only filled-in fields ever show.
+
 **What Phase 1 deliberately did NOT touch** — still working exactly as before, don't assume otherwise:
 - `SiteUser`/`SiteUserRole`/`CustomRole`/`BoardPosition` and `SiteRoleResolver` — still `Site`-scoped, still keyed by the `SchoolYear` string. Membership migration to Organization-scoping is analysis-only so far, a later phase's work.
 - Site/hostname resolution (`RuntimeSiteContext`, `SiteContextResolver`) — still resolves directly against `Site`, not through `Organization`.

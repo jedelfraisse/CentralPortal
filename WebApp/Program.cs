@@ -103,6 +103,7 @@ builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<SiteAdminService>();
 builder.Services.AddScoped<SiteContentService>();
 builder.Services.AddScoped<OrganizationService>();
+builder.Services.AddScoped<FastInfoService>();
 builder.Services.AddScoped<FileUploadService>();
 builder.Services.AddScoped<PtaLogoGenerationService>();
 builder.Services.AddScoped<LoginTrackingService>();

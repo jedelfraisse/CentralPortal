@@ -71,6 +71,18 @@ public class Organization
 	// different Types may run entirely separate numbering schemes.
 	public string? IdentifierValue { get; set; }
 
+	// General information ("Fast info" on the public community page). All
+	// optional; the public page shows only what's filled in, and each
+	// Organization Type decides which of these appear and what they're called
+	// (OrganizationTypeInfoField, FastInfoFields).
+	public string? Address { get; set; }
+	public string? Phone { get; set; }
+	public string? ContactEmail { get; set; }
+	public string? MeetingInfo { get; set; }
+
+	// Where to join or donate, e.g. the group's GiveBacks page.
+	public string? JoinUrl { get; set; }
+
 	// Optional 0-or-1 hosted presence. Null is normal and expected for a
 	// non-site-eligible level (see OrganizationLevel.IsSiteEligible) — Site's
 	// own schema is untouched, this is purely an Organization-side pointer.
