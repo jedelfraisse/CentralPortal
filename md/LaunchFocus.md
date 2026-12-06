@@ -197,6 +197,14 @@ sees who's coming and can plan tables, teams, drivers and supplies.
   (md/YoungMembers.md).
 - **Not tied to a platform (§0a):** an event or RSVP can come from another
   system and carries its source.
+- **Two views of the same records** (inspired by youth sports apps a coach and
+  parent has used):
+  - **Family view:** "my players". See each young member, sign them up for a
+    season or program, RSVP, and see their schedule.
+  - **Leader view:** "my team". See the roster, attendance, games, practices and
+    other events, and who's coming.
+  Season/program sign-up and attendance would be tools built on the same
+  Person, guardianship and event records.
 
 ## Future idea: Community Partners directory
 
