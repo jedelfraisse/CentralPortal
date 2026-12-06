@@ -31,12 +31,23 @@
         <div class="cp-reconnect-box">
             <div class="cp-reconnect-spinner" aria-hidden="true"></div>
             <p class="cp-reconnect-title">Reconnecting&hellip;</p>
-            <p class="cp-reconnect-text">If the site is being updated, this page will come back on its own.</p>
+            <p class="cp-reconnect-text" id="cp-reconnect-text">Trying to reach the site again.</p>
         </div>
     </div>
     <script>
         (function () {
             const modal = document.getElementById('components-reconnect-modal');
+            const text = document.getElementById('cp-reconnect-text');
+            // Say why, honestly: only blame an update when one was announced
+            // (the update banner is showing); otherwise it's the visitor's
+            // connection, or a page left idle or asleep.
+            const explain = () => {
+                text.textContent = document.querySelector('.update-notice-banner')
+                    ? 'The site is being updated. This page will come back on its own.'
+                    : !navigator.onLine
+                        ? "You're offline. This page will reconnect when your connection is back."
+                        : 'Lost the connection to the site. Trying again…';
+            };
             let poll = null;
             const stopPolling = () => { if (poll) { clearInterval(poll); poll = null; } };
             const pollHealth = () => {
@@ -49,6 +60,8 @@
             };
             new MutationObserver(() => {
                 const c = modal.classList;
+                if (c.contains('components-reconnect-show') || c.contains('components-reconnect-retrying') || c.contains('components-reconnect-failed'))
+                    explain();
                 if (c.contains('components-reconnect-rejected') || c.contains('components-reconnect-resume-failed'))
                     location.reload();
                 else if (c.contains('components-reconnect-failed'))
