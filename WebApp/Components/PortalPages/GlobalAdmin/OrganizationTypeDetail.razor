@@ -21,16 +21,8 @@ else if (_type is null)
 }
 else
 {
-    <div class="d-flex align-items-center gap-2 mb-1">
-        <a href="/globaladmin/organizations" class="text-muted small">&larr; Organization Types</a>
-    </div>
-    <h5 class="mb-3">
-        @if (!string.IsNullOrWhiteSpace(_type.IconClass))
-        {
-            <i class="@_type.IconClass me-2" aria-hidden="true"></i>
-        }
-        @_type.Name
-    </h5>
+    <AdminPageHeader Title="@_type.Name" BackHref="/globaladmin/organizations" BackText="Organization Types"
+                     Description="This kind of community: its description, levels, cycles, the words it uses and its Fast info." />
 
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item">

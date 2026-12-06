@@ -1,0 +1,36 @@
+@* The title and one-line description every admin page opens with, under
+   the slim admin bar. Optional back link (detail pages) and actions. *@
+
+<div class="ga-page-head">
+    @if (!string.IsNullOrEmpty(BackHref))
+    {
+        <a class="ga-page-back" href="@BackHref">&larr; @BackText</a>
+    }
+    <div class="ga-page-head-row">
+        <div class="ga-page-head-text">
+            <h2 class="ga-page-title">@Title</h2>
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <p class="ga-page-desc">@Description</p>
+            }
+            @if (Details is not null)
+            {
+                <div class="ga-page-desc">@Details</div>
+            }
+        </div>
+        @if (ChildContent is not null)
+        {
+            <div class="ga-page-actions">@ChildContent</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? BackHref { get; set; }
+    [Parameter] public string BackText { get; set; } = "Back";
+    // A details line with markup (badges, links), for detail pages.
+    [Parameter] public RenderFragment? Details { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -81,15 +81,14 @@
     }
     else
     {
+        <link href="global-admin.css" rel="stylesheet" />
         <div class="container">
-            <a href="/globaladmin/sites">&laquo; Back to Global Admin</a>
-
-            <div class="d-flex justify-content-between align-items-start mt-3 mb-4">
-                <div>
-                    <h1 class="mb-1">@_site.SiteName</h1>
+            <AdminPageHeader Title="@_site.SiteName" BackHref="/globaladmin/sites" BackText="Sites">
+                <Details>
                     <span class="badge text-bg-secondary">@_site.SiteType</span>
                     <span class="badge @StatusBadgeClass(_site.SiteStatus)">@_site.SiteStatus</span>
-                </div>
+                </Details>
+                <ChildContent>
                 <div class="d-flex gap-2">
                     @if (!string.IsNullOrEmpty(_publicUrl))
                     {
@@ -100,7 +99,8 @@
                         <a class="btn btn-sm btn-outline-secondary" href="@_adminUrl" target="_blank" rel="noopener noreferrer">Admin Portal</a>
                     }
                 </div>
-            </div>
+                </ChildContent>
+            </AdminPageHeader>
 
             <div class="card shadow-sm mb-4">
                 <div class="card-body">

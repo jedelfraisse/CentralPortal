@@ -24,11 +24,8 @@ else if (_org is null)
 }
 else
 {
-    <div class="d-flex align-items-center gap-2 mb-1">
-        <a href="/globaladmin/organizations/list" class="text-muted small">&larr; Organizations</a>
-    </div>
-    <h5 class="mb-1">@_org.Name</h5>
-    <p class="text-muted small mb-3">
+    <AdminPageHeader Title="@_org.Name" BackHref="/globaladmin/organizations/list" BackText="Organizations">
+        <Details>
         @_org.OrganizationTypeName &middot; @_org.OrganizationLevelName
         @if (!string.IsNullOrWhiteSpace(_org.IdentifierValue))
         {
@@ -40,7 +37,8 @@ else
         {
             <a class="ms-1" href="@($"/communities/{_org.IdentifierValue ?? _org.Id.ToString()}")" target="_blank" rel="noopener">View public page &#8599;</a>
         }
-    </p>
+        </Details>
+    </AdminPageHeader>
 
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item">

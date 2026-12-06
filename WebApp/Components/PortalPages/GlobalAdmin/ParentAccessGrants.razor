@@ -9,11 +9,7 @@
 
 <PageTitle>Parent Access Grants — Global Admin</PageTitle>
 
-<h5 class="mb-3">Parent Access Grants</h5>
-<p class="text-muted">
-    The only mechanism for cross-organization access — nothing is inherited automatically. Deleting a
-    grant revokes access entirely; there's no separate "Disabled" state to set.
-</p>
+<AdminPageHeader Title="Parent Access Grants" Description="The only way one organization gets access to another; nothing is inherited. Deleting a grant revokes it." />
 
 @if (_organizations.Count < 2)
 {

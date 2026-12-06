@@ -5,6 +5,7 @@
 @using System.Security.Claims
 @using SiteEngine.Entities
 @using SiteEngine.Enums
+@using WebApp.Components.PortalPages.GlobalAdmin
 @using WebApp.Services
 @inject SiteContext SiteContext
 @inject NavigationManager NavigationManager
@@ -30,14 +31,10 @@
         <link href="global-admin.css" rel="stylesheet" />
         <div class="container">
             <div class="ga-shell">
-            <header class="ga-header">
-                <svg class="ga-header-ring" width="300" height="300" viewBox="0 0 300 300" aria-hidden="true">
-                    <circle cx="150" cy="150" r="130" fill="none" stroke="#FFCC00" stroke-width="34"></circle>
-                </svg>
+            <header class="ga-header ga-header--slim">
                 <p class="ga-eyebrow">Site admin</p>
-                <h1 class="ga-title">@_site.SiteName</h1>
-                <p class="ga-subtitle">Logos and branding for this @(_site.SiteType == SiteType.Division ? "Division" : "Local Unit").</p>
             </header>
+            <AdminPageHeader Title="@_site.SiteName" Description="Logos and branding for this site." />
             <div>
 
             <div class="card shadow-sm mb-4">

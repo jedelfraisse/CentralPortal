@@ -6,6 +6,7 @@
 @using SiteEngine.Data
 @using SiteEngine.Enums
 @using WebApp.Components.Dashboard
+@using WebApp.Components.PortalPages.GlobalAdmin
 @using WebApp.Components.SharedPages
 @using WebApp.Services
 @inject NavigationManager NavigationManager
@@ -25,14 +26,10 @@
         <link href="global-admin.css" rel="stylesheet" />
         <div class="container">
             <div class="ga-shell">
-            <header class="ga-header">
-                <svg class="ga-header-ring" width="300" height="300" viewBox="0 0 300 300" aria-hidden="true">
-                    <circle cx="150" cy="150" r="130" fill="none" stroke="#FFCC00" stroke-width="34"></circle>
-                </svg>
+            <header class="ga-header ga-header--slim">
                 <p class="ga-eyebrow">Site admin</p>
-                <h1 class="ga-title">Your sites</h1>
-                <p class="ga-subtitle">Sites where you hold the Site Admin role, and their current status.</p>
             </header>
+            <AdminPageHeader Title="Your sites" Description="Sites where you hold the Site Admin role, and their current status." />
             <div>
 
             @if (_adminSites.Count == 0)
