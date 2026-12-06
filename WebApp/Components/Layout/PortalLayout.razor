@@ -26,6 +26,8 @@
 <div class="d-flex flex-column min-vh-100 cp-ground">
 
     <TopNavBar CurrentRole="@CurrentRole" />
+    @* Signed-in people: who they are, Dashboard, Global Admin (if theirs), Log out. *@
+    <AccountBar AdminHref="@(CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin ? "/globaladmin" : null)" AdminText="Global Admin" />
 
     <!-- Main Body -->
     <main class="@(IsHomePage ? "flex-grow-1" : "container my-5 flex-grow-1")">

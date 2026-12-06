@@ -367,6 +367,39 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
 /* Soft blue-grey page ground behind portal pages, so white cards stand out. */
 .cp-ground { background: #F6F8FB; }
 
+/* ---------- Account bar (Shared/AccountBar.razor) ----------
+   Slim strip under the menu for signed-in people, on the portal and on every
+   Division/Local Unit site. Not scoped to .cp-page: site layouts use it too,
+   and pick up their theme color through --primary-color. */
+.account-bar {
+    background: #EEF3F9;
+    border-bottom: 1px solid #DDE5EF;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    color: #1A2433;
+}
+.account-bar-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 6px 1.25rem;
+    min-height: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+}
+.account-bar-who { margin: 0; min-width: 0; }
+.account-bar-label, .account-bar-role { color: #4A5568; }
+.account-bar-role { margin-left: 6px; }
+.account-bar-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.account-bar-links a { color: var(--primary-color, #003366); font-weight: 700; text-decoration: none; }
+.account-bar-links a:hover, .account-bar-links a:focus-visible { text-decoration: underline; }
+@media (max-width: 576px) {
+    .account-bar-inner { padding: 6px 1rem; }
+    .account-bar-label, .account-bar-role { display: none; }
+}
+
 /* ---------- Graceful publish (md/PublishPlan.md) ---------- */
 /* Update countdown banner: fixed, so it never shifts the layout. */
 .update-notice-banner {

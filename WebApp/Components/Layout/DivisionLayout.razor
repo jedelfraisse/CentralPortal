@@ -77,20 +77,15 @@ else
         <a href="#">Sponsors</a>
         <a href="/announcements">News/Announcements</a>
         <a href="#">Awards</a>
-        @if (ShowAdminLink)
-        {
-            <a href="/admin">Admin</a>
-        }
         <AuthorizeView>
-            <Authorized>
-                <a href="/dashboard">Dashboard</a>
-                <a href="/logout">Logout</a>
-            </Authorized>
             <NotAuthorized>
                 <a href="/login">Login</a>
             </NotAuthorized>
         </AuthorizeView>
     </nav>
+
+    @* Signed-in people: who they are here, Dashboard, Site admin, Log out. *@
+    <AccountBar SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" />
 
     <main class="city-main">
         <div class="city-content">
@@ -109,7 +104,6 @@ else
             <a href="#">Sponsors</a>
             <a href="/announcements">News/Announcements</a>
             <a href="#">Awards</a>
-            <a href="/admin">Admin</a>
         </footer>
 
         <footer class="footer-links">

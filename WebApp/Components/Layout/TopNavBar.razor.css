@@ -350,7 +350,7 @@
 }
 
 /* ---------- Breakpoint: collapse to mobile ---------- */
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
     .nav-desktop {
         display: none;
     }
@@ -375,7 +375,7 @@
     }
 }
 
-@media (min-width: 769px) {
+@media (min-width: 1024px) {
     .mobile-overlay,
     .mobile-panel {
         display: none;

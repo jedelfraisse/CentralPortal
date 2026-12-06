@@ -70,21 +70,16 @@ else
         <nav>
             <a href="/">Home</a>
             <span> | </span><a href="/announcements">Announcements</a>
-            @if (ShowAdminLink)
-            {
-                <span> | </span><a href="/admin">Admin</a>
-            }
             <AuthorizeView>
-                <Authorized>
-                    <span> | </span><a href="/dashboard">Dashboard</a>
-                    <span> | </span><a href="/logout">Logout</a>
-                </Authorized>
                 <NotAuthorized>
                     <span> | </span><a href="/login">Login</a>
                 </NotAuthorized>
             </AuthorizeView>
         </nav>
     </header>
+
+    @* Signed-in people: who they are here, Dashboard, Site admin, Log out. *@
+    <AccountBar SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" />
 
     @if (!string.IsNullOrWhiteSpace(Site?.BannerUrl))
     {
@@ -99,10 +94,6 @@ else
         <footer class="unit-footer-nav">
             <a href="/">Home</a>
             <a href="/announcements">Announcements</a>
-            @if (ShowAdminLink)
-            {
-                <a href="/admin">Admin</a>
-            }
         </footer>
 
         <footer class="unit-footer-links">

@@ -22,20 +22,15 @@
         <nav class="nav-desktop" aria-label="Primary">
             <!-- ALWAYS VISIBLE - every role, including Anonymous -->
             <a class="nav-link" href="/">Home</a>
+            @foreach (var (href, text) in HomeSections)
+            {
+                <a class="nav-link" href="@href">@text</a>
+            }
             <a class="nav-link" href="/unit-sites">Community Directory</a>
             <a class="nav-link" href="/portal-tools">Tools</a>
 
+            @* Signed-in links (Dashboard, Global Admin, Log out) live in the AccountBar under this menu. *@
             <AuthorizeView>
-                <Authorized>
-                    <span class="nav-divider" aria-hidden="true"></span>
-
-                    <a class="nav-link" href="/dashboard">Dashboard</a>
-                    @if (ShowGlobalAdminLink)
-                    {
-                        <a class="nav-link" href="/globaladmin">Global Admin</a>
-                    }
-                    <a class="nav-link nav-logout" href="/logout">Logout</a>
-                </Authorized>
                 <NotAuthorized>
                     <a class="nav-link nav-cta" href="/login">Login</a>
                 </NotAuthorized>
@@ -59,20 +54,14 @@
     <nav class="mobile-nav" aria-label="Primary mobile">
         <!-- ALWAYS VISIBLE - every role, including Anonymous -->
         <a class="mobile-link" href="/" @onclick="CloseMenus">Home</a>
+        @foreach (var (href, text) in HomeSections)
+        {
+            <a class="mobile-link" href="@href" @onclick="CloseMenus">@text</a>
+        }
         <a class="mobile-link" href="/unit-sites" @onclick="CloseMenus">Community Directory</a>
         <a class="mobile-link" href="/portal-tools" @onclick="CloseMenus">Tools</a>
 
         <AuthorizeView>
-            <Authorized>
-                <div class="mobile-divider" aria-hidden="true"></div>
-
-                <a class="mobile-link" href="/dashboard" @onclick="CloseMenus">Dashboard</a>
-                @if (ShowGlobalAdminLink)
-                {
-                    <a class="mobile-link" href="/globaladmin" @onclick="CloseMenus">Global Admin</a>
-                }
-                <a class="mobile-link mobile-logout" href="/logout" @onclick="CloseMenus">Logout</a>
-            </Authorized>
             <NotAuthorized>
                 <a class="mobile-link mobile-cta" href="/login" @onclick="CloseMenus">Login</a>
             </NotAuthorized>
@@ -96,7 +85,13 @@
     [Parameter]
     public SiteRole? CurrentRole { get; set; }
 
-    private bool ShowGlobalAdminLink => CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin;
+    // Sections of the portal home page, linked straight to (PortalHome.razor ids).
+    public static readonly (string Href, string Text)[] HomeSections =
+    [
+        ("/#how-it-works", "How it works"),
+        ("/#who-we-serve", "Who we serve"),
+        ("/#organizers", "For organizers"),
+    ];
 
     private bool _mobileMenuOpen;
 

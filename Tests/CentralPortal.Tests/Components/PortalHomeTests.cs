@@ -170,40 +170,31 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 	// ---- Whole page ----------------------------------------------------------
 
 	[Fact]
-	public void Anonymous_visitors_see_login_and_no_dashboard_section()
+	public void Anonymous_visitors_see_the_login_prompt()
 	{
 		var cut = RenderComponent<PortalHome>();
 
 		Assert.Contains("Where your community", cut.Markup);
 		Assert.Contains("Log in or create an account", cut.Markup);
-		Assert.Empty(cut.FindAll(".welcome-back"));
 	}
 
 	[Fact]
-	public void Signed_in_users_get_the_dashboard_right_under_the_menu()
+	public void Signed_in_users_are_not_asked_to_log_in()
 	{
 		_auth.SetAuthorized("parent@example.com");
 
 		var cut = RenderComponent<PortalHome>();
 
-		var strip = cut.Find(".welcome-back");
-		Assert.Contains("Welcome back", strip.TextContent);
-		Assert.Equal("/dashboard", strip.QuerySelector("a")!.GetAttribute("href"));
-		// It's the first thing on the page, above the hero.
-		Assert.Equal("welcome-back", cut.Find(".cp-home").FirstElementChild!.ClassName);
 		Assert.DoesNotContain("Log in or create an account", cut.Markup);
 	}
 
 	[Fact]
-	public void Welcome_back_uses_the_first_name()
+	public void The_menu_can_jump_to_each_home_section()
 	{
-		var userId = _db.AddUser("jane@example.com", "Jane Smith");
-		_auth.SetAuthorized("jane@example.com");
-		_auth.SetClaims(new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, userId));
-
 		var cut = RenderComponent<PortalHome>();
 
-		cut.WaitForAssertion(() => Assert.Contains("Welcome back, Jane.", cut.Find(".welcome-back").TextContent));
+		foreach (var (href, _) in WebApp.Components.Layout.TopNavBar.HomeSections)
+			Assert.NotNull(cut.Find($"section#{href.Split('#')[1]}"));
 	}
 
 	[Fact]

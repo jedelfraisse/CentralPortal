@@ -88,21 +88,16 @@ else
 
 			<nav class="shell-nav" aria-label="Primary">
 				<a href="/">Home</a>
-				@if (ShowAdminLink)
-				{
-					<a href="/admin">Admin</a>
-				}
 				<AuthorizeView>
-					<Authorized>
-						<a href="/dashboard">Dashboard</a>
-						<a href="/logout">Logout</a>
-					</Authorized>
 					<NotAuthorized>
 						<a href="/login">Login</a>
 					</NotAuthorized>
 				</AuthorizeView>
 			</nav>
 		</header>
+
+		@* Signed-in people: who they are here, Dashboard, Site admin, Log out. *@
+		<AccountBar SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" />
 
 		@if (!string.IsNullOrWhiteSpace(Site?.MenuBackgroundImageUrl))
 		{

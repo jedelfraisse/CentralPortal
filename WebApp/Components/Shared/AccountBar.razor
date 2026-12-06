@@ -1,0 +1,93 @@
+@* Purpose: a slim strip under the menu, for signed-in people only, on every
+   page of the portal and of each Division/Local Unit site. It answers "who am
+   I signed in as, and what's mine here?" and keeps personal and admin links
+   (Dashboard, Site admin / Global Admin, Log out) apart from the public menu.
+   On the portal home page it greets ("Welcome back, Jane."). Anonymous
+   visitors see nothing; the menu's Login link is theirs. *@
+@using System.Security.Claims
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject ProfileService ProfileService
+@inject NavigationManager NavigationManager
+@implements IDisposable
+
+<AuthorizeView>
+    <Authorized>
+        <div class="account-bar" role="navigation" aria-label="Your account">
+            <div class="account-bar-inner">
+                <p class="account-bar-who">
+                    @if (IsPortalHome)
+                    {
+                        <strong>@(string.IsNullOrWhiteSpace(_firstName) ? "Welcome back." : $"Welcome back, {_firstName}.")</strong>
+                    }
+                    else
+                    {
+                        <span class="account-bar-label">Signed in as</span>
+                        <strong>@(string.IsNullOrWhiteSpace(_firstName) ? "you" : _firstName)</strong>
+                    }
+                    @if (RoleText is not null)
+                    {
+                        <span class="account-bar-role">&middot; @RoleText</span>
+                    }
+                </p>
+                <nav class="account-bar-links">
+                    <a href="/dashboard">Dashboard</a>
+                    @if (!string.IsNullOrEmpty(AdminHref))
+                    {
+                        <a href="@AdminHref">@AdminText</a>
+                    }
+                    <a href="/logout">Log out</a>
+                </nav>
+            </div>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    // The hosted site's name, or null on the portal itself.
+    [Parameter] public string? SiteName { get; set; }
+
+    // The visitor's role on this site (null on the portal).
+    [Parameter] public SiteRole? Role { get; set; }
+
+    // Where this person administers from here, if anywhere.
+    [Parameter] public string? AdminHref { get; set; }
+    [Parameter] public string AdminText { get; set; } = "Admin";
+
+    private string? _firstName;
+
+    private bool IsPortalHome =>
+        SiteName is null && NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('#', '?')[0].Length == 0;
+
+    // "Member of Bayside Middle PTA", "Admin of …"; nothing for someone just visiting.
+    public string? RoleText => SiteName is null ? null : DescribeRole(Role, SiteName);
+
+    public static string? DescribeRole(SiteRole? role, string siteName) => role switch
+    {
+        SiteRole.Member => $"Member of {siteName}",
+        SiteRole.Officer => $"Officer of {siteName}",
+        SiteRole.SiteAdmin or SiteRole.DivisionAdmin => $"Admin of {siteName}",
+        SiteRole.SuperAdmin => "Global Admin",
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        NavigationManager.LocationChanged += OnLocationChanged;
+        var user = AuthState is null ? null : (await AuthState).User;
+        var userId = user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return;
+        var profile = await ProfileService.GetByIdentityUserIdAsync(userId);
+        // First name only, so it reads naturally.
+        _firstName = profile?.DisplayName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+    }
+
+    // The greeting depends on the page, and layouts persist across navigation.
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        InvokeAsync(StateHasChanged);
+
+    public void Dispose() => NavigationManager.LocationChanged -= OnLocationChanged;
+}
