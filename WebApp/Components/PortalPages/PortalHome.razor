@@ -39,6 +39,13 @@
         </div>
     </section>
 
+    <!-- WELCOME BACK (SIGNED-IN ONLY): straight to the Dashboard -->
+    <AuthorizeView>
+        <Authorized>
+            <WelcomeBack />
+        </Authorized>
+    </AuthorizeView>
+
     <!-- HOW IT WORKS -->
     <section class="band band-white">
         <div class="wrap">
@@ -175,24 +182,6 @@
             </div>
         </div>
     </section>
-
-    <!-- DASHBOARD (SIGNED-IN ONLY) -->
-    <AuthorizeView>
-        <Authorized>
-            <section class="band band-white">
-                <div class="wrap dashboard-strip">
-                    <div>
-                        <h2>Your Dashboard</h2>
-                        <p class="section-lead">
-                            Your personal starting point: your memberships, any site requests you've made,
-                            and the communities you're part of, all in one place.
-                        </p>
-                    </div>
-                    <a class="btn-cp btn-navy" href="/dashboard">Go to Dashboard</a>
-                </div>
-            </section>
-        </Authorized>
-    </AuthorizeView>
 
     <!-- COMMUNITY PARTNERS TEASER -->
     <section class="band band-tight">

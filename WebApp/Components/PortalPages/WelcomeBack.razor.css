@@ -1,0 +1,38 @@
+/* Slim butter strip right under the navy hero. PortalHome's .wrap/.btn-cp
+   styles are scoped to PortalHome, so this component carries its own. */
+.welcome-back {
+    padding: 20px 0;
+    background: #FFF6D6;
+    border-bottom: 1px solid #F2E2A6;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.welcome-back-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 0 24px;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.welcome-back-text { margin: 0; font-size: 17px; line-height: 1.5; color: #3D3420; }
+.welcome-back-text strong { color: #1A2433; margin-right: 4px; }
+
+.welcome-back-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 12px 24px;
+    border-radius: 12px;
+    background: #003366;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 17px;
+    text-decoration: none;
+}
+.welcome-back-btn:hover { background: #002447; color: #FFFFFF; }

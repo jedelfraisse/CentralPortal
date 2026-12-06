@@ -190,8 +190,6 @@ h3 { margin: 0; font-weight: 800; }
 .soon-blue { color: #003366; background: #EAF1FA; }
 
 /* Dashboard strip */
-.dashboard-strip { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
-.dashboard-strip .section-lead { margin-bottom: 0; }
 
 /* Community partners teaser */
 .teaser { background: #FFFFFF; border: 2px dashed #B8C6D9; border-radius: 20px; padding: 32px; }

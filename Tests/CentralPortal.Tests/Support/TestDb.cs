@@ -56,7 +56,7 @@ public sealed class TestDb : IDisposable
 
 	// Creates an Identity user plus its SiteUser profile; returns the Identity
 	// user id (what SiteRoleResolver takes).
-	public string AddUser(string email = "parent@example.com")
+	public string AddUser(string email = "parent@example.com", string? displayName = null)
 	{
 		using var db = CreateContext();
 		var identity = new ApplicationUser
@@ -67,7 +67,7 @@ public sealed class TestDb : IDisposable
 			NormalizedEmail = email.ToUpperInvariant(),
 		};
 		db.Users.Add(identity);
-		db.SiteUsers.Add(new SiteUser { IdentityUser = identity, DisplayName = email });
+		db.SiteUsers.Add(new SiteUser { IdentityUser = identity, DisplayName = displayName ?? email });
 		db.SaveChanges();
 		return identity.Id;
 	}

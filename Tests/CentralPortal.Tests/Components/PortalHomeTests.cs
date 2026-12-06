@@ -19,6 +19,7 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 	{
 		Services.AddSingleton(_db.Factory);
 		Services.AddSingleton<OrganizationService>();
+		Services.AddSingleton<ProfileService>();
 		_auth = this.AddTestAuthorization();
 	}
 
@@ -175,19 +176,34 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 
 		Assert.Contains("Where your community", cut.Markup);
 		Assert.Contains("Log in or create an account", cut.Markup);
-		Assert.DoesNotContain("Your Dashboard", cut.Markup);
+		Assert.Empty(cut.FindAll(".welcome-back"));
 	}
 
 	[Fact]
-	public void Signed_in_users_see_the_dashboard_section()
+	public void Signed_in_users_get_the_dashboard_right_under_the_hero()
 	{
 		_auth.SetAuthorized("parent@example.com");
 
 		var cut = RenderComponent<PortalHome>();
 
-		Assert.Contains("Your Dashboard", cut.Markup);
-		Assert.Contains("href=\"/dashboard\"", cut.Markup);
+		var strip = cut.Find(".welcome-back");
+		Assert.Contains("Welcome back", strip.TextContent);
+		Assert.Equal("/dashboard", strip.QuerySelector("a")!.GetAttribute("href"));
+		// It's the first thing after the hero.
+		Assert.Equal("welcome-back", cut.Find(".band-hero").NextElementSibling!.ClassName);
 		Assert.DoesNotContain("Log in or create an account", cut.Markup);
+	}
+
+	[Fact]
+	public void Welcome_back_uses_the_first_name()
+	{
+		var userId = _db.AddUser("jane@example.com", "Jane Smith");
+		_auth.SetAuthorized("jane@example.com");
+		_auth.SetClaims(new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, userId));
+
+		var cut = RenderComponent<PortalHome>();
+
+		cut.WaitForAssertion(() => Assert.Contains("Welcome back, Jane.", cut.Find(".welcome-back").TextContent));
 	}
 
 	[Fact]
