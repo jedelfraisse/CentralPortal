@@ -203,8 +203,16 @@ namespace SiteEngine.Migrations
                     b.Property<int>("NetworkType")
                         .HasColumnType("int");
 
+                    b.Property<string>("Referrer")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<Guid?>("SiteId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
 
                     b.Property<string>("UserId")
                         .IsRequired()

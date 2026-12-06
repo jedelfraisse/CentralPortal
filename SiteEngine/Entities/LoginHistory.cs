@@ -18,6 +18,12 @@ public class LoginHistory
 
 	public string IpAddress { get; set; } = string.Empty;
 
+	// What the browser sent on its own: its User-Agent ("…Chrome/131… Windows…")
+	// and the outside site the visitor arrived from (host only, e.g. "google.com").
+	// Null when not sent. See WebApp's SignInClientInfo.
+	public string? UserAgent { get; set; }
+	public string? Referrer { get; set; }
+
 	// Not populated by any classifier yet — see LoginNetworkType.
 	public LoginNetworkType NetworkType { get; set; } = LoginNetworkType.Unknown;
 }

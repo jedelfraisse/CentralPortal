@@ -250,6 +250,26 @@ using (var startupScope = app.Services.CreateScope())
 // Middleware pipeline
 // ------------------------------------------------------------
 app.UseStaticFiles();
+
+// Remember which outside site a visitor arrived from (host only, one day), so
+// a later sign-in can record it. See SignInClientInfo.
+app.Use(async (context, next) =>
+{
+	if (HttpMethods.IsGet(context.Request.Method)
+		&& !context.Request.Cookies.ContainsKey(SignInClientInfo.ArrivalCookie)
+		&& SignInClientInfo.ExternalReferrerHost(context.Request.Headers.Referer.ToString(), context.Request.Host.Host) is { } arrivedFrom)
+	{
+		context.Response.Cookies.Append(SignInClientInfo.ArrivalCookie, arrivedFrom, new CookieOptions
+		{
+			HttpOnly = true,
+			Secure = context.Request.IsHttps,
+			SameSite = SameSiteMode.Lax,
+			MaxAge = SignInClientInfo.ArrivalLifetime,
+		});
+	}
+	await next();
+});
+
 app.UseRouting();
 
 // ------------------------------------------------------------
@@ -337,7 +357,11 @@ app.MapGet("/auth/passwordless/complete", async (
 	PasswordlessSignInService signInService) =>
 {
 	var ipAddress = context.Connection.RemoteIpAddress?.ToString();
-	var result = await signInService.SignInWithCodeAsync(email, code, context.Request.Host.Host, ipAddress);
+	var userAgent = context.Request.Headers.UserAgent.ToString();
+	var arrivedFrom = context.Request.Cookies[SignInClientInfo.ArrivalCookie];
+	var result = await signInService.SignInWithCodeAsync(email, code, context.Request.Host.Host, ipAddress, userAgent, arrivedFrom);
+	if (result.Succeeded)
+		context.Response.Cookies.Delete(SignInClientInfo.ArrivalCookie);
 
 	if (result.Banned)
 		return Results.Redirect("/banned");

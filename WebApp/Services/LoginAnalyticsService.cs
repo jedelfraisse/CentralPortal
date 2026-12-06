@@ -4,7 +4,8 @@ using SiteEngine.Enums;
 
 namespace WebApp.Services;
 
-public record RecentLoginEntry(string UserId, string Email, DateTimeOffset LoginUtc, Guid? SiteId, string? SiteName, string IpAddress, LoginNetworkType NetworkType);
+public record RecentLoginEntry(string UserId, string Email, DateTimeOffset LoginUtc, Guid? SiteId, string? SiteName, string IpAddress, LoginNetworkType NetworkType,
+	string? UserAgent = null, string? Referrer = null);
 public record SiteLoginCount(Guid? SiteId, string SiteName, int LoginCount);
 public record NetworkBreakdownEntry(LoginNetworkType NetworkType, int LoginCount);
 public record YearlySummaryEntry(string Email, string SchoolYear, string? SiteName, int TotalLogins, int SchoolNetworkLogins, int HomeNetworkLogins, int MobileNetworkLogins, int UniqueSites, DateTimeOffset FirstLoginUtc, DateTimeOffset LastLoginUtc);
@@ -31,7 +32,9 @@ public class LoginAnalyticsService(IDbContextFactory<AppDbContext> dbFactory)
 				h.SiteId,
 				h.Site != null ? h.Site.SiteName : null,
 				h.IpAddress,
-				h.NetworkType))
+				h.NetworkType,
+				h.UserAgent,
+				h.Referrer))
 			.ToListAsync(cancellationToken);
 	}
 

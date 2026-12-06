@@ -20,6 +20,8 @@ public class LoginTrackingService(IDbContextFactory<AppDbContext> dbFactory, Sit
 		string userId,
 		Guid? siteId,
 		string? ipAddress,
+		string? userAgent = null,
+		string? referrer = null,
 		CancellationToken cancellationToken = default)
 	{
 		// Global Admins (SuperAdmin on the Portal) sign into Divisions/Units for
@@ -48,7 +50,9 @@ public class LoginTrackingService(IDbContextFactory<AppDbContext> dbFactory, Sit
 			UserId = userId,
 			LoginUtc = now,
 			SiteId = siteId,
-			IpAddress = ipAddress ?? string.Empty
+			IpAddress = ipAddress ?? string.Empty,
+			UserAgent = SignInClientInfo.CleanUserAgent(userAgent),
+			Referrer = string.IsNullOrWhiteSpace(referrer) || referrer.Length > SignInClientInfo.MaxReferrerLength ? null : referrer,
 		});
 
 		await db.SaveChangesAsync(cancellationToken);

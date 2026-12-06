@@ -9,6 +9,11 @@ public record LoginEmail(string Subject, string Text, string Html);
 // table layout only, since many mail apps strip <style> blocks.
 public static class LoginEmailContent
 {
+	// Who sent it and how to reach a person: mail filters (and people) trust
+	// mail that says where it's from and gives a real contact.
+	public const string SiteUrl = "https://centralportal.org";
+	public const string SupportAddress = "support@centralportal.org";
+
 	public static LoginEmail Build(string code, LoginEmailTemplate template, TimeSpan lifetime)
 	{
 		var (subject, intro) = template switch
@@ -22,7 +27,8 @@ public static class LoginEmailContent
 		var footer = $"This code will expire in {minutes} minutes. " +
 			"If you didn't request this code, you can safely ignore this email.";
 
-		var text = $"{intro}\n\nYour sign-in code is: {code}\n\n{footer}";
+		var text = $"{intro}\n\nYour sign-in code is: {code}\n\n{footer}\n\n" +
+			$"--\nCentral Portal\n{SiteUrl}\n\nQuestions? Contact {SupportAddress}\n";
 
 		var c = WebUtility.HtmlEncode(code);
 		var html = $"""
@@ -39,7 +45,11 @@ public static class LoginEmailContent
 			</td></tr>
 			<tr><td style="padding:0 28px 28px;font-size:13px;line-height:1.5;color:#4A5568;">{WebUtility.HtmlEncode(footer)}</td></tr>
 			</table>
-			<p style="font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;color:#4A5568;margin:16px 0 0;">Central Portal</p>
+			<p style="font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#4A5568;margin:16px 0 0;">
+			<strong>Central Portal</strong><br />
+			<a href="{SiteUrl}" style="color:#003366;">centralportal.org</a><br />
+			Questions? Contact <a href="mailto:{SupportAddress}" style="color:#003366;">{SupportAddress}</a>
+			</p>
 			</td></tr>
 			</table>
 			</body>

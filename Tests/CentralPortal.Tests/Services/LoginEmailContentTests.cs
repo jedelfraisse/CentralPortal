@@ -36,6 +36,20 @@ public class LoginEmailContentTests
 		Assert.DoesNotContain("482913", LoginEmailContent.Build("482913", LoginEmailTemplate.Welcome, Lifetime).Subject);
 
 	[Fact]
+	public void Both_versions_say_who_sent_it_and_how_to_reach_support()
+	{
+		var email = LoginEmailContent.Build("482913", LoginEmailTemplate.WelcomeBack, Lifetime);
+
+		foreach (var body in new[] { email.Text, email.Html })
+		{
+			Assert.Contains("https://centralportal.org", body);
+			Assert.Contains("Questions? Contact", body);
+			Assert.Contains("support@centralportal.org", body);
+		}
+		Assert.Contains("mailto:support@centralportal.org", email.Html);
+	}
+
+	[Fact]
 	public void Html_is_encoded() =>
 		Assert.Contains("&lt;b&gt;", LoginEmailContent.Build("<b>", LoginEmailTemplate.Welcome, Lifetime).Html);
 }

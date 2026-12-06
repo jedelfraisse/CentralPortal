@@ -102,7 +102,8 @@ public class PasswordlessSignInService(
 	// -----------------------------
 	// VERIFY CODE
 	// -----------------------------
-	public async Task<PasswordlessSignInResult> SignInWithCodeAsync(string email, string code, string host, string? ipAddress = null)
+	public async Task<PasswordlessSignInResult> SignInWithCodeAsync(string email, string code, string host, string? ipAddress = null,
+		string? userAgent = null, string? referrer = null)
 	{
 		var normalizedEmail = NormalizeEmail(email);
 		var normalizedCode = code?.Trim() ?? string.Empty;
@@ -142,7 +143,7 @@ public class PasswordlessSignInService(
 		if (_siteContext.CurrentSite is null)
 			await _siteContext.InitializeAsync(host);
 
-		await _loginTracking.RecordLoginAsync(user.Id, _siteContext.CurrentSite?.Id, ipAddress);
+		await _loginTracking.RecordLoginAsync(user.Id, _siteContext.CurrentSite?.Id, ipAddress, userAgent, referrer);
 
 		var siteUser = await _profileService.GetByIdentityUserIdAsync(user.Id);
 		var requiresProfileCompletion = !ProfileService.IsComplete(siteUser);

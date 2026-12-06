@@ -63,6 +63,8 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 
 			entity.Property(x => x.UserId).HasMaxLength(450).IsRequired();
 			entity.Property(x => x.IpAddress).HasMaxLength(64).IsRequired();
+			entity.Property(x => x.UserAgent).HasMaxLength(512);
+			entity.Property(x => x.Referrer).HasMaxLength(255);
 
 			entity.HasOne<ApplicationUser>()
 				.WithMany()
