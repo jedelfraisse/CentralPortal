@@ -15,6 +15,7 @@
         await SiteContext.InitializeAsync(new Uri(NavigationManager.Uri).Host);
         await RefreshUserStateAsync(Site?.Id);
         await RefreshMembersOnlyGateAsync(Site);
+        await RefreshQuickLinksAsync(Site);
 
         // One-time lazy fallback for a site that has never had its PTA-style
         // logo generated — see SiteAdminService.EnsureGeneratedLogoAsync.
@@ -106,25 +107,9 @@ else
 
         <footer class="unit-footer-links">
             <span>Quick Links:</span>
-            @if (!string.IsNullOrWhiteSpace(Site?.GiveBacksURL))
+            @foreach (var link in QuickLinks)
             {
-                <a href="@Site.GiveBacksURL" target="_blank" rel="noopener noreferrer">GiveBacks</a>
-            }
-            @if (!string.IsNullOrWhiteSpace(Site?.FaceBookURL))
-            {
-                <a href="@Site.FaceBookURL" target="_blank" rel="noopener noreferrer">Facebook</a>
-            }
-            @if (!string.IsNullOrWhiteSpace(Site?.TwitterURL))
-            {
-                <a href="@Site.TwitterURL" target="_blank" rel="noopener noreferrer">Twitter</a>
-            }
-            @if (!string.IsNullOrWhiteSpace(Site?.InstagramURL))
-            {
-                <a href="@Site.InstagramURL" target="_blank" rel="noopener noreferrer">Instagram</a>
-            }
-            @if (!string.IsNullOrWhiteSpace(Site?.SignUpGeniusURL))
-            {
-                <a href="@Site.SignUpGeniusURL" target="_blank" rel="noopener noreferrer">Sign Up Genius</a>
+                <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Label</a>
             }
         </footer>
 

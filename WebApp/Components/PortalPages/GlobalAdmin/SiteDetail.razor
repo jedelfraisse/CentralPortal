@@ -15,6 +15,7 @@
 @inject SiteAdminService SiteAdminService
 @inject DashboardService DashboardService
 @inject FileUploadService FileUploadService
+@inject FastInfoService FastInfoService
 
 <PageTitle>Site Details</PageTitle>
 
@@ -630,67 +631,33 @@
                 </div>
             </div>
 
-            @* ---------------- Social Links ---------------- *@
+            @* ---------------- Links ---------------- *@
+            @* Links belong to the site's Organization (OrganizationLink), not the
+               Site — any platform, no fixed columns (CLAUDE.md §0a). They show in
+               this site's footer and in the community's Fast info. *@
             <div class="card shadow-sm mb-4">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h6 class="card-title mb-0">Social Links</h6>
-                        @if (!_editingSocial)
-                        {
-                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="EnterEditSocial">Edit</button>
-                        }
-                    </div>
-
-                    @if (!string.IsNullOrEmpty(_socialError))
+                    <h6 class="card-title">Links</h6>
+                    @if (_links.Count == 0)
                     {
-                        <div class="alert alert-danger mt-2">@_socialError</div>
-                    }
-
-                    @if (!_editingSocial)
-                    {
-                        <dl class="row mb-0 mt-2">
-                            <dt class="col-sm-3">Facebook URL</dt>
-                            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(_site.FaceBookURL) ? "—" : _site.FaceBookURL)</dd>
-
-                            <dt class="col-sm-3">GiveBacks URL</dt>
-                            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(_site.GiveBacksURL) ? "—" : _site.GiveBacksURL)</dd>
-
-                            <dt class="col-sm-3">Instagram URL</dt>
-                            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(_site.InstagramURL) ? "—" : _site.InstagramURL)</dd>
-
-                            <dt class="col-sm-3">Twitter/X URL</dt>
-                            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(_site.TwitterURL) ? "—" : _site.TwitterURL)</dd>
-
-                            <dt class="col-sm-3">Sign Up Genius URL</dt>
-                            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(_site.SignUpGeniusURL) ? "—" : _site.SignUpGeniusURL)</dd>
-                        </dl>
+                        <p class="text-muted mb-2">No links yet. Social pages, sign-ups, GiveBacks and similar links appear in this site's footer.</p>
                     }
                     else
                     {
-                        <div class="row mb-3 mt-2">
-                            <label class="col-sm-3 col-form-label">Facebook URL</label>
-                            <div class="col-sm-9"><input class="form-control" @bind="_editFacebookUrl" /></div>
-                        </div>
-                        <div class="row mb-3">
-                            <label class="col-sm-3 col-form-label">GiveBacks URL</label>
-                            <div class="col-sm-9"><input class="form-control" @bind="_editGiveBacksUrl" /></div>
-                        </div>
-                        <div class="row mb-3">
-                            <label class="col-sm-3 col-form-label">Instagram URL</label>
-                            <div class="col-sm-9"><input class="form-control" @bind="_editInstagramUrl" /></div>
-                        </div>
-                        <div class="row mb-3">
-                            <label class="col-sm-3 col-form-label">Twitter/X URL</label>
-                            <div class="col-sm-9"><input class="form-control" @bind="_editTwitterUrl" /></div>
-                        </div>
-                        <div class="row mb-3">
-                            <label class="col-sm-3 col-form-label">Sign Up Genius URL</label>
-                            <div class="col-sm-9"><input class="form-control" @bind="_editSignUpGeniusUrl" /></div>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-sm btn-primary" disabled="@_savingSocial" @onclick="SaveSocialAsync">Save</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@_savingSocial" @onclick="() => _editingSocial = false">Cancel</button>
-                        </div>
+                        <ul class="mb-2">
+                            @foreach (var link in _links)
+                            {
+                                <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Label</a></li>
+                            }
+                        </ul>
+                    }
+                    @if (_organizationId is { } orgId)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" href="@($"/globaladmin/organizations/list/{orgId}")">Edit links on the community's General information tab &rarr;</a>
+                    }
+                    else
+                    {
+                        <p class="small text-muted mb-0">This site isn't linked to an Organization yet, so it has no links to edit.</p>
                     }
                 </div>
             </div>
@@ -826,15 +793,9 @@
     private bool _generatingLogo;
     private string? _logoError;
 
-    // ---- Social Links ----
-    private bool _editingSocial;
-    private string _editFacebookUrl = string.Empty;
-    private string _editGiveBacksUrl = string.Empty;
-    private string _editInstagramUrl = string.Empty;
-    private string _editTwitterUrl = string.Empty;
-    private string _editSignUpGeniusUrl = string.Empty;
-    private bool _savingSocial;
-    private string? _socialError;
+    // ---- Links (the site's Organization's) ----
+    private List<CommunityLink> _links = new();
+    private Guid? _organizationId;
 
     private static readonly SiteStatus[] _statusOptions = Enum.GetValues<SiteStatus>();
 
@@ -874,6 +835,11 @@
     private async Task ReloadSiteAsync()
     {
         _site = await SiteAdminService.GetSiteDetailAsync(SiteId);
+        if (_site is not null)
+        {
+            _links = await FastInfoService.GetLinksForSiteAsync(_site.Id);
+            _organizationId = await FastInfoService.GetOrganizationIdForSiteAsync(_site.Id);
+        }
         if (_site is null)
             return;
 
@@ -1223,8 +1189,8 @@
     // unit-footer-nav/unit-footer-links/unit-footer-legal exactly (including
     // the two static National/State PTA links Division has that Local Unit
     // doesn't, and the trademark line Division has that Local Unit doesn't)
-    // — read from _site directly, not previewSite, since Social Links is a
-    // separate edit card with no live in-progress state feeding this preview.
+    // — read from _site and its Organization's links directly, not previewSite,
+    // since links are edited on the Organization, not live here.
     private string FooterNavText() => _site!.SiteType == SiteType.Division
         ? "Home | Our Local Units | Programs | Get Involved | Events | Sponsors | News/Announcements | Awards | Admin"
         : "Home | Announcements | Admin";
@@ -1232,13 +1198,9 @@
     private string FooterQuickLinksText()
     {
         var links = new List<string>();
-        if (!string.IsNullOrWhiteSpace(_site!.GiveBacksURL)) links.Add("GiveBacks");
-        if (!string.IsNullOrWhiteSpace(_site.FaceBookURL)) links.Add("Facebook");
-        if (!string.IsNullOrWhiteSpace(_site.TwitterURL)) links.Add("Twitter");
-        if (!string.IsNullOrWhiteSpace(_site.InstagramURL)) links.Add("Instagram");
-        if (!string.IsNullOrWhiteSpace(_site.SignUpGeniusURL)) links.Add("Sign Up Genius");
+        links.AddRange(_links.Select(l => l.Label));
 
-        if (_site.SiteType == SiteType.Division)
+        if (_site!.SiteType == SiteType.Division)
         {
             links.Add("State PTA");
             links.Add("National PTA");
@@ -1348,41 +1310,6 @@
         }
 
         _site.LogoUrl = result.Site!.LogoUrl;
-    }
-
-    // ---- Social Links ----
-    private void EnterEditSocial()
-    {
-        _editFacebookUrl = _site!.FaceBookURL;
-        _editGiveBacksUrl = _site.GiveBacksURL;
-        _editInstagramUrl = _site.InstagramURL;
-        _editTwitterUrl = _site.TwitterURL;
-        _editSignUpGeniusUrl = _site.SignUpGeniusURL;
-        _socialError = null;
-        _editingSocial = true;
-    }
-
-    private async Task SaveSocialAsync()
-    {
-        if (_site is null)
-            return;
-
-        _savingSocial = true;
-        _socialError = null;
-
-        var result = await SiteAdminService.UpdateSocialLinksAsync(
-            _site.Id, _editFacebookUrl, _editGiveBacksUrl, _editInstagramUrl, _editTwitterUrl, _editSignUpGeniusUrl);
-
-        _savingSocial = false;
-
-        if (!result.Success)
-        {
-            _socialError = result.Error;
-            return;
-        }
-
-        _site = result.Site;
-        _editingSocial = false;
     }
 
     private static string FormatDate(DateTimeOffset value) =>

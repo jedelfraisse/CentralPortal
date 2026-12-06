@@ -1,13 +1,14 @@
 @* The "General information" tab on OrganizationDetail: the community's own
-   Fast info (address, meetings, contact, join link). Field names come from the
+   Fast info (address, meetings, contact, join link) and its links (any platform). Field names come from the
    community's Organization Type, so a Scout troop and a PTA each see their own
    words. Everything is optional; the public page shows only what's filled in. *@
 @using SiteEngine.Entities
+@using SiteEngine.Enums
 @using WebApp.Services
 @inject FastInfoService FastInfoService
 
 <p class="text-muted">
-    The at-a-glance details on this community's public page, under <strong>Fast info</strong>.
+    The at-a-glance details and links on this community's public page, under <strong>Fast info</strong>.
     Leave anything blank that doesn't apply; blank fields are hidden. Which fields appear, and what
     they're called, is set for each Organization Type under Organization Types &rarr; Fast info.
 </p>
@@ -60,7 +61,56 @@ else
                 </div>
             </div>
 
-            <button type="button" class="btn btn-primary mt-3" disabled="@_saving" @onclick="SaveAsync">Save</button>
+            <h6 class="mt-4 mb-1">@Label(FastInfoFields.Links)</h6>
+            <p class="form-text mt-0">
+                Any links the community wants people to have: Facebook, Instagram, SignUpGenius, GiveBacks, Scoutbook,
+                Eventbrite, a Google Form... Shown in Fast info and in the footer of the community's site.
+            </p>
+            @if (_links.Count > 0)
+            {
+                <div class="d-flex flex-column gap-2">
+                    @for (var i = 0; i < _links.Count; i++)
+                    {
+                        var index = i;
+                        var link = _links[index];
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-3">
+                                <input class="form-control" maxlength="100" placeholder="Name, e.g. Facebook"
+                                       aria-label="@($"Link {index + 1} name")" @bind="link.Label" />
+                            </div>
+                            <div class="col-md-5">
+                                <input class="form-control" type="url" maxlength="512" placeholder="https://..."
+                                       aria-label="@($"Link {index + 1} address")" @bind="link.Url" />
+                            </div>
+                            <div class="col-md-2">
+                                <select class="form-select" aria-label="@($"Link {index + 1} kind")" @bind="link.Kind">
+                                    @foreach (var kind in Enum.GetValues<LinkKind>())
+                                    {
+                                        <option value="@kind">@KindLabel(kind)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2 text-nowrap">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(index == 0)"
+                                        aria-label="@($"Move link {index + 1} up")" @onclick="() => MoveLink(index, -1)">&uarr;</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(index == _links.Count - 1)"
+                                        aria-label="@($"Move link {index + 1} down")" @onclick="() => MoveLink(index, 1)">&darr;</button>
+                                <button type="button" class="btn btn-outline-danger btn-sm"
+                                        aria-label="@($"Remove link {index + 1}")" @onclick="() => _links.RemoveAt(index)">Remove</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            @if (_links.Count < FastInfoService.MaxLinks)
+            {
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-2" @onclick="AddLink">+ Add a link</button>
+            }
+            @Hidden(FastInfoFields.Links)
+
+            <div>
+                <button type="button" class="btn btn-primary mt-4" disabled="@_saving" @onclick="SaveAsync">Save</button>
+            </div>
         </div>
     </div>
 }
@@ -72,6 +122,15 @@ else
     private List<FastInfoFieldSetting> _settings = new();
     private string? _address, _meetings, _email, _phone, _join;
     private bool _loaded, _saving, _saved;
+
+    private sealed class LinkRow
+    {
+        public string Label { get; set; } = string.Empty;
+        public string Url { get; set; } = string.Empty;
+        public LinkKind Kind { get; set; }
+    }
+
+    private List<LinkRow> _links = new();
     private string? _error;
 
     protected override async Task OnParametersSetAsync()
@@ -83,8 +142,31 @@ else
         _email = info?.ContactEmail;
         _phone = info?.Phone;
         _join = info?.JoinUrl;
+        _links = (await FastInfoService.GetLinksAsync(OrganizationId))
+            .Select(l => new LinkRow { Label = l.Label, Url = l.Url, Kind = l.Kind }).ToList();
         _loaded = true;
     }
+
+    private void AddLink() => _links.Add(new LinkRow());
+
+    private void MoveLink(int index, int by)
+    {
+        var target = index + by;
+        if (target < 0 || target >= _links.Count)
+            return;
+        (_links[index], _links[target]) = (_links[target], _links[index]);
+    }
+
+    private static string KindLabel(LinkKind kind) => kind switch
+    {
+        LinkKind.JoinOrDonate => "Join or donate",
+        LinkKind.Volunteer => "Volunteering",
+        LinkKind.Social => "Social",
+        LinkKind.Events => "Events",
+        LinkKind.Forms => "Forms",
+        LinkKind.News => "News",
+        _ => "Other",
+    };
 
     private string Label(string key) =>
         _settings.FirstOrDefault(s => s.Key == key)?.EffectiveLabel ?? FastInfoFields.Find(key)?.DefaultLabel ?? key;
@@ -100,7 +182,20 @@ else
         _saving = true;
         _saved = false;
         _error = null;
-        var result = await FastInfoService.SaveGeneralInfoAsync(OrganizationId, new GeneralInfo(_address, _phone, _email, _meetings, _join));
+        // Rows left completely empty are just dropped.
+        var links = _links
+            .Where(l => !string.IsNullOrWhiteSpace(l.Label) || !string.IsNullOrWhiteSpace(l.Url))
+            .Select(l => new CommunityLinkEdit(l.Label, l.Url, l.Kind))
+            .ToList();
+        var info = new GeneralInfo(_address, _phone, _email, _meetings, _join);
+
+        // Check both before saving either, so a bad link doesn't half-save the form.
+        var problem = FastInfoService.Validate(info) ?? FastInfoService.ValidateLinks(links);
+        var result = problem is not null
+            ? new OrgOpResult(false, problem)
+            : await FastInfoService.SaveGeneralInfoAsync(OrganizationId, info);
+        if (result.Success)
+            result = await FastInfoService.SaveLinksAsync(OrganizationId, links);
         _saving = false;
         if (result.Success)
             _saved = true;

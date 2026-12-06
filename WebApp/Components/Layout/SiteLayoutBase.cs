@@ -57,6 +57,17 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	// gate page instead of @Body in that case. IsAuthenticated (already set
 	// by RefreshUserStateAsync) tells the gate page which message to show:
 	// "log in" vs. "you're logged in, but not a member of this site."
+	[Inject]
+	protected FastInfoService FastInfoService { get; set; } = default!;
+
+	// Footer quick links: the site's Organization's own links (any platform —
+	// see CLAUDE.md §0a and OrganizationLink), managed on the Organization's
+	// General information tab.
+	protected IReadOnlyList<CommunityLink> QuickLinks { get; private set; } = [];
+
+	protected async Task RefreshQuickLinksAsync(Site? site) =>
+		QuickLinks = site is null ? [] : await FastInfoService.GetLinksForSiteAsync(site.Id);
+
 	protected bool IsBlockedByMembersOnly { get; private set; }
 
 	// A MembersOnly site hides ALL of its content — public and private alike

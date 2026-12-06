@@ -426,6 +426,38 @@ namespace SiteEngine.Migrations
                     b.ToTable("OrganizationLevels", (string)null);
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.OrganizationLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("OrganizationLinks", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.OrganizationType", b =>
                 {
                     b.Property<int>("Id")
@@ -1407,6 +1439,17 @@ namespace SiteEngine.Migrations
                         .IsRequired();
 
                     b.Navigation("OrganizationType");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.OrganizationLink", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.OrganizationTypeInfoField", b =>

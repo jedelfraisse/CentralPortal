@@ -33,7 +33,7 @@ public static class FastInfoFields
 		new(Level, "Level", "Where the group sits in its type (Unit, Council, Troop...).", true, true),
 		new(Identifier, "ID", "The type's ID number (label comes from the type's ID label when set).", true, false),
 		new(CurrentCycle, "Current period", "The current operating period, e.g. this school year or season.", false, false),
-		new(Links, "Follow and get involved", "Social and sign-up links from the group's site.", true, false, CardAllowed: false),
+		new(Links, "Follow and get involved", "The community's own links: social pages, sign-ups, GiveBacks, Scoutbook, forms...", true, false, CardAllowed: false),
 	];
 
 	public static Definition? Find(string key) => All.FirstOrDefault(d => d.Key == key);

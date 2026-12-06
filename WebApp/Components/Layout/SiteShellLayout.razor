@@ -22,6 +22,7 @@
 		await SiteContext.InitializeAsync(new Uri(NavigationManager.Uri).Host);
 		await RefreshUserStateAsync(Site?.Id);
 		await RefreshMembersOnlyGateAsync(Site);
+		await RefreshQuickLinksAsync(Site);
 
 		if (Site is not null && string.IsNullOrWhiteSpace(Site.LogoUrl))
 		{
@@ -63,27 +64,6 @@
 				LogoBoxStyle(Site, Site.PartnerLogoWidth, Site.PartnerLogoHeight, Site.PartnerLogoPreserveAspectRatio));
 	}
 
-	// Quick-links slot: whatever external tools (GiveBacks, Sign Up Genius,
-	// social) this site currently relies on. Deliberately just "links a site
-	// has", not "PTA links" — as first-party Tools (see CLAUDE.md §6) take
-	// over some of these jobs, they show up here the same way without the
-	// shell needing to change.
-	private IEnumerable<(string Url, string Label)> QuickLinks()
-	{
-		if (Site is null)
-			yield break;
-
-		if (!string.IsNullOrWhiteSpace(Site.GiveBacksURL))
-			yield return (Site.GiveBacksURL, "GiveBacks");
-		if (!string.IsNullOrWhiteSpace(Site.SignUpGeniusURL))
-			yield return (Site.SignUpGeniusURL, "Sign Up Genius");
-		if (!string.IsNullOrWhiteSpace(Site.FaceBookURL))
-			yield return (Site.FaceBookURL, "Facebook");
-		if (!string.IsNullOrWhiteSpace(Site.TwitterURL))
-			yield return (Site.TwitterURL, "Twitter");
-		if (!string.IsNullOrWhiteSpace(Site.InstagramURL))
-			yield return (Site.InstagramURL, "Instagram");
-	}
 }
 
 @if (IsBlockedByMembersOnly)
@@ -136,7 +116,7 @@ else
 		</main>
 
 		<footer class="shell-footer">
-			@{ var quickLinks = QuickLinks().ToList(); }
+			@{ var quickLinks = QuickLinks; }
 			@if (quickLinks.Count > 0)
 			{
 				<div class="shell-footer-links">

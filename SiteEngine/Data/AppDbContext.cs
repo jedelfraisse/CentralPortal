@@ -32,6 +32,7 @@ public DbSet<OrganizationType> OrganizationTypes => Set<OrganizationType>();
 public DbSet<OrganizationLevel> OrganizationLevels => Set<OrganizationLevel>();
 public DbSet<Organization> Organizations => Set<Organization>();
 public DbSet<OrganizationTypeInfoField> OrganizationTypeInfoFields => Set<OrganizationTypeInfoField>();
+public DbSet<OrganizationLink> OrganizationLinks => Set<OrganizationLink>();
 public DbSet<OperationalCycle> OperationalCycles => Set<OperationalCycle>();
 public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
@@ -300,6 +301,19 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 		// ---------------------------
 		// Organization
 		// ---------------------------
+		modelBuilder.Entity<OrganizationLink>(entity =>
+		{
+			entity.ToTable("OrganizationLinks");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Label).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Url).HasMaxLength(512).IsRequired();
+			entity.HasIndex(x => x.OrganizationId);
+			entity.HasOne(x => x.Organization)
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
+
 		modelBuilder.Entity<OrganizationTypeInfoField>(entity =>
 		{
 			entity.ToTable("OrganizationTypeInfoFields");

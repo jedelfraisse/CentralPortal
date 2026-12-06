@@ -75,4 +75,27 @@ public class FastInfoAdminTests : Bunit.TestContext, IDisposable
 		cut.WaitForAssertion(() => Assert.Contains("Saved.", cut.Markup));
 		Assert.Equal("pta@example.org", (await service.GetGeneralInfoAsync(org.Id))!.ContactEmail);
 	}
+
+	[Fact]
+	public async Task Links_can_be_added_and_saved_from_general_information()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var org = _db.AddOrganization("Bayside Middle PTA", pta);
+		var cut = RenderComponent<GeneralInfoPanel>(p => p
+			.Add(x => x.OrganizationId, org.Id)
+			.Add(x => x.OrganizationTypeId, pta.TypeId));
+
+		cut.FindAll("button").Single(b => b.TextContent.Contains("Add a link")).Click();
+		cut.Find("input[aria-label='Link 1 name']").Change("Volunteer sign-ups");
+		cut.Find("input[aria-label='Link 1 address']").Change("not a url");
+		cut.FindAll("button").Single(b => b.TextContent == "Save").Click();
+		cut.WaitForAssertion(() => Assert.Contains("full web address", cut.Markup));
+
+		cut.Find("input[aria-label='Link 1 address']").Change("https://signup.example.org/bayside");
+		cut.FindAll("button").Single(b => b.TextContent == "Save").Click();
+		cut.WaitForAssertion(() => Assert.Contains("Saved.", cut.Markup));
+
+		var links = await new FastInfoService(_db.Factory).GetLinksAsync(org.Id);
+		Assert.Equal("Volunteer sign-ups", Assert.Single(links).Label);
+	}
 }

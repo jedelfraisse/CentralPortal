@@ -570,28 +570,6 @@ public class SiteAdminService(
 	private static int? ClampLogoSize(int? pixels) =>
 		pixels is null ? null : Math.Clamp(pixels.Value, 20, 400);
 
-	public async Task<SiteAdminResult> UpdateSocialLinksAsync(
-		Guid siteId, string? faceBookUrl, string? giveBacksUrl, string? instagramUrl, string? twitterUrl, string? signUpGeniusUrl,
-		CancellationToken cancellationToken = default)
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-
-		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
-		if (site is null)
-			return new SiteAdminResult(false, "Site not found.");
-
-		site.FaceBookURL = faceBookUrl?.Trim() ?? string.Empty;
-		site.GiveBacksURL = giveBacksUrl?.Trim() ?? string.Empty;
-		site.InstagramURL = instagramUrl?.Trim() ?? string.Empty;
-		site.TwitterURL = twitterUrl?.Trim() ?? string.Empty;
-		site.SignUpGeniusURL = signUpGeniusUrl?.Trim() ?? string.Empty;
-		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
-
-		await db.SaveChangesAsync(cancellationToken);
-
-		return new SiteAdminResult(true, null, site);
-	}
-
 	private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
 	// Backs every admin-uploaded logo field except LogoUrl (which is always

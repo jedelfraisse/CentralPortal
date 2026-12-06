@@ -140,6 +140,12 @@ public static class SeedData
 		BackfillOrganizations(db);
 
 		// ------------------------------------------------------------
+		// 4b. Move legacy fixed site links into OrganizationLinks
+		// ------------------------------------------------------------
+		db.SaveChanges();
+		MoveLegacySiteLinks(db);
+
+		// ------------------------------------------------------------
 		// 5. Retire the old "PTA Portal" default name
 		// ------------------------------------------------------------
 		RenameLegacyPortalDefaults(db);
@@ -193,6 +199,47 @@ public static class SeedData
 	// "Division" at any time; existing Organizations don't need to move to
 	// make room, since OrganizationLevel.Rank is just an integer, not a
 	// fixed-size list.
+	// The old fixed Site columns (GiveBacksURL, FaceBookURL, ...) assumed
+	// specific platforms (CLAUDE.md §0a). Copy any values into the site's
+	// Organization as ordinary OrganizationLinks, then clear the columns so
+	// this never copies twice. Sites without an Organization yet keep their
+	// values until BackfillOrganizations gives them one.
+	public static void MoveLegacySiteLinks(AppDbContext db)
+	{
+		var sites = db.Sites
+			.Where(s => s.GiveBacksURL != "" || s.SignUpGeniusURL != "" || s.FaceBookURL != ""
+				|| s.InstagramURL != "" || s.TwitterURL != "")
+			.ToList();
+
+		foreach (var site in sites)
+		{
+			var orgId = db.Organizations.Where(o => o.SiteId == site.Id).Select(o => (Guid?)o.Id).FirstOrDefault();
+			if (orgId is null)
+				continue;
+
+			var order = db.OrganizationLinks.Count(l => l.OrganizationId == orgId);
+			void Move(string label, LinkKind kind, string url)
+			{
+				if (string.IsNullOrWhiteSpace(url))
+					return;
+				db.OrganizationLinks.Add(new OrganizationLink
+				{
+					OrganizationId = orgId.Value, Label = label, Url = url.Trim(), Kind = kind, SortOrder = order++,
+				});
+			}
+
+			Move("Join or donate (GiveBacks)", LinkKind.JoinOrDonate, site.GiveBacksURL);
+			Move("Volunteer sign-ups (SignUpGenius)", LinkKind.Volunteer, site.SignUpGeniusURL);
+			Move("Facebook", LinkKind.Social, site.FaceBookURL);
+			Move("Instagram", LinkKind.Social, site.InstagramURL);
+			Move("X (Twitter)", LinkKind.Social, site.TwitterURL);
+
+			site.GiveBacksURL = site.SignUpGeniusURL = site.FaceBookURL = site.InstagramURL = site.TwitterURL = string.Empty;
+		}
+
+		db.SaveChanges();
+	}
+
 	private static void BackfillOrganizations(AppDbContext db)
 	{
 		var ptaType = db.OrganizationTypes.FirstOrDefault(t => t.Name == "PTA");

@@ -211,4 +211,58 @@ public class FastInfoServiceTests : IDisposable
 		Assert.Contains("Part of Virginia Beach Council", texts);
 		Assert.Contains("Unit", texts);
 	}
+
+	// ---- Links (any platform) ------------------------------------------------------
+
+	[Fact]
+	public async Task Links_save_in_order_and_show_in_fast_info()
+	{
+		var scouts = _db.AddOrganizationType("Scouts", "Troop");
+		var org = _db.AddOrganization("Troop 123", scouts);
+
+		var result = await _service.SaveLinksAsync(org.Id,
+		[
+			new("Scoutbook", "https://scoutbook.scouting.org/troop123", LinkKind.Other),
+			new("Facebook", "https://facebook.com/troop123", LinkKind.Social),
+		]);
+		var view = await _service.GetProfileAsync(await Summary(org.Id), null, null, Now);
+
+		Assert.True(result.Success);
+		Assert.Equal(["Scoutbook", "Facebook"], view.Links.Select(l => l.Label));
+		Assert.Equal("Follow and get involved", view.LinksLabel);
+	}
+
+	[Theory]
+	[InlineData("", "https://example.org")]
+	[InlineData("Facebook", "facebook.com/troop")]
+	[InlineData("Facebook", "javascript:alert(1)")]
+	public void Links_need_a_name_and_a_full_web_address(string label, string url) =>
+		Assert.NotNull(FastInfoService.ValidateLinks([new(label, url, LinkKind.Other)]));
+
+	[Fact]
+	public async Task Saving_links_replaces_the_list()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var org = _db.AddOrganization("Bayside Middle PTA", pta);
+		await _service.SaveLinksAsync(org.Id, [new("Old", "https://old.example.org", LinkKind.Other)]);
+
+		await _service.SaveLinksAsync(org.Id, [new("New", "https://new.example.org", LinkKind.Other)]);
+
+		Assert.Equal(["New"], (await _service.GetLinksAsync(org.Id)).Select(l => l.Label));
+	}
+
+	[Fact]
+	public async Task A_hosted_site_footer_uses_its_organizations_links()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var site = _db.AddSite("Bayside Middle");
+		var org = _db.AddOrganization("Bayside Middle PTA", pta);
+		Update<Organization>(org.Id, o => o.SiteId = site.Id);
+		await _service.SaveLinksAsync(org.Id, [new("Volunteer sign-ups", "https://signup.example.org/bayside", LinkKind.Volunteer)]);
+
+		var links = await _service.GetLinksForSiteAsync(site.Id);
+
+		Assert.Equal("Volunteer sign-ups", Assert.Single(links).Label);
+		Assert.Equal(org.Id, await _service.GetOrganizationIdForSiteAsync(site.Id));
+	}
 }

@@ -30,6 +30,8 @@ public record FastInfoItem(string Key, string Label, string Value, string? Url =
 	};
 }
 
+public record CommunityLinkEdit(string Label, string Url, LinkKind Kind);
+
 public record FastInfoView(IReadOnlyList<FastInfoItem> Items, string LinksLabel, IReadOnlyList<CommunityLink> Links)
 {
 	public bool IsEmpty => Items.Count == 0 && Links.Count == 0;
@@ -162,6 +164,80 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 
 	private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+	// ---- A community's links (CLAUDE.md §0a: any platform, no fixed columns) ----
+
+	public const int MaxLinks = 20;
+
+	public async Task<List<CommunityLinkEdit>> GetLinksAsync(Guid organizationId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		return await db.OrganizationLinks
+			.Where(l => l.OrganizationId == organizationId)
+			.OrderBy(l => l.SortOrder)
+			.Select(l => new CommunityLinkEdit(l.Label, l.Url, l.Kind))
+			.ToListAsync(cancellationToken);
+	}
+
+	// The footer links for a hosted site: its Organization's links.
+	public async Task<List<CommunityLink>> GetLinksForSiteAsync(Guid siteId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var rows = await db.OrganizationLinks
+			.Where(l => l.Organization.SiteId == siteId)
+			.OrderBy(l => l.SortOrder)
+			.Select(l => new { l.Label, l.Url })
+			.ToListAsync(cancellationToken);
+		return rows.Where(l => WebUrl(l.Url) is not null).Select(l => new CommunityLink(l.Label, WebUrl(l.Url)!)).ToList();
+	}
+
+	public async Task<Guid?> GetOrganizationIdForSiteAsync(Guid siteId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		return await db.Organizations.Where(o => o.SiteId == siteId).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(cancellationToken);
+	}
+
+	public static string? ValidateLinks(IReadOnlyList<CommunityLinkEdit> links)
+	{
+		if (links.Count > MaxLinks)
+			return $"A community can have at most {MaxLinks} links.";
+		foreach (var link in links)
+		{
+			if (string.IsNullOrWhiteSpace(link.Label))
+				return "Every link needs a name, like \"Facebook\" or \"Volunteer sign-ups\".";
+			if (link.Label.Trim().Length > 100)
+				return "Link names can be at most 100 characters.";
+			if (link.Url is null || link.Url.Trim().Length > 512 || WebUrl(link.Url) is null)
+				return $"The link \"{link.Label.Trim()}\" must be a full web address starting with https://.";
+		}
+		return null;
+	}
+
+	// Replaces the whole list, in the given order.
+	public async Task<OrgOpResult> SaveLinksAsync(Guid organizationId, IReadOnlyList<CommunityLinkEdit> links, CancellationToken cancellationToken = default)
+	{
+		if (ValidateLinks(links) is { } error)
+			return new(false, error);
+
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		if (!await db.Organizations.AnyAsync(o => o.Id == organizationId, cancellationToken))
+			return new(false, "That Organization no longer exists.");
+
+		db.OrganizationLinks.RemoveRange(db.OrganizationLinks.Where(l => l.OrganizationId == organizationId));
+		for (var i = 0; i < links.Count; i++)
+		{
+			db.OrganizationLinks.Add(new OrganizationLink
+			{
+				OrganizationId = organizationId,
+				Label = links[i].Label.Trim(),
+				Url = links[i].Url.Trim(),
+				Kind = links[i].Kind,
+				SortOrder = i,
+			});
+		}
+		await db.SaveChangesAsync(cancellationToken);
+		return new(true, null);
+	}
+
 	// ---- Public page --------------------------------------------------------
 
 	public async Task<FastInfoView> GetProfileAsync(
@@ -179,8 +255,8 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 		{
 			if (s.Key == FastInfoFields.Links)
 			{
-				if (org.SiteId is { } siteId && data.SiteLinks.TryGetValue(siteId, out var siteLinks))
-					links.AddRange(siteLinks);
+				if (data.Links.TryGetValue(org.Id, out var orgLinks))
+					links.AddRange(orgLinks);
 				continue;
 			}
 			items.AddRange(Build(s, org, data, hostedUrl, parentHref));
@@ -214,7 +290,7 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 		Dictionary<int, TypeInfo> Types,
 		Dictionary<int, (string Label, string TypeName)> CurrentCycles,
 		Dictionary<Guid, GeneralInfo> General,
-		Dictionary<Guid, List<CommunityLink>> SiteLinks);
+		Dictionary<Guid, List<CommunityLink>> Links);
 
 	private static async Task<Loaded> LoadAsync(AppDbContext db, IReadOnlyCollection<OrganizationSummary> orgs, DateTimeOffset now, CancellationToken ct)
 	{
@@ -241,22 +317,17 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 			.Select(o => new { o.Id, Info = new GeneralInfo(o.Address, o.Phone, o.ContactEmail, o.MeetingInfo, o.JoinUrl) })
 			.ToDictionaryAsync(x => x.Id, x => x.Info, ct);
 
-		var sites = await db.Sites
-			.Where(s => siteIds.Contains(s.Id))
-			.Select(s => new { s.Id, s.FaceBookURL, s.InstagramURL, s.TwitterURL, s.GiveBacksURL, s.SignUpGeniusURL })
+		var linkRows = await db.OrganizationLinks
+			.Where(l => orgIds.Contains(l.OrganizationId))
+			.OrderBy(l => l.SortOrder)
+			.Select(l => new { l.OrganizationId, l.Label, l.Url })
 			.ToListAsync(ct);
-		var siteLinks = sites.ToDictionary(s => s.Id, s =>
-		{
-			var links = new List<CommunityLink>();
-			AddLink(links, "Facebook", s.FaceBookURL);
-			AddLink(links, "Instagram", s.InstagramURL);
-			AddLink(links, "X (Twitter)", s.TwitterURL);
-			AddLink(links, "Join or donate (GiveBacks)", s.GiveBacksURL);
-			AddLink(links, "Volunteer sign-ups (SignUpGenius)", s.SignUpGeniusURL);
-			return links;
-		});
+		var links = linkRows
+			.Where(l => WebUrl(l.Url) is not null)
+			.GroupBy(l => l.OrganizationId)
+			.ToDictionary(g => g.Key, g => g.Select(l => new CommunityLink(l.Label, WebUrl(l.Url)!)).ToList());
 
-		return new Loaded(settings, types, cycles, general, siteLinks);
+		return new Loaded(settings, types, cycles, general, links);
 	}
 
 	private static IEnumerable<FastInfoItem> Build(FastInfoFieldSetting s, OrganizationSummary org, Loaded data, string? hostedUrl, string? parentHref)
@@ -322,12 +393,6 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 				yield return new(s.Key, cycleLabel, cycle.Label);
 				break;
 		}
-	}
-
-	private static void AddLink(List<CommunityLink> links, string label, string? url)
-	{
-		if (WebUrl(url) is { } ok)
-			links.Add(new CommunityLink(label, ok));
 	}
 
 	// Only http(s) addresses become links; anything else is ignored.
