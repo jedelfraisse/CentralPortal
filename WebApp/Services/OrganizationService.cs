@@ -44,6 +44,9 @@ public record ParentAccessGrantSummary(
 // DashboardService.GetOrganizationTypesAsync (the public-facing read used by
 // PortalHome/Organizations.razor) is untouched too; this service owns
 // everything new for framework administration.
+public record CommunityLink(string Label, string Url);
+public record CommunityProfileExtras(string? IdentifierLabel, IReadOnlyList<CommunityLink> Links);
+
 public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 {
 	private readonly IDbContextFactory<AppDbContext> _dbFactory = dbFactory;
@@ -481,6 +484,48 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 
 		var org = await GetOrganizationAsync(resolvedId.Value, cancellationToken);
 		return org?.Visibility == OrganizationVisibility.Public ? org : null;
+	}
+
+	// Extra public details for the community profile page: how its Type labels
+	// the identifier (e.g. "PTA ID"), and the hosted site's social/sign-up
+	// links. Every field is optional; the page shows only what's filled in.
+	public async Task<CommunityProfileExtras> GetProfileExtrasAsync(OrganizationSummary org, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+
+		var type = await db.OrganizationTypes
+			.Where(t => t.Id == org.OrganizationTypeId)
+			.Select(t => new { t.IdentifierLabel, t.IdentifierRequirement })
+			.FirstOrDefaultAsync(cancellationToken);
+
+		var links = new List<CommunityLink>();
+		if (org.SiteId is { } siteId)
+		{
+			var site = await db.Sites
+				.Where(s => s.Id == siteId)
+				.Select(s => new { s.FaceBookURL, s.InstagramURL, s.TwitterURL, s.GiveBacksURL, s.SignUpGeniusURL })
+				.FirstOrDefaultAsync(cancellationToken);
+			if (site is not null)
+			{
+				AddLink(links, "Facebook", site.FaceBookURL);
+				AddLink(links, "Instagram", site.InstagramURL);
+				AddLink(links, "X (Twitter)", site.TwitterURL);
+				AddLink(links, "Join or donate (GiveBacks)", site.GiveBacksURL);
+				AddLink(links, "Volunteer sign-ups (SignUpGenius)", site.SignUpGeniusURL);
+			}
+		}
+
+		var identifierLabel = type is null || type.IdentifierRequirement == IdentifierRequirement.NotUsed
+			? null
+			: string.IsNullOrWhiteSpace(type.IdentifierLabel) ? "ID" : type.IdentifierLabel;
+
+		return new CommunityProfileExtras(identifierLabel, links);
+	}
+
+	private static void AddLink(List<CommunityLink> links, string label, string? url)
+	{
+		if (Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+			links.Add(new CommunityLink(label, uri.ToString()));
 	}
 
 	// Sites not already linked to an Organization — backs the Site picker on

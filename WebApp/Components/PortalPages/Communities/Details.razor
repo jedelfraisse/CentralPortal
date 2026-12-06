@@ -1,8 +1,10 @@
 @page "/communities/{Identifier}"
 @* Questions this page answers:
    - What is this community, and what is it part of?
-   - Where is its website?
-   - Which groups belong to it? *@
+   - Where is its website, and how else can I reach or follow it?
+   - Which groups belong to it?
+   Header stays small (name and type). Every detail lives in the body and is
+   shown only when we actually have it. *@
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject OrganizationService OrganizationService
@@ -34,70 +36,110 @@
             <Leading>
                 <span class="cp-badge cp-badge-lg" style="background: @bg; color: @ink" aria-hidden="true">@CommunityFinder.Initials(_org.Name)</span>
             </Leading>
-            <Subtitle>
-                @_org.OrganizationLevelName
-                @if (_org.ParentOrganizationName is not null)
-                {
-                    <text> &middot; part of </text>
-                    @if (ParentIdentifier is not null)
-                    {
-                        <a href="@($"/communities/{Uri.EscapeDataString(ParentIdentifier)}")">@_org.ParentOrganizationName</a>
-                    }
-                    else
-                    {
-                        @_org.ParentOrganizationName
-                    }
-                }
-            </Subtitle>
-            <ChildContent>
-                @* Community Presence Model — see OrganizationPublicExperience.md.
-                   Deliberately not an auto-redirect (unlike the legacy /unit-sites/{PtaId}
-                   page for Active sites): this page is meant to be a stable public
-                   profile for every Organization regardless of presence type, not a
-                   bounce-through for hosted ones. *@
-                @if (_org.PresenceType == PresenceType.Hosted && !string.IsNullOrEmpty(_hostedUrl))
-                {
-                    <a class="cp-btn cp-btn-accent" href="@_hostedUrl">Visit site &rarr;</a>
-                }
-                else if (_org.PresenceType == PresenceType.External)
-                {
-                    <a class="cp-btn cp-btn-accent" href="@_org.ExternalUrl" target="_blank" rel="noopener noreferrer">Visit website &rarr;</a>
-                }
-                else
-                {
-                    <span class="cp-tag cp-tag--on-navy">No website listed yet</span>
-                }
-            </ChildContent>
         </PageHero>
 
-        @if (!string.IsNullOrWhiteSpace(_org.Description))
-        {
-            <section class="cp-panel">
-                <h2 class="cp-section-title">About</h2>
-                <p class="mb-0" style="font-size:17px; line-height:1.6;">@_org.Description</p>
-            </section>
-        }
+        <div class="cp-profile">
+            <div class="cp-profile-main">
+                @if (!string.IsNullOrWhiteSpace(_org.Description))
+                {
+                    <section class="cp-panel">
+                        <h2 class="cp-section-title">About</h2>
+                        <p class="cp-profile-about">@_org.Description</p>
+                    </section>
+                }
 
-        @if (_children.Count > 0)
-        {
-            <section>
-                <h2 class="cp-section-title">Communities in @_org.Name</h2>
-                <p class="cp-section-lead">Groups that are part of @_org.Name.</p>
-                <div class="cp-community-grid">
-                    @foreach (var child in _children)
+                @if (_children.Count > 0)
+                {
+                    <section>
+                        <h2 class="cp-section-title">Groups in @_org.Name</h2>
+                        <div class="cp-community-grid mt-3">
+                            @foreach (var child in _children)
+                            {
+                                var (cbg, cink) = CommunityFinder.BadgeColors(child.Name);
+                                <a class="cp-community" href="@($"/communities/{Uri.EscapeDataString(child.IdentifierValue ?? child.Id.ToString())}")">
+                                    <span class="cp-badge" style="background: @cbg; color: @cink" aria-hidden="true">@CommunityFinder.Initials(child.Name)</span>
+                                    <span class="cp-community-text">
+                                        <span class="cp-community-name">@child.Name</span>
+                                        <span class="cp-community-meta">@child.OrganizationLevelName</span>
+                                    </span>
+                                </a>
+                            }
+                        </div>
+                    </section>
+                }
+
+                @if (string.IsNullOrWhiteSpace(_org.Description) && _children.Count == 0)
+                {
+                    <section class="cp-panel">
+                        <p class="cp-empty">@_org.Name hasn't added a description yet.</p>
+                    </section>
+                }
+            </div>
+
+            <aside class="cp-panel cp-profile-side" aria-label="Details">
+                <h2 class="cp-section-title">Details</h2>
+                <dl class="cp-fact-list">
+                    @if (!string.IsNullOrEmpty(_hostedUrl))
                     {
-                        var (cbg, cink) = CommunityFinder.BadgeColors(child.Name);
-                        <a class="cp-community" href="@($"/communities/{Uri.EscapeDataString(child.IdentifierValue ?? child.Id.ToString())}")">
-                            <span class="cp-badge" style="background: @cbg; color: @cink" aria-hidden="true">@CommunityFinder.Initials(child.Name)</span>
-                            <span class="cp-community-text">
-                                <span class="cp-community-name">@child.Name</span>
-                                <span class="cp-community-meta">@child.OrganizationLevelName</span>
-                            </span>
-                        </a>
+                        <div>
+                            <dt>Website</dt>
+                            <dd>
+                                <span class="cp-fact-url">@DisplayUrl(_hostedUrl)</span>
+                                <a class="cp-btn cp-btn-navy cp-btn-sm" href="@_hostedUrl">Visit site &rarr;</a>
+                            </dd>
+                        </div>
                     }
-                </div>
-            </section>
-        }
+                    @if (!string.IsNullOrWhiteSpace(_org.ExternalUrl))
+                    {
+                        <div>
+                            <dt>@(string.IsNullOrEmpty(_hostedUrl) ? "Website" : "Other website")</dt>
+                            <dd>
+                                <span class="cp-fact-url">@DisplayUrl(_org.ExternalUrl)</span>
+                                <a class="cp-btn cp-btn-outline cp-btn-sm" href="@_org.ExternalUrl" target="_blank" rel="noopener noreferrer">Visit &rarr;</a>
+                            </dd>
+                        </div>
+                    }
+                    @if (_org.ParentOrganizationName is not null)
+                    {
+                        <div>
+                            <dt>Part of</dt>
+                            <dd>
+                                @if (ParentIdentifier is not null)
+                                {
+                                    <a href="@($"/communities/{Uri.EscapeDataString(ParentIdentifier)}")">@_org.ParentOrganizationName</a>
+                                }
+                                else
+                                {
+                                    @_org.ParentOrganizationName
+                                }
+                            </dd>
+                        </div>
+                    }
+                    <div>
+                        <dt>Type</dt>
+                        <dd>@_org.OrganizationTypeName &middot; @_org.OrganizationLevelName</dd>
+                    </div>
+                    @if (_extras?.IdentifierLabel is not null && !string.IsNullOrWhiteSpace(_org.IdentifierValue))
+                    {
+                        <div>
+                            <dt>@_extras.IdentifierLabel</dt>
+                            <dd>@_org.IdentifierValue</dd>
+                        </div>
+                    }
+                </dl>
+
+                @if (_extras is { Links.Count: > 0 })
+                {
+                    <h3 class="cp-fact-heading">Follow and get involved</h3>
+                    <ul class="cp-link-list">
+                        @foreach (var link in _extras.Links)
+                        {
+                            <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Label &rarr;</a></li>
+                        }
+                    </ul>
+                }
+            </aside>
+        </div>
     }
 </div>
 
@@ -105,6 +147,7 @@
     [Parameter] public string Identifier { get; set; } = string.Empty;
 
     private OrganizationSummary? _org;
+    private CommunityProfileExtras? _extras;
     private bool _loading = true;
     private string? _hostedUrl;
     private List<OrganizationSummary> _children = new();
@@ -120,6 +163,7 @@
         _loading = true;
         ParentIdentifier = null;
         _hostedUrl = null;
+        _extras = null;
         _children = new();
         _org = await OrganizationService.GetOrganizationByIdentifierAsync(Identifier);
         _loading = false;
@@ -127,6 +171,8 @@
         if (_org is null)
             return;
 
+        // Community Presence Model — see OrganizationPublicExperience.md. A
+        // stable public profile for every Organization, not an auto-redirect.
         if (_org.PresenceType == PresenceType.Hosted)
         {
             var portalConfig = await DashboardService.GetPortalConfigAsync();
@@ -142,7 +188,18 @@
                 ParentIdentifier = parent.IdentifierValue ?? parent.Id.ToString();
         }
 
+        _extras = await OrganizationService.GetProfileExtrasAsync(_org);
+
         var allOfType = await OrganizationService.GetDirectoryOrganizationsAsync(organizationTypeId: _org.OrganizationTypeId);
         _children = allOfType.Where(o => o.ParentOrganizationId == _org.Id).ToList();
+    }
+
+    // "https://www.example.org/pta/" -> "example.org/pta"
+    private static string DisplayUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return url;
+        var host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
+        return (host + uri.AbsolutePath).TrimEnd('/');
     }
 }

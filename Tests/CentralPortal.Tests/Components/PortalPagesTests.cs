@@ -1,6 +1,7 @@
 using Bunit;
 using CentralPortal.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
+using SiteEngine.Entities;
 using SiteEngine.Enums;
 using WebApp.Components.PortalPages.Communities;
 using WebApp.Services;
@@ -92,5 +93,64 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 
 		Assert.Contains("We couldn't find that community", cut.Markup);
 		Assert.DoesNotContain("Hidden PTA", cut.Markup);
+	}
+
+	// ---- Community profile: show only what we have -------------------------
+
+	private void Update<T>(object id, Action<T> change) where T : class
+	{
+		using var db = _db.CreateContext();
+		var entity = db.Find<T>(id)!;
+		change(entity);
+		db.SaveChanges();
+	}
+
+	[Fact]
+	public void Profile_header_holds_only_name_and_type()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var council = _db.AddOrganization("Virginia Beach Council", pta, identifier: "vbcc");
+		var school = _db.AddOrganization("Bayside Middle PTA", pta, identifier: "bayside");
+		Update<Organization>(school.Id, o => { o.ParentOrganizationId = council.Id; o.ExternalUrl = "https://bayside.example.org/"; });
+
+		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "bayside"));
+
+		var hero = cut.Find(".cp-hero");
+		Assert.DoesNotContain("Virginia Beach Council", hero.TextContent);
+		Assert.Empty(hero.QuerySelectorAll(".cp-btn"));
+
+		var details = cut.Find(".cp-profile-side");
+		Assert.Equal("/communities/vbcc", details.QuerySelector("a[href='/communities/vbcc']")!.GetAttribute("href"));
+		Assert.Contains("bayside.example.org", details.TextContent);
+		Assert.Contains("Visit", details.TextContent);
+	}
+
+	[Fact]
+	public void Profile_hides_what_we_dont_have()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		_db.AddOrganization("Bayside Middle PTA", pta, identifier: "bayside");
+
+		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "bayside"));
+
+		var details = cut.Find(".cp-profile-side");
+		Assert.DoesNotContain("Website", details.TextContent);
+		Assert.DoesNotContain("Part of", details.TextContent);
+		Assert.Empty(cut.FindAll(".cp-link-list"));
+		Assert.Contains("hasn't added a description yet", cut.Markup);
+	}
+
+	[Fact]
+	public void Profile_shows_the_identifier_with_its_types_label()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		Update<OrganizationType>(pta.TypeId, t => { t.IdentifierRequirement = IdentifierRequirement.Required; t.IdentifierLabel = "PTA ID"; });
+		_db.AddOrganization("Bayside Middle PTA", pta, identifier: "00123456");
+
+		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "00123456"));
+
+		var details = cut.Find(".cp-profile-side").TextContent;
+		Assert.Contains("PTA ID", details);
+		Assert.Contains("00123456", details);
 	}
 }
