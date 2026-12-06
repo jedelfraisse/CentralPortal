@@ -41,7 +41,11 @@
             </Leading>
         </PageHero>
 
+        @* With a description (or child communities) they lead and Fast info sits
+           to the right; without, Fast info is the main box, full width. *@
         <div class="cp-profile">
+            @if (!string.IsNullOrWhiteSpace(_org.Description) || _children.Count > 0)
+            {
             <div class="cp-profile-main">
                 @if (!string.IsNullOrWhiteSpace(_org.Description))
                 {
@@ -70,14 +74,8 @@
                         </div>
                     </section>
                 }
-
-                @if (string.IsNullOrWhiteSpace(_org.Description) && _children.Count == 0)
-                {
-                    <section class="cp-panel">
-                        <p class="cp-empty">@_org.Name hasn't added a description yet.</p>
-                    </section>
-                }
             </div>
+            }
 
             @if (_fastInfo is { IsEmpty: false })
             {

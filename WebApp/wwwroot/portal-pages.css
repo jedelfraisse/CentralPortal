@@ -458,4 +458,7 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
     .cp-profile-side { order: -1; }
 }
 .cp-profile:not(:has(> .cp-profile-side)) { grid-template-columns: 1fr; }
+/* No description: Fast info is the main box, its facts spread across columns. */
+.cp-profile:not(:has(> .cp-profile-main)) { grid-template-columns: 1fr; }
+.cp-profile:not(:has(> .cp-profile-main)) .cp-fact-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px 28px; }
 .cp-fact-value { font-weight: 600; white-space: pre-line; }

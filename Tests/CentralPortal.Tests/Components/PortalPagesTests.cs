@@ -195,7 +195,23 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Assert.DoesNotContain("Website", details.TextContent);
 		Assert.DoesNotContain("Part of", details.TextContent);
 		Assert.Empty(cut.FindAll(".cp-link-list"));
-		Assert.Contains("hasn't added a description yet", cut.Markup);
+		// No "hasn't added a description" filler: Fast info is the main box instead.
+		Assert.DoesNotContain("hasn't added a description", cut.Markup);
+		Assert.Empty(cut.FindAll(".cp-profile-main"));
+	}
+
+	[Fact]
+	public void A_description_leads_and_fast_info_sits_beside_it()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var org = _db.AddOrganization("Bayside Middle PTA", pta, identifier: "bayside");
+		Update<Organization>(org.Id, o => o.Description = "Supporting Bayside Middle families.");
+
+		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "bayside"));
+
+		var profile = cut.Find(".cp-profile");
+		Assert.Equal("cp-profile-main", profile.FirstElementChild!.ClassName);
+		Assert.Contains("cp-profile-side", profile.LastElementChild!.ClassName);
 	}
 
 	[Fact]

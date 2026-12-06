@@ -167,6 +167,12 @@ If a page's purpose is better stated than asked, a one-line `Purpose:` is fine. 
 
 ---
 
+## **7b. Placeholders Are Examples**
+
+A text box's `placeholder` is a real example value ("VA", "2026-2027", "(757) 555-0123"): pressing Right arrow in an empty box fills it in (`wwwroot/fill-example.js`). Put instructions in a label or help text instead. Placeholders that are instructions ("Leave blank to…", "Search by…", a sentence ending in ".") or unfinished ("https://...") are skipped; "e.g. X" fills X; `data-no-fill` opts a box out.
+
+---
+
 ## **SharedPages/Home.razor**
 
 SharedPages/Home.razor is the universal entry point for all site types.  
