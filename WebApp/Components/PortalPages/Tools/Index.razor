@@ -22,7 +22,7 @@
         </p>
 
         <div class="cp-grid">
-            @foreach (var tool in _plannedTools)
+            @foreach (var tool in PlannedTools.All)
             {
                 <div class="cp-card">
                     <span class="cp-icon-tile @tool.Tile"><i class="@tool.IconClass" aria-hidden="true"></i></span>
@@ -42,15 +42,3 @@
         </p>
     </section>
 </div>
-
-@code {
-    private readonly List<PlannedTool> _plannedTools = new()
-    {
-        new("GiveBacks Membership Import Tool", "Import member emails from a GiveBacks CSV export.", "fa-solid fa-file-import", ""),
-        new("Bingo Caller", "Call numbers for in-person bingo events.", "fa-solid fa-dice", "cp-icon-tile--yellow"),
-        new("Newsletter Builder", "Draft and send unit newsletters.", "fa-solid fa-newspaper", "cp-icon-tile--green"),
-        new("Event Calendar", "Browse upcoming portal-wide events.", "fa-solid fa-calendar-days", "cp-icon-tile--purple"),
-    };
-
-    private record PlannedTool(string Name, string Description, string IconClass, string Tile);
-}

@@ -170,6 +170,19 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
 .cp-tag--soon { background: #FFF1B8; color: #6B5000; }
 .cp-tag--on-navy { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
 
+/* ---------- Organization Types: one full-width row per type ---------- */
+.cp-type-list { display: flex; flex-direction: column; gap: 20px; }
+.cp-card.cp-type { flex-direction: row; align-items: flex-start; gap: 20px; padding: 28px; }
+.cp-type-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; }
+.cp-type-body h2 { font-size: 24px; }
+.cp-type-body p { font-size: 16px; }
+.cp-type-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cp-type-label { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--cp-muted); }
+.cp-tool-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cp-tool-chips li { padding: 5px 12px; border-radius: 999px; background: var(--cp-tint); color: var(--cp-navy); font-size: 14px; font-weight: 600; }
+.cp-tool-chips li i { margin-right: 6px; }
+@media (max-width: 576px) { .cp-card.cp-type { flex-direction: column; padding: 20px; } }
+
 /* ---------- Directory: search, chips, community cards ---------- */
 .cp-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
@@ -205,7 +218,7 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
 
 .cp-community-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
     gap: 16px;
 }
 

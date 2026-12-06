@@ -1,10 +1,14 @@
 @page "/organizations"
 @* Questions this page answers:
    - What kinds of groups does Central Portal support?
+   - What tools does each kind of group get?
+   - Which groups of my kind are already here?
    - Is my kind of group here, and if not, what can I do? *@
 @using SiteEngine.Entities
+@using WebApp.Components.PortalPages.Tools
 @using WebApp.Services
 @inject DashboardService DashboardService
+@inject OrganizationService OrganizationService
 
 <PageTitle>Organization Types — Central Portal</PageTitle>
 
@@ -27,11 +31,13 @@
     }
     else
     {
-        <div class="cp-grid">
+        <div class="cp-type-list">
             @for (var i = 0; i < _organizationTypes.Count; i++)
             {
                 var org = _organizationTypes[i];
-                <div class="cp-card">
+                var tools = PlannedTools.For(org.Name).ToList();
+                var count = _publicCounts.GetValueOrDefault(org.Id);
+                <article class="cp-card cp-type">
                     <span class="cp-icon-tile @Tiles[i % Tiles.Length]">
                         @if (!string.IsNullOrWhiteSpace(org.IconClass))
                         {
@@ -42,11 +48,32 @@
                             <span aria-hidden="true">@CommunityFinder.Initials(org.Name)</span>
                         }
                     </span>
-                    <h2>@org.Name</h2>
-                    <p>@org.Description</p>
-                </div>
+                    <div class="cp-type-body">
+                        <h2>@org.Name</h2>
+                        <p>@org.Description</p>
+
+                        @if (tools.Count > 0)
+                        {
+                            <div class="cp-type-tools">
+                                <span class="cp-type-label">Tools</span>
+                                <ul class="cp-tool-chips">
+                                    @foreach (var tool in tools)
+                                    {
+                                        <li><i class="@tool.IconClass" aria-hidden="true"></i> @tool.Name</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+
+                        <a class="cp-btn cp-btn-navy cp-btn-sm align-self-start" href="@($"/unit-sites?type={org.Id}")">
+                            @(count == 0 ? $"See {org.Name} communities"
+                                : $"See {count} {org.Name} communit{(count == 1 ? "y" : "ies")}")
+                        </a>
+                    </div>
+                </article>
             }
         </div>
+        <p class="cp-muted small mb-0">Tools are planned and switched on per community. See <a href="/portal-tools">Tools</a> for what each one does.</p>
     }
 
     <section class="cp-panel cp-panel-butter">
@@ -61,10 +88,15 @@
 
     private bool _loaded;
     private List<OrganizationType> _organizationTypes = new();
+    // Only communities listed in the directory count, never private or pending ones.
+    private Dictionary<int, int> _publicCounts = new();
 
     protected override async Task OnInitializedAsync()
     {
         _organizationTypes = await DashboardService.GetOrganizationTypesAsync();
+        _publicCounts = (await OrganizationService.GetDirectoryOrganizationsAsync())
+            .GroupBy(o => o.OrganizationTypeId)
+            .ToDictionary(g => g.Key, g => g.Count());
         _loaded = true;
     }
 }

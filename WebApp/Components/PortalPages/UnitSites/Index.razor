@@ -104,9 +104,15 @@
     private bool _loading = true;
     private int _loadVersion;
 
+    // /unit-sites?type=3 opens the directory already filtered to that type
+    // (linked from each type on /organizations).
+    [SupplyParameterFromQuery(Name = "type")] public int? TypeFromQuery { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         _types = await OrganizationService.GetOrganizationTypeSummariesAsync();
+        if (TypeFromQuery is { } typeId && _types.Any(t => t.Id == typeId))
+            _organizationTypeId = typeId;
         await LoadAsync();
     }
 

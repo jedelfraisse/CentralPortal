@@ -7,6 +7,7 @@ using WebApp.Components.PortalPages.Communities;
 using WebApp.Services;
 using Directory = WebApp.Components.PortalPages.UnitSites.Index;
 using Tools = WebApp.Components.PortalPages.Tools.Index;
+using OrganizationTypes = WebApp.Components.PortalPages.Organizations;
 using YoungMembers = WebApp.Components.PortalPages.YoungMembers.Index;
 
 namespace CentralPortal.Tests.Components;
@@ -85,6 +86,47 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 
 		var card = Assert.Single(cut.FindAll("a.cp-community"));
 		Assert.Contains("Bayside Band Boosters", card.TextContent);
+	}
+
+	[Fact]
+	public void Directory_link_can_open_already_filtered_to_a_type()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var boosters = _db.AddOrganizationType("Booster Club");
+		_db.AddOrganization("Bayside Middle PTA", pta);
+		_db.AddOrganization("Bayside Band Boosters", boosters);
+		Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+			.NavigateTo($"/unit-sites?type={boosters.TypeId}");
+
+		var cut = RenderComponent<Directory>();
+
+		var card = Assert.Single(cut.FindAll("a.cp-community"));
+		Assert.Contains("Bayside Band Boosters", card.TextContent);
+		Assert.Contains("active", cut.FindAll("button.cp-chip").Single(b => b.TextContent == "Booster Club").ClassName);
+	}
+
+	[Fact]
+	public void Each_type_shows_its_tools_and_links_to_its_communities()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var boosters = _db.AddOrganizationType("Booster Club");
+		_db.AddOrganization("Bayside Middle PTA", pta);
+		_db.AddOrganization("Tallwood PTA", pta);
+		_db.AddOrganization("Hidden PTA", pta, OrganizationVisibility.Private);
+
+		var cut = RenderComponent<OrganizationTypes>();
+
+		var rows = cut.FindAll("article.cp-type");
+		Assert.Equal(2, rows.Count);
+		var ptaRow = rows.Single(r => r.QuerySelector("h2")!.TextContent == "PTA");
+		var boosterRow = rows.Single(r => r.QuerySelector("h2")!.TextContent == "Booster Club");
+		Assert.Contains("GiveBacks Membership Import Tool", ptaRow.TextContent);
+		Assert.DoesNotContain("GiveBacks", boosterRow.TextContent);
+		Assert.Contains("Newsletter Builder", boosterRow.TextContent);
+		var link = ptaRow.QuerySelector("a.cp-btn")!;
+		Assert.Equal($"/unit-sites?type={pta.TypeId}", link.GetAttribute("href"));
+		Assert.Contains("See 2 PTA communities", link.TextContent);
+		Assert.Contains("See Booster Club communities", boosterRow.QuerySelector("a.cp-btn")!.TextContent);
 	}
 
 	[Fact]
