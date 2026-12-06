@@ -31,7 +31,7 @@ h3 { margin: 0; font-weight: 800; }
 
 .eyebrow-dark { color: #6B5000; }
 
-.section-lead { margin: 0 0 28px; font-size: 18px; line-height: 1.6; color: #4A5568; max-width: 760px; }
+.section-lead { margin: 0 0 28px; font-size: 18px; line-height: 1.6; color: #4A5568; }
 .lead-dark { color: #3D3420; }
 
 .more-link { margin: 16px 0 0; }
@@ -92,7 +92,7 @@ h3 { margin: 0; font-weight: 800; }
 
 .accent { color: #FFCC00; }
 
-.hero-lead { margin: 0; font-size: 19px; line-height: 1.6; color: #D3DEEC; max-width: 560px; }
+.hero-lead { margin: 0; font-size: 19px; line-height: 1.6; color: #D3DEEC; }
 
 /* Cards */
 .card-grid { display: grid; gap: 24px; }
@@ -194,7 +194,7 @@ h3 { margin: 0; font-weight: 800; }
 /* Community partners teaser */
 .teaser { background: #FFFFFF; border: 2px dashed #B8C6D9; border-radius: 20px; padding: 32px; }
 .teaser h2 { margin: 12px 0 8px; font-size: 26px; }
-.teaser p { margin: 0; font-size: 16px; line-height: 1.6; color: #4A5568; max-width: 720px; }
+.teaser p { margin: 0; font-size: 16px; line-height: 1.6; color: #4A5568; }
 
 /* Closing */
 .closing { text-align: center; }
