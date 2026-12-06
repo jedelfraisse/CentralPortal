@@ -105,6 +105,7 @@ builder.Services.AddScoped<SiteContentService>();
 builder.Services.AddScoped<OrganizationService>();
 builder.Services.AddScoped<FastInfoService>();
 builder.Services.AddScoped<TerminologyService>();
+builder.Services.AddScoped<OrganizationImportService>();
 builder.Services.AddScoped<FileUploadService>();
 builder.Services.AddScoped<PtaLogoGenerationService>();
 builder.Services.AddScoped<LoginTrackingService>();

@@ -1,0 +1,242 @@
+@page "/globaladmin/organizations/import"
+@* Questions this page answers:
+   - How do I add a whole list of communities at once (e.g. every PTA in a city)?
+   - What will the import do before I commit to it?
+   - Is it safe to run the same list again? *@
+@layout OrganizationsLayout
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject OrganizationService OrganizationService
+@inject OrganizationImportService ImportService
+
+<PageTitle>Import Organizations — Global Admin</PageTitle>
+
+<AdminPageHeader Title="Import" Description="Add many communities at once by pasting a table, e.g. PTA's Find a PTA results. Safe to run again: matches update blanks only." />
+
+@if (_types.Count == 0)
+{
+    <p class="text-muted">Add an Organization Type first.</p>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="card-title">1. Where they go</h6>
+            <div class="row g-2">
+                <div class="col-md-3">
+                    <label class="form-label" for="imp-type">Organization Type</label>
+                    <select id="imp-type" class="form-select" value="@_typeId" @onchange="OnTypeChangedAsync">
+                        @foreach (var t in _types)
+                        {
+                            <option value="@t.Id">@t.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="imp-level">Level</label>
+                    <select id="imp-level" class="form-select" @bind="_levelId" @bind:after="ClearPlan">
+                        @foreach (var l in _levels)
+                        {
+                            <option value="@l.Id">@l.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="imp-parent">Part of (optional)</label>
+                    <select id="imp-parent" class="form-select" @bind="_parentId" @bind:after="ClearPlan">
+                        <option value="@Guid.Empty">None</option>
+                        @foreach (var o in _parents)
+                        {
+                            <option value="@o.Id">@o.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="imp-state">State</label>
+                    <input id="imp-state" class="form-control" maxlength="20" placeholder="VA" @bind="_state" @bind:after="ClearPlan" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="imp-visibility">In the directory</label>
+                    <select id="imp-visibility" class="form-select" @bind="_visibility" @bind:after="ClearPlan">
+                        <option value="@OrganizationVisibility.Public">Listed (Public)</option>
+                        <option value="@OrganizationVisibility.Private">Not listed (Private)</option>
+                        <option value="@OrganizationVisibility.Pending">Pending</option>
+                    </select>
+                </div>
+                <div class="col-md-9 d-flex align-items-end">
+                    <div class="form-check">
+                        <input id="imp-join-web" type="checkbox" class="form-check-input" @bind="_joinAsWebsite" @bind:after="ClearPlan" />
+                        <label class="form-check-label" for="imp-join-web">
+                            Use the join link as the website when a row has no website (MemberHub, GiveBacks…)
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-text">The State is added to each address when the list has no State column.</div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="card-title">2. Paste the list</h6>
+            <textarea class="form-control font-monospace small" rows="10" aria-label="List to import" @bind="_text" @bind:event="oninput" @bind:after="ClearPlan"
+                      placeholder="PTA ID&#9;PTA&#9;Address&#9;City&#9;ZIP Code&#9;Join URL&#10;00014540&#9;Bayside Middle School PTA&#9;965 Newtown Rd&#9;Virginia Beach&#9;23462-1338"></textarea>
+            <div class="form-text">
+                Copy a table from a web page or spreadsheet (tab-separated), or paste CSV. The first line must be the
+                header. Recognised columns: ID (PTA ID), name (PTA), Address, City, State, ZIP Code, Join URL, Phone,
+                Email, Website. Several pages can be pasted one after another; repeated headers are skipped.
+            </div>
+            <button type="button" class="btn btn-outline-primary mt-2" disabled="@_busy" @onclick="PreviewAsync">Preview</button>
+        </div>
+    </div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_result is not null)
+    {
+        <div class="alert alert-success">
+            Imported: @_result.Created added, @_result.Updated filled in, @_result.Unchanged already up to date@(_result.Errors > 0 ? $", {_result.Errors} skipped with problems" : "").
+            <a href="/globaladmin/organizations/list">See Organizations</a>
+        </div>
+    }
+
+    @if (_plan is not null && _plan.Error is null)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h6 class="card-title">3. Check and import</h6>
+                <p class="mb-2">
+                    <span class="badge text-bg-success">@_plan.Count(ImportAction.Create) new</span>
+                    <span class="badge text-bg-primary">@_plan.Count(ImportAction.Update) to fill in</span>
+                    <span class="badge text-bg-secondary">@_plan.Count(ImportAction.Unchanged) already up to date</span>
+                    @if (_plan.Count(ImportAction.Error) > 0)
+                    {
+                        <span class="badge text-bg-danger">@_plan.Count(ImportAction.Error) with problems (skipped)</span>
+                    }
+                </p>
+                <div class="table-responsive" style="max-height: 480px;">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr><th>Line</th><th>Will</th><th>ID</th><th>Name</th><th>Address</th><th>Notes</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in _plan.Rows)
+                            {
+                                <tr>
+                                    <td class="text-muted small">@r.Row.Line</td>
+                                    <td><span class="badge @ActionBadge(r.Action)">@ActionText(r.Action)</span></td>
+                                    <td class="small">@r.Row.Identifier</td>
+                                    <td>
+                                        @r.Row.Name
+                                        @if (r.ExistingName is not null && r.ExistingName != r.Row.Name)
+                                        {
+                                            <div class="small text-muted">matches "@r.ExistingName"</div>
+                                        }
+                                    </td>
+                                    <td class="small">@r.Row.Address</td>
+                                    <td class="small text-muted">@r.Note</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn btn-primary mt-2" disabled="@(_busy || _plan.Count(ImportAction.Create) + _plan.Count(ImportAction.Update) == 0)" @onclick="ImportAsync">
+                    Import @(_plan.Count(ImportAction.Create) + _plan.Count(ImportAction.Update))
+                </button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private List<OrganizationTypeSummary> _types = new();
+    private List<OrganizationLevelSummary> _levels = new();
+    private List<OrganizationSummary> _parents = new();
+    private int _typeId;
+    private Guid _levelId;
+    private Guid _parentId;
+    private string? _state = "VA";
+    private OrganizationVisibility _visibility = OrganizationVisibility.Public;
+    private bool _joinAsWebsite = true;
+    private string _text = string.Empty;
+    private ImportPlan? _plan;
+    private ImportResult? _result;
+    private string? _error;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _types = await OrganizationService.GetOrganizationTypeSummariesAsync();
+        if (_types.Count > 0)
+            await LoadTypeAsync(_types[0].Id);
+    }
+
+    private async Task OnTypeChangedAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var id))
+            await LoadTypeAsync(id);
+    }
+
+    private async Task LoadTypeAsync(int typeId)
+    {
+        _typeId = typeId;
+        _levels = await OrganizationService.GetLevelsAsync(typeId);
+        // The lowest level is the usual target (school PTAs, troops); its parents sit above it.
+        _levelId = _levels.Count > 0 ? _levels.OrderByDescending(l => l.Rank).First().Id : Guid.Empty;
+        _parents = (await OrganizationService.GetOrganizationsAsync(typeId))
+            .Where(o => _levels.Count == 0 || o.LevelRank < _levels.Max(l => l.Rank))
+            .OrderBy(o => o.Name).ToList();
+        _parentId = Guid.Empty;
+        ClearPlan();
+    }
+
+    private ImportOptions Options => new(_typeId, _levelId, _parentId == Guid.Empty ? null : _parentId, _state, _visibility, _joinAsWebsite);
+
+    private void ClearPlan()
+    {
+        _plan = null;
+        _error = null;
+    }
+
+    private async Task PreviewAsync()
+    {
+        _busy = true;
+        _result = null;
+        _plan = await ImportService.PlanAsync(_text, Options);
+        _error = _plan.Error;
+        _busy = false;
+    }
+
+    private async Task ImportAsync()
+    {
+        _busy = true;
+        var result = await ImportService.ApplyAsync(_text, Options);
+        _busy = false;
+        if (result.Error is not null)
+        {
+            _error = result.Error;
+            return;
+        }
+        _result = result;
+        // Show the list again as it now stands (everything should read "already up to date").
+        _plan = await ImportService.PlanAsync(_text, Options);
+    }
+
+    private static string ActionText(ImportAction a) => a switch
+    {
+        ImportAction.Create => "Add",
+        ImportAction.Update => "Fill in",
+        ImportAction.Unchanged => "No change",
+        _ => "Skip",
+    };
+
+    private static string ActionBadge(ImportAction a) => a switch
+    {
+        ImportAction.Create => "text-bg-success",
+        ImportAction.Update => "text-bg-primary",
+        ImportAction.Unchanged => "text-bg-secondary",
+        _ => "text-bg-danger",
+    };
+}
