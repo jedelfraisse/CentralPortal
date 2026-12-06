@@ -19,6 +19,26 @@ The **Portal site** is the neutral, central hub that introduces the platform, ex
 It must **not** be branded as any single organization (e.g., “VBPTA”) — it's now called **Central Portal**.  
 It must feel **inclusive**, **organizational**, and **open to all groups**.
 
+**In short: Central Portal is an operational hub and organizational memory for community groups — not just a CMS, intranet, volunteer system or event system.** Two principles follow from that; check every design against them.
+
+### **0a. Don't assume a specific external platform**
+
+Groups use different tools — GiveBacks, SignUpGenius, Scoutbook, Eventbrite, Membership Toolkit, Google Forms, spreadsheets, or nothing at all. Central Portal provides native modules where they make sense and integrates with external systems elsewhere; the goal is a common hub whatever tools a group uses, not to replace every specialized platform.
+
+- **No platform-specific columns or labels in core entities.** Model the generic thing (a link with a label and a kind, a join/donate link, a membership) and let a specific platform be one value of it. (Legacy exceptions still on `Site`: `GiveBacksURL`, `SignUpGeniusURL`, social URL columns, `PtaId`, the PTA logo generator — generalize them when touched.)
+- **Integrations are Tools** (§6): a GiveBacks import or Scoutbook sync is a tool that feeds the same core records.
+- **Records that can come from elsewhere carry their source** (members, events, volunteer shifts, tasks, communications): which system it came from, its id there, and a link back. Add this when each feature is built — dashboards and reports must work the same whether data originated in Central Portal or an integration.
+- **Use each Organization Type's own words** (Levels, Operational Cycles, Fast info labels) rather than PTA terms.
+
+### **0b. Help groups stay on track and keep what they know**
+
+Processes and deadlines often live only in current leaders' heads and are lost at every handoff. Central Portal should hold them: configurable **milestones, rules, reminders, checklists, recurring processes, due dates and escalations** — e.g. PTA membership drives, budget approval timelines, board elections, annual filings, Scout rechartering, event planning schedules.
+
+- **Templates per Organization Type** (like Fast info), with due dates **relative to Operational Cycles** ("30 days after the school year starts"), so each year's dates compute themselves.
+- **Instantiated per Organization per cycle**, recording owner, due date, reminders, completion and notes — that history is what the next leaders inherit.
+- **Escalation to a parent organization goes through `ParentAccessGrant`** — never an implicit cascade (§1a).
+- Post-launch (see [md/LaunchFocus.md](md/LaunchFocus.md)); it must not delay the first unit site.
+
 ---
 
 ## **1. Site Hierarchy**

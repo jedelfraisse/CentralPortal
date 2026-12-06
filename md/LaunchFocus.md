@@ -131,10 +131,8 @@ Framework yet, so its next promotion carries those database migrations too.
 - **Community Partners directory** (see below)
 - **New Central Portal logo.** The current mark (`gateway-logo` in the top nav)
   needs replacing. The home page redesign kept it as is.
-- **Organizer "good standing" checklist:** a yearly list of requirements per
-  Organization Type (bylaws review, budget approval, financial review, tax
-  filing, officer elections, ...), with reminders and a record of completion.
-  The portal home advertises it as "Coming soon".
+- **Milestones and organizational memory** (the home page's "good standing"
+  checklist, "Coming soon"). See CLAUDE.md §0b and the design below.
 - **Organizer tools** shown as "Coming soon" on the portal home: meetings and
   minutes, membership and dues import, volunteer sign-ups, community partners, and
   board handoff.
@@ -150,6 +148,28 @@ Framework yet, so its next promotion carries those database migrations too.
   local-run-with-server-keys routine.
 - **Self-host the Plus Jakarta Sans font.** The portal home loads it from Google
   Fonts for now.
+
+## Future idea: Milestones and organizational memory
+
+_Captured 2026-12-05 (expands the "good standing" checklist). Post-launch, not in scope now._
+
+Many groups lose their processes and deadlines whenever leaders change. Central
+Portal should hold them, so a new board inherits what the old one knew.
+
+- **Templates per Organization Type:** milestones, checklists, rules and
+  recurring processes, e.g. PTA: membership drive, budget approved by members,
+  mid-year financial review, annual filings, officer elections; Scouts:
+  recharter. Each has a due date **relative to an Operational Cycle** ("30 days
+  after the school year starts"), reminders before it, and an escalation after.
+- **Instances per Organization per cycle:** generated each cycle from the type's
+  templates, recording who owns it, the due date, reminders sent, completion,
+  notes and attachments. Last year's record is the handoff to next year's leaders.
+- **Escalation:** overdue items can notify the group's own admins, and a parent
+  organization (e.g. a council) **only where a `ParentAccessGrant` allows it**,
+  never by implicit cascade.
+- **Not tied to a platform:** an item can be completed by hand, or marked done
+  by an integration (e.g. a membership import) per CLAUDE.md §0a.
+- Organizer tools (meetings and minutes, board handoff) build on the same records.
 
 ## Future idea: Community Partners directory
 
