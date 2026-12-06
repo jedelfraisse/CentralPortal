@@ -7,11 +7,11 @@ is adapted like this:
 | Plan | Central Portal |
 |---|---|
 | `UpdateNotice` singleton + `UpdateNoticeBanner` | `WebApp/Services/UpdateNotice.cs`, `WebApp/Components/Shared/UpdateNoticeBanner.razor` (rendered from `Routes.razor`, so every layout gets it) |
-| Live user count from a circuit tracker | `ActiveCircuitTracker` + `TrackingCircuitHandler` (same file). Portal SuperAdmins aren't counted. |
+| Live user count from a circuit tracker | `ActiveCircuitTracker` + `TrackingCircuitHandler` (same file). Everyone with the site open is counted: each signed-in person once, plus each anonymous tab (admins too). |
 | `POST /maintenance/update-notice`, loopback only | Same URL, but the deploy runs on GitHub, not the server, so loopback can't work. Instead the deploy uploads a random one-time token over FTP to the content root (`update-notice.token`, never served) and sends it in an `X-Update-Token` header. Only someone with FTP access can do that. The token must be under 15 minutes old and is deleted when used; anything else gets a 404. Nothing to configure. |
 | `app_offline.htm` | `Deployment/app_offline.htm`, navy Central Portal styling, polls every 5 s. |
 | Reconnect box | `App.razor` (`#components-reconnect-modal`) + styles in `wwwroot/portal-pages.css`. Uses the existing `/health` endpoint. |
-| `PushToStage.bat` | `.github/workflows/stage.yml` and `live.yml`, using `Deployment/announce-update.sh` (announce, wait 60 s only if signed-in users are connected) and `Deployment/wait-for-health.sh` (24 checks, 5 s apart). Site URLs are set in each workflow's `SITE_URL`. |
+| `PushToStage.bat` | `.github/workflows/stage.yml` and `live.yml`, using `Deployment/announce-update.sh` (announce, wait 30 s if anyone is connected) and `Deployment/wait-for-health.sh` (24 checks, 5 s apart). Site URLs are set in each workflow's `SITE_URL`. |
 | Scheduled publish (Task Scheduler) | Not built. GitHub Actions can do this later with a `schedule:` trigger if wanted. |
 
 Deploy order: build + test → publish → announce (maybe wait) → upload
@@ -25,7 +25,7 @@ on without a warning.
 
 Graceful publish: update warning, offline page and auto-reconnect (Blazor Server on IIS)
 What it does
-Before the publish, the publish script tells the running site an update is coming. Every open page shows a countdown banner. The site replies with how many signed-in non-admin users are connected, and the script only waits out the warning if that number is above 0.
+Before the publish, the publish script tells the running site an update is coming. Every open page shows a countdown banner. The site replies with how many people have it open (visitors, members and admins alike), and the script waits out the 30-second warning if that number is above 0.
 During the publish, app_offline.htm is in the site folder, so IIS answers every request with a branded 503 page. That page checks every 5 seconds and reloads itself when the site is back.
 When the circuit drops, a custom reconnect box replaces Blazor's default "Reconnecting… / Failed" box. If the server came back as a new process (the circuit is rejected), the page reloads at once. If Blazor gave up retrying, the page polls /health and reloads when the site answers. The reload keeps the URL, so people land back on the page they were on.
 After the publish, the script calls /health until it gets a 200. That first request is also what starts the app under IIS, including its migrations. When run by hand, the script ends on "Press any key" so you can see how it went.

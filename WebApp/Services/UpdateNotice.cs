@@ -50,6 +50,12 @@ public class ActiveCircuitTracker
 
 	public IReadOnlyCollection<string> SignedInUserIds() =>
 		_circuits.Values.Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).Distinct().ToList();
+
+	// Everyone with the site open: each signed-in person once (however many
+	// tabs), plus each anonymous visitor's tab. Admins count too, so a deploy
+	// always gives whoever is here a moment to finish.
+	public int ConnectedCount() =>
+		SignedInUserIds().Count + _circuits.Values.Count(string.IsNullOrEmpty);
 }
 
 public class TrackingCircuitHandler(ActiveCircuitTracker tracker, AuthenticationStateProvider auth) : CircuitHandler
@@ -127,20 +133,9 @@ public class UpdateNoticeGate(IWebHostEnvironment env, TimeProvider clock)
 
 public static class UpdateAnnouncement
 {
-	// Signed-in users other than portal SuperAdmins (the people who run
-	// updates). Only they decide whether the deploy waits out the warning.
-	public static async Task<int> CountOthersAsync(IEnumerable<string> signedInUserIds, Func<string, Task<SiteRole>> resolvePortalRole)
-	{
-		var count = 0;
-		foreach (var userId in signedInUserIds)
-		{
-			if (await resolvePortalRole(userId) < SiteRole.SuperAdmin)
-				count++;
-		}
-		return count;
-	}
+	public const int DefaultWarningSeconds = 30;
 
 	// The banner never promises a countdown the deploy won't wait for.
-	public static TimeSpan WarningFor(int others, int requestedSeconds) =>
-		others > 0 ? TimeSpan.FromSeconds(Math.Clamp(requestedSeconds, 0, UpdateNotice.MaxWarningSeconds)) : TimeSpan.Zero;
+	public static TimeSpan WarningFor(int connected, int requestedSeconds) =>
+		connected > 0 ? TimeSpan.FromSeconds(Math.Clamp(requestedSeconds, 0, UpdateNotice.MaxWarningSeconds)) : TimeSpan.Zero;
 }

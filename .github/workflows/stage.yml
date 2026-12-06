@@ -39,7 +39,7 @@ jobs:
           FTP_HOST: ${{ secrets.FTP_STAGE_HOST }}
           FTP_USER: ${{ secrets.FTP_STAGE_USER }}
           FTP_PASS: ${{ secrets.FTP_STAGE_PASS }}
-          WARN_SECONDS: 60
+          WARN_SECONDS: 30
         run: bash ./Deployment/announce-update.sh
 
       - name: Upload app_offline.htm

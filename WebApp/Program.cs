@@ -326,21 +326,19 @@ app.MapPost("/maintenance/update-notice", async (
 	int? seconds,
 	UpdateNoticeGate gate,
 	UpdateNotice notice,
-	ActiveCircuitTracker tracker,
-	SiteRoleResolver roles) =>
+	ActiveCircuitTracker tracker) =>
 {
 	if (!gate.TryConsume(context.Request.Headers[UpdateNoticeGate.HeaderName]))
 		return Results.NotFound();
 
-	var others = await UpdateAnnouncement.CountOthersAsync(
-		tracker.SignedInUserIds(),
-		userId => roles.ResolveAsync(userId, SiteEngine.Data.SeedData.DefaultPortalSiteId));
-
-	notice.Announce(UpdateAnnouncement.WarningFor(others, seconds ?? 60));
+	// Anyone with the site open (visitors, members, admins) gets the warning
+	// and the deploy waits it out; nobody connected means publish now.
+	var connected = tracker.ConnectedCount();
+	notice.Announce(UpdateAnnouncement.WarningFor(connected, seconds ?? UpdateAnnouncement.DefaultWarningSeconds));
 
 	context.Response.Headers.CacheControl = "no-store";
 	// CR LF after the number: some shell readers drop a last line without one.
-	return Results.Text(string.Concat(others, (char)13, (char)10), "text/plain");
+	return Results.Text(string.Concat(connected, (char)13, (char)10), "text/plain");
 }).AllowAnonymous().DisableAntiforgery();
 
 // ------------------------------------------------------------

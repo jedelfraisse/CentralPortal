@@ -72,14 +72,23 @@ public class UpdateNoticeTests : IDisposable
 		Assert.Equal(TimeSpan.FromSeconds(expected), UpdateAnnouncement.WarningFor(others, requested));
 
 	[Fact]
-	public async Task Super_admins_are_not_counted()
+	public void Everyone_connected_counts_including_anonymous_visitors()
 	{
-		var roles = new Dictionary<string, SiteRole> { ["a"] = SiteRole.Member, ["b"] = SiteRole.SuperAdmin, ["c"] = SiteRole.Viewer };
+		var tracker = new ActiveCircuitTracker();
+		tracker.Set("tab1", "member");
+		tracker.Set("tab2", "member");
+		tracker.Set("tab3", "superadmin");
+		tracker.Set("tab4", null);
+		tracker.Set("tab5", null);
 
-		var others = await UpdateAnnouncement.CountOthersAsync(roles.Keys, id => Task.FromResult(roles[id]));
-
-		Assert.Equal(2, others);
+		Assert.Equal(4, tracker.ConnectedCount()); // 2 signed-in people + 2 anonymous tabs
+		tracker.Remove("tab4");
+		Assert.Equal(3, tracker.ConnectedCount());
 	}
+
+	[Fact]
+	public void The_default_warning_is_thirty_seconds() =>
+		Assert.Equal(TimeSpan.FromSeconds(30), UpdateAnnouncement.WarningFor(1, UpdateAnnouncement.DefaultWarningSeconds));
 
 	[Fact]
 	public void Tracker_counts_each_signed_in_user_once()
