@@ -205,6 +205,19 @@ sees who's coming and can plan tables, teams, drivers and supplies.
     other events, and who's coming.
   Season/program sign-up and attendance would be tools built on the same
   Person, guardianship and event records.
+- **Adults too:** the same works for adult leagues, e.g. a pool team in a
+  league like APA. The team gets its own page (a level under its league or
+  division, in that Organization Type's own words). The captain invites
+  players by email or link; players RSVP to matches themselves, with no
+  guardian.
+  - The team page is the team's own, not the league's official site, so the
+    league's name is shown for identification only.
+- **Fees, tracked rather than processed (first):** the leader sets what's owed
+  (season dues, weekly match fees), and the system shows who has paid, who
+  still owes and the history. Paid by cash or any outside service (league app,
+  PayPal, Venmo, Square…) and marked paid by the leader, or later by an
+  integration, per §0a. Taking card payments ourselves (processor, refunds,
+  payouts) is a separate, later decision.
 
 ## Future idea: Community Partners directory
 
