@@ -218,14 +218,23 @@ sees who's coming and can plan tables, teams, drivers and supplies.
   recommend peer apps (Venmo, Cash App, PayPal, Zelle) or cash, and the
   leader can show their own payment handle or link on the fee page. We never
   take payments or hold money.
-- **Standalone teams (no parent group needed):** a team can use just the
-  team management tool (RSVPs and/or fee tracking per date) without any
-  league or division being on Central Portal. It's an Organization with no
-  parent and no hosted site, with the tool turned on. The league it plays in
-  (e.g. APA) can be noted as text and a link, not a parent Organization.
-  Needs a self-serve "Start a team" flow (today only Global Admin creates
-  Organizations), likely a simple Organization Type such as "Team" with one
-  level.
+- **Standalone teams under a "Team Tracking" umbrella:** a team can use just
+  the team management tool (RSVPs and/or fee tracking per date) without its
+  league or division being on Central Portal.
+  - **"Team Tracking"** is one public parent Organization explaining the
+    service. Each team is a child Organization (no hosted site) with the tool
+    turned on, using a simple Organization Type such as "Team" (its words set
+    on the Terminology tab).
+  - **Asking for a team:** a signed-in user fills in a short request that
+    creates the team as `Pending`. The requester becomes its leader once it's
+    approved (by the Team Tracking admins at first; maybe automatic later).
+  - **Listed or not:** each team chooses `Public` (shown in the Community
+    Directory) or `Private` (not listed; only invited members find it).
+  - **Privacy:** Team Tracking's admins approve teams but see nothing inside
+    them (roster, RSVPs, fees) unless a team grants it through a
+    `ParentAccessGrant`. Nothing cascades from parent to child (CLAUDE.md §1a).
+  - **The league** a team plays in (e.g. APA) is text and a link only, not a
+    parent Organization.
 
 ## Future idea: Community Partners directory
 
