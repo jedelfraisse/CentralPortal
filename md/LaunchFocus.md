@@ -148,6 +148,8 @@ Framework yet, so its next promotion carries those database migrations too.
   local-run-with-server-keys routine.
 - **Self-host the Plus Jakarta Sans font.** The portal home loads it from Google
   Fonts for now.
+- **How Central Portal is funded** (see "Future idea: Funding Central Portal"
+  below). Needs research first.
 
 ## Future idea: Milestones and organizational memory
 
@@ -274,3 +276,32 @@ PTA-tagged Coming Up event. No new work is needed to support the basic case.
 
 A new idea gets in before launch only if it helps a parent answer one of the
 unit site questions above.
+
+## Future idea: Funding Central Portal
+
+_Captured 2026-12-05. Post-launch; needs more research before any decision._
+
+**Goal: free for groups to use.** Some platforms charge each unit a fee. Central
+Portal should stay available without really costing a group anything.
+
+**Main idea: sponsors of Central Portal itself.** Community partners (see the
+directory idea above) could sponsor the platform, not just one group, and be
+recognised on the portal with tasteful sponsor messages or ads.
+
+Ground rules (to check during research):
+
+- **In good taste:** no pop-ups, auto-play or anything that gets in the way of
+  what a page is for. A sponsor message never looks like part of a group's own
+  content.
+- **No ads where young members are** (md/YoungMembers.md), and no ad tracking or
+  behaviour-based targeting anywhere. Ad networks that profile visitors are out;
+  a sponsor's message is shown the same to everyone.
+- **Sponsoring the platform buys no say** over any group, and no access to
+  members or their data.
+- **Groups could opt out** of platform sponsor messages on their own pages.
+
+Open questions for research: whether to show sponsor recognition only or real
+ads; which pages carry them (portal pages only, or unit sites too); how other
+free community platforms fund themselves (donations, grants, a nonprofit or
+fiscal sponsor, an optional paid tier for extras); and what running costs
+(hosting, email sending) need to be covered.
