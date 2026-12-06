@@ -39,6 +39,15 @@ Processes and deadlines often live only in current leaders' heads and are lost a
 - **Escalation to a parent organization goes through `ParentAccessGrant`** — never an implicit cascade (§1a).
 - Post-launch (see [md/LaunchFocus.md](md/LaunchFocus.md)); it must not delay the first unit site.
 
+### **0c. Young members are protected by design**
+
+Many groups have young members: Scouts, youth sports, and PTA (students can be members). Design in [md/YoungMembers.md](md/YoungMembers.md); public promise at `/young-members`.
+
+- **A Person isn't an Account.** Memberships belong to a Person, who may have no login. Guardians manage young Persons through an explicit guardianship link, never an implied one.
+- **Joining:** usually a guardian adds them. A teen with their own email may join on their own if the type allows it. **Never an own login under 13.**
+- **Fixed protections:** young members never appear publicly, there are no private adult-to-young-member messages (guardians get a copy), collect as little as possible, and guardian control ends at 18.
+- Build this into the membership move to Organizations (§1a); not needed for the first PTA site.
+
 ---
 
 ## **1. Site Hierarchy**

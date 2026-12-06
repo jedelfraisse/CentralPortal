@@ -7,6 +7,7 @@ using WebApp.Components.PortalPages.Communities;
 using WebApp.Services;
 using Directory = WebApp.Components.PortalPages.UnitSites.Index;
 using Tools = WebApp.Components.PortalPages.Tools.Index;
+using YoungMembers = WebApp.Components.PortalPages.YoungMembers.Index;
 
 namespace CentralPortal.Tests.Components;
 
@@ -29,6 +30,19 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 	{
 		Dispose();
 		_db.Dispose();
+	}
+
+	[Fact]
+	public void Young_members_page_states_the_protections()
+	{
+		var cut = RenderComponent<YoungMembers>();
+
+		Assert.Contains("Young members", cut.Find("h1").TextContent);
+		var promises = cut.FindAll(".cp-card h3").Select(h => h.TextContent).ToList();
+		Assert.Contains("Never shown publicly", promises);
+		Assert.Contains("No private messages with adults", promises);
+		Assert.Contains("No accounts for children under 13", promises);
+		Assert.Contains("join on their own", cut.Markup);
 	}
 
 	[Fact]
