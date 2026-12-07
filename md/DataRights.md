@@ -121,8 +121,8 @@ here**, and gets included in export and delete (see "Rules for new features").
   step with the table above. It names the operator (Jonathan Delfraisse, as an
   individual until Central Portal becomes a nonprofit), the contact
   (support@centralportal.org) and who handles data for us (MochaHost: hosting,
-  database, email; Google Fonts: typeface). Self-hosting the font would drop
-  Google from that list.
+  database, email). Pages load nothing from other companies (the font is
+  served from wwwroot/fonts); keep it that way, or add the service there.
 - **Database backup plan**: how often, where (not only on MochaHost), how long
   kept, and a tested restore. Then state the period on `/privacy`.
 - Terms of use page (`/terms`): what groups may post, who owns content, removal

@@ -9,9 +9,9 @@
     <link rel="stylesheet" href="@Assets["app.css"]?v=@CacheBustToken" />
     <link rel="stylesheet" href="@Assets["WebApp.styles.css"]?v=@CacheBustToken" />
     <link rel="stylesheet" href="portal-pages.css?v=@CacheBustToken" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" />
+    @* Our own copy of the font, not Google Fonts (see /privacy). *@
+    <link rel="preload" href="/fonts/plus-jakarta-sans/latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="fonts/fonts.css?v=@CacheBustToken" />
 
 
     <ImportMap />
