@@ -34,8 +34,8 @@
             var host = new Uri(Nav.Uri).Host;
             await runtime.InitializeAsync(host);
 
-            // Checked BEFORE the canonical-host redirect below: a Pending/
-            // ActiveListed/Inactive site must go to the portal-side directory
+            // Checked BEFORE the canonical-host redirect below: an Archived/
+            // ActiveListed/Disabled site must go to the portal-side directory
             // stub regardless of which hostname reached it — otherwise a
             // visit to the PtaId fallback subdomain would get bounced to the
             // site's real (still not-ready) hostname first, and only ever

@@ -1,0 +1,58 @@
+@* The "Info" card from a community's public page: its details (which fields,
+   their names and order set per Organization Type) and its links. Shared by
+   Communities/Details and NotLiveGate, so a website that isn't live yet shows
+   the same card at its own address. *@
+@using WebApp.Services
+
+@if (Info is { IsEmpty: false })
+{
+    <aside class="cp-panel cp-profile-side" aria-label="Info">
+        <h2 class="cp-section-title">Info</h2>
+        @if (Info.Items.Count > 0)
+        {
+            <dl class="cp-fact-list">
+                @foreach (var item in Info.Items)
+                {
+                    <div>
+                        <dt>@item.Label</dt>
+                        <dd>
+                            @if (item.IsButton && item.Url is not null)
+                            {
+                                <span class="cp-fact-url">@item.Value</span>
+                                <a class="cp-btn @(item.Url == HostedUrl ? "cp-btn-navy" : "cp-btn-outline") cp-btn-sm" href="@item.Url"
+                                   target="@(item.Url == HostedUrl ? null : "_blank")" rel="@(item.Url == HostedUrl ? null : "noopener noreferrer")">Visit &rarr;</a>
+                            }
+                            else if (item.Url is not null)
+                            {
+                                <a class="cp-fact-value" href="@item.Url"
+                                   target="@(item.Url.StartsWith("http") ? "_blank" : null)" rel="@(item.Url.StartsWith("http") ? "noopener noreferrer" : null)">@item.Value</a>
+                            }
+                            else
+                            {
+                                <span class="cp-fact-value">@item.Value</span>
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        }
+
+        @if (Info.Links.Count > 0)
+        {
+            <h3 class="cp-fact-heading">@Info.LinksLabel</h3>
+            <ul class="cp-link-list">
+                @foreach (var link in Info.Links)
+                {
+                    <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Label &rarr;</a></li>
+                }
+            </ul>
+        }
+    </aside>
+}
+
+@code {
+    [Parameter] public FastInfoView? Info { get; set; }
+
+    // The group's website here, if live: shown as the main "Visit" button.
+    [Parameter] public string? HostedUrl { get; set; }
+}

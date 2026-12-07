@@ -2,6 +2,7 @@
    when SiteLayoutBase.IsBlockedByMembersOnly is true — a MembersOnly site
    hides everything, public and private alike, from anyone who isn't an
    actual member of it (see RefreshMembersOnlyGateAsync). *@
+@inject NavigationManager NavigationManager
 
 <div class="container py-5 text-center" style="max-width: 480px;">
     <h1 class="h3 mb-3">Members Only</h1>
@@ -19,7 +20,7 @@
             @SiteName is only visible to its members right now. Log in if you're already a
             member, or reach out to one of its admins.
         </p>
-        <a class="btn btn-primary" href="/login">Login</a>
+        <a class="btn btn-primary" href="@($"/login?ReturnUrl={Uri.EscapeDataString("/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri))}")">Login</a>
     }
 </div>
 

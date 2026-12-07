@@ -107,21 +107,59 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	// since SiteRoleResolver only ever looks at SiteUserRole rows for the
 	// site id it's given, and a SuperAdmin has no reason to hold one for
 	// every site they might need to preview.
+	//
+	// A site that isn't live yet (Pending, e.g. built but not approved) or is
+	// paused (Inactive) follows the same rule, but everyone else sees the
+	// group's directory listing at the site's own address (IsBlockedNotLive,
+	// NotLiveGate) with a Log in link, and those allowed in see the real site
+	// under a preview banner (IsPreview). So someone is invited to preview a
+	// site by giving them a role on it first.
+	//
+	// Account pages (/login and friends) are never gated: they're how you
+	// get past the gate.
+	protected bool IsBlockedNotLive { get; private set; }
+	protected bool IsPreview { get; private set; }
+
+	public static bool IsNotLive(SiteStatus status) => status is SiteStatus.Pending or SiteStatus.Inactive;
+
+	private static readonly string[] AccountPaths = ["login", "logout", "auth", "complete-profile", "banned", "email-repair"];
+
+	public static bool IsAccountPage(string relativePath)
+	{
+		var first = relativePath.Split('?', '#')[0].Trim('/').Split('/')[0];
+		return AccountPaths.Contains(first, StringComparer.OrdinalIgnoreCase);
+	}
+
 	protected async Task RefreshMembersOnlyGateAsync(Site? site)
 	{
 		IsBlockedByMembersOnly = false;
+		IsBlockedNotLive = false;
+		IsPreview = false;
 
-		if (site is not { SiteStatus: SiteStatus.MembersOnly })
+		var notLive = site is not null && IsNotLive(site.SiteStatus);
+		if (site is null || (!notLive && site.SiteStatus != SiteStatus.MembersOnly))
 			return;
 
-		if (!IsAuthenticated)
+		var allowed = await CanSeeInsideAsync();
+		if (IsAccountPage(NavigationManager.ToBaseRelativePath(NavigationManager.Uri)))
+			return;
+
+		if (notLive)
 		{
-			IsBlockedByMembersOnly = true;
-			return;
+			IsPreview = allowed;
+			IsBlockedNotLive = !allowed;
 		}
+		else
+			IsBlockedByMembersOnly = !allowed;
+	}
 
+	// A role on this site (or DivisionAdmin on its parent), or SuperAdmin.
+	private async Task<bool> CanSeeInsideAsync()
+	{
+		if (!IsAuthenticated)
+			return false;
 		if (CurrentRole > SiteRole.Viewer)
-			return;
+			return true;
 
 		var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 		var identityUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -130,7 +168,7 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 			? await SiteRoleResolver.ResolveAsync(identityUserId, SeedData.DefaultPortalSiteId)
 			: SiteRole.Viewer;
 
-		IsBlockedByMembersOnly = portalRole != SiteRole.SuperAdmin;
+		return portalRole == SiteRole.SuperAdmin;
 	}
 
 	// CSS custom properties consumed by CityWideLayout.css / UnitLayout.razor.css

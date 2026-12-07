@@ -1,0 +1,106 @@
+@* Shown at a website's own address while it isn't live (Pending, e.g. built
+   but not approved yet, or Inactive, paused) to anyone without a role on it:
+   the same listing as the group's directory page, with a Log in link. People
+   with a role (and Global Admins) see the real site as a preview instead
+   (SiteLayoutBase.RefreshMembersOnlyGateAsync, PreviewBanner). *@
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Components.PortalPages
+@using WebApp.Components.PortalPages.Communities
+@using WebApp.Services
+@inject FastInfoService FastInfoService
+@inject OrganizationService OrganizationService
+@inject DashboardService DashboardService
+@inject NavigationManager NavigationManager
+
+<PageTitle>@Name</PageTitle>
+
+<div class="cp-page">
+    <PageHero Eyebrow="@(_org?.OrganizationTypeName)" Title="@Name">
+        <Leading>
+            @{ var (bg, ink) = CommunityFinder.BadgeColors(Name); }
+            <span class="cp-badge cp-badge-lg" style="background: @bg; color: @ink" aria-hidden="true">@CommunityFinder.Initials(Name)</span>
+        </Leading>
+        <Subtitle>
+            @(Site.SiteStatus == SiteStatus.Inactive
+                ? "This website is taking a break. Here's how to reach the group in the meantime."
+                : "Our new website is on its way. Here's how to reach the group in the meantime.")
+        </Subtitle>
+        <ChildContent>
+            @if (!IsAuthenticated)
+            {
+                <a class="cp-btn cp-btn-accent" href="@LoginUrl">Log in</a>
+            }
+        </ChildContent>
+    </PageHero>
+
+    @if (IsAuthenticated)
+    {
+        <section class="cp-panel cp-panel-butter">
+            <h2 class="cp-section-title">You're signed in, but can't preview this website yet</h2>
+            <p class="cp-section-lead mb-0">
+                Only the group's leaders and the people they've added can see it before it opens.
+                If you should be one of them, ask one of its leaders to add you.
+            </p>
+        </section>
+    }
+
+    @if (_loaded && _org is not null)
+    {
+        <div class="cp-profile">
+            @if (!string.IsNullOrWhiteSpace(_org.Description))
+            {
+                <div class="cp-profile-main">
+                    <section class="cp-panel">
+                        <h2 class="cp-section-title">About</h2>
+                        <p class="cp-profile-about">@_org.Description</p>
+                    </section>
+                </div>
+            }
+            <CommunityInfo Info="_info" />
+        </div>
+        @if (!string.IsNullOrEmpty(_listingUrl))
+        {
+            <p class="cp-muted"><a href="@_listingUrl">See the full listing on Central Portal &rarr;</a></p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Site Site { get; set; } = default!;
+    [Parameter] public bool IsAuthenticated { get; set; }
+
+    private bool _loaded;
+    // Only a publicly listed group's details are shown, exactly as on its
+    // directory page; otherwise just the name.
+    private OrganizationSummary? _org;
+    private FastInfoView? _info;
+    private string? _listingUrl;
+
+    private string Name => _org?.Name ?? Site.SiteName;
+
+    private string LoginUrl
+    {
+        get
+        {
+            var path = "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            return $"/login?ReturnUrl={Uri.EscapeDataString(path)}";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _org = null;
+        _info = null;
+        _listingUrl = null;
+        if (await FastInfoService.GetOrganizationIdForSiteAsync(Site.Id) is { } orgId
+            && await OrganizationService.GetOrganizationAsync(orgId) is { Visibility: OrganizationVisibility.Public } org)
+        {
+            _org = org;
+            _info = await FastInfoService.GetProfileAsync(org, hostedUrl: null, parentHref: null, DateTimeOffset.UtcNow);
+            var portalDomain = (await DashboardService.GetPortalConfigAsync())?.PortalDomain;
+            _listingUrl = SiteUrlHelper.BuildCommunityUrl(org.IdentifierValue ?? org.Id.ToString(), portalDomain);
+        }
+        _loaded = true;
+    }
+}

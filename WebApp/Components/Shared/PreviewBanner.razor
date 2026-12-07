@@ -1,0 +1,22 @@
+@* Across the top of a website that isn't live yet, for the people allowed to
+   see it (a role on the site, or Global Admin): a reminder that visitors see
+   the group's directory listing instead. *@
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+
+<div class="preview-banner" role="status">
+    <strong>Preview:</strong>
+    @if (Site.SiteStatus == SiteStatus.Inactive)
+    {
+        <text>this website is paused.</text>
+    }
+    else
+    {
+        <text>this website isn't live yet.</text>
+    }
+    Only people with a role here can see it; visitors see the group's directory listing.
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Site Site { get; set; } = default!;
+}

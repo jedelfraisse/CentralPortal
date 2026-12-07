@@ -77,51 +77,7 @@
             </div>
             }
 
-            @if (_fastInfo is { IsEmpty: false })
-            {
-                <aside class="cp-panel cp-profile-side" aria-label="Info">
-                    <h2 class="cp-section-title">Info</h2>
-                    @if (_fastInfo.Items.Count > 0)
-                    {
-                        <dl class="cp-fact-list">
-                            @foreach (var item in _fastInfo.Items)
-                            {
-                                <div>
-                                    <dt>@item.Label</dt>
-                                    <dd>
-                                        @if (item.IsButton && item.Url is not null)
-                                        {
-                                            <span class="cp-fact-url">@item.Value</span>
-                                            <a class="cp-btn @(item.Url == _hostedUrl ? "cp-btn-navy" : "cp-btn-outline") cp-btn-sm" href="@item.Url"
-                                               target="@(item.Url == _hostedUrl ? null : "_blank")" rel="@(item.Url == _hostedUrl ? null : "noopener noreferrer")">Visit &rarr;</a>
-                                        }
-                                        else if (item.Url is not null)
-                                        {
-                                            <a class="cp-fact-value" href="@item.Url"
-                                               target="@(item.Url.StartsWith("http") ? "_blank" : null)" rel="@(item.Url.StartsWith("http") ? "noopener noreferrer" : null)">@item.Value</a>
-                                        }
-                                        else
-                                        {
-                                            <span class="cp-fact-value">@item.Value</span>
-                                        }
-                                    </dd>
-                                </div>
-                            }
-                        </dl>
-                    }
-
-                    @if (_fastInfo.Links.Count > 0)
-                    {
-                        <h3 class="cp-fact-heading">@_fastInfo.LinksLabel</h3>
-                        <ul class="cp-link-list">
-                            @foreach (var link in _fastInfo.Links)
-                            {
-                                <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Label &rarr;</a></li>
-                            }
-                        </ul>
-                    }
-                </aside>
-            }
+            <CommunityInfo Info="_fastInfo" HostedUrl="@_hostedUrl" />
         </div>
     }
 </div>

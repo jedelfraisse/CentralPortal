@@ -30,7 +30,7 @@ public record OrganizationSummary(
 	// "Resolved Decisions". Never let this drift out of sync with
 	// SiteId/ExternalUrl by making it a real column; derive it instead.
 	// Hosted only once the linked site is actually live: a Pending or
-	// Inactive site just bounces visitors back to the directory.
+	// Inactive site shows visitors the directory listing (NotLiveGate).
 	public PresenceType PresenceType =>
 		SiteId is not null && SiteStatus is SiteEngine.Enums.SiteStatus.Active or SiteEngine.Enums.SiteStatus.MembersOnly ? PresenceType.Hosted
 		: ExternalUrl is not null ? PresenceType.External

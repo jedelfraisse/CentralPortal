@@ -70,8 +70,16 @@
 {
 	<MembersOnlyGate SiteName="@(Site?.SiteName ?? "This site")" IsAuthenticated="IsAuthenticated" />
 }
+else if (IsBlockedNotLive && Site is not null)
+{
+	<NotLiveGate Site="Site" IsAuthenticated="IsAuthenticated" />
+}
 else
 {
+@if (IsPreview && Site is not null)
+{
+	<PreviewBanner Site="Site" />
+}
 	var stacked = Site?.HeaderLayoutStyle == HeaderLayoutStyle.Stacked;
 
 	<div class="shell @(stacked ? "shell-stacked" : "shell-inline")" style="@ThemeStyle(Site)">

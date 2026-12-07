@@ -1416,10 +1416,10 @@
 
     public static string StatusMeaning(SiteStatus status) => status switch
     {
-        SiteStatus.Pending => "Set up but not launched or approved yet. Visitors go to the group's directory page, which links to their own website if they have one.",
+        SiteStatus.Pending => "Set up but not launched or approved yet. Visitors see the group's directory listing at this address (with its own website, if it has one); people with a role here can log in and preview the site.",
         SiteStatus.MembersOnly => "Live, but only signed-in members can see inside. The public page links to it.",
         SiteStatus.Active => "Live for everyone. The public page links to it.",
-        SiteStatus.Inactive => "Paused for now (e.g. over the summer). Visitors go to the directory page instead; easy to switch back.",
+        SiteStatus.Inactive => "Paused for now (e.g. over the summer). Visitors see the directory listing at this address; people with a role here can still log in and use it. Easy to switch back.",
         SiteStatus.Archived => "Taken down. Visitors go to the directory page; content is kept and it can be relaunched.",
         SiteStatus.ActiveListed => "Older status: listed, not using a website here. Same as Pending now; listing is set on the Organization.",
         SiteStatus.Disabled => "Older status: pulled entirely. Same as Archived now; listing is set on the Organization.",
