@@ -39,7 +39,7 @@ tracking (md/LaunchFocus.md, "Funding Central Portal").
 | Memberships and roles | The person, within an organization | `SiteUserRoles` |
 | Sign-in history: time, IP address, browser, referring site | The person | `LoginHistory` |
 | Email failure log (addresses masked) | Nobody identifiable | `logs/email-errors.log` |
-| Database backups (host) | Copies of all of the above | Host's backup rotation |
+| Database backups (host) | Copies of all of the above | Host's backup rotation (period not yet known: see Still to do) |
 
 Keep this table current: **any new feature that stores personal data adds its row
 here**, and gets included in export and delete (see "Rules for new features").
@@ -117,8 +117,16 @@ here**, and gets included in export and delete (see "Rules for new features").
 
 ## Still to do
 
-- Privacy notice page (public): what we collect, why, how long we keep it,
-  rights and how to use them, and the contact (support@centralportal.org).
+- ~~Privacy notice page~~: done, `/privacy` (Privacy/Index.razor). Keep it in
+  step with the table above. It names the operator (Jonathan Delfraisse, as an
+  individual until Central Portal becomes a nonprofit), the contact
+  (support@centralportal.org) and who handles data for us (MochaHost: hosting,
+  database, email; Google Fonts: typeface). Self-hosting the font would drop
+  Google from that list.
+- **Database backup plan**: how often, where (not only on MochaHost), how long
+  kept, and a tested restore. Then state the period on `/privacy`.
+- Terms of use page (`/terms`): what groups may post, who owns content, removal
+  of abuse, "free today, with notice before any change". Lawyer review.
 - Organization export and the guarded delete flow (above).
 - Person export and delete.
 - Retention clean-up job (sign-in history).

@@ -10,6 +10,7 @@ using Tools = WebApp.Components.PortalPages.Tools.Index;
 using OrganizationTypes = WebApp.Components.PortalPages.Organizations;
 using YoungMembers = WebApp.Components.PortalPages.YoungMembers.Index;
 using Pricing = WebApp.Components.PortalPages.Pricing.Index;
+using Privacy = WebApp.Components.PortalPages.Privacy.Index;
 
 namespace CentralPortal.Tests.Components;
 
@@ -45,6 +46,17 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Assert.Contains("No private messages with adults", promises);
 		Assert.Contains("No accounts for children under 13", promises);
 		Assert.Contains("join on their own", cut.Markup);
+	}
+
+	[Fact]
+	public void Privacy_page_names_who_runs_it_and_how_to_ask()
+	{
+		var cut = RenderComponent<Privacy>();
+
+		Assert.Contains("Jonathan Delfraisse", cut.Markup);
+		Assert.Contains("MochaHost", cut.Markup);
+		Assert.NotNull(cut.Find("a[href^='mailto:support@centralportal.org']"));
+		Assert.Contains("Sell or rent your information", cut.Markup);
 	}
 
 	[Fact]

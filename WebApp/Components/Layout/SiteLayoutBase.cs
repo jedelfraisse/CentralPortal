@@ -116,13 +116,13 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	// site by giving them a role on it first.
 	//
 	// Account pages (/login and friends) are never gated: they're how you
-	// get past the gate.
+	// get past the gate. Nor is /privacy, which anyone signing in may want.
 	protected bool IsBlockedNotLive { get; private set; }
 	protected bool IsPreview { get; private set; }
 
 	public static bool IsNotLive(SiteStatus status) => status is SiteStatus.Pending or SiteStatus.Inactive;
 
-	private static readonly string[] AccountPaths = ["login", "logout", "auth", "complete-profile", "banned", "email-repair"];
+	private static readonly string[] AccountPaths = ["login", "logout", "auth", "complete-profile", "banned", "email-repair", "privacy"];
 
 	public static bool IsAccountPage(string relativePath)
 	{

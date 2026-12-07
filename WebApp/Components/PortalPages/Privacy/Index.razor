@@ -1,0 +1,139 @@
+@page "/privacy"
+@* Questions this page answers:
+   - Who runs Central Portal, and how do I reach them?
+   - What do you collect about me or my group, and why?
+   - Who can see it, and who else handles it for you?
+   - What cookies do you use? Do you track me or sell my data?
+   - How long do you keep it, and how do I get a copy, fix it or delete it?
+   Keep in step with md/DataRights.md ("What we hold") and the operator
+   details there; update "Last updated" with every change. *@
+
+<PageTitle>Your privacy — Central Portal</PageTitle>
+
+<div class="cp-page">
+    <PageHero Eyebrow="Privacy" Title="Your privacy and how we use your data">
+        <Subtitle>
+            The short version: we collect only what we need to run your group's pages and sign you in. We never sell it,
+            never show ads, and never track you across other websites. You can ask for a copy or have it deleted.
+        </Subtitle>
+    </PageHero>
+
+    <p class="cp-muted small">Last updated: @LastUpdated</p>
+
+    <section class="cp-panel">
+        <h2 class="cp-section-title">Who we are</h2>
+        <p class="cp-section-lead">
+            Central Portal is run by Jonathan Delfraisse, as an individual for now. As it grows we plan to make it a
+            nonprofit organization, and we'll update this page when that happens.
+            Questions or requests about your data: <a href="mailto:@ContactEmail">@ContactEmail</a>.
+        </p>
+    </section>
+
+    <h2 class="cp-section-title">What we collect, and why</h2>
+    <div class="cp-grid">
+        <div class="cp-card">
+            <h3>Your account</h3>
+            <p>Your email address, and your name and phone number if you give them. We use them to sign you in (we email
+               you a sign-in code) and to show your groups who you are.</p>
+        </div>
+        <div class="cp-card">
+            <h3>Your groups and roles</h3>
+            <p>Which groups you belong to and your role in each (member, officer, admin), so each group's pages show you
+               the right things.</p>
+        </div>
+        <div class="cp-card">
+            <h3>Sign-in history</h3>
+            <p>When you sign in: the time, your IP address, your browser, and the website you came from. We use it to keep
+               accounts secure and spot problems.</p>
+        </div>
+        <div class="cp-card">
+            <h3>Groups' information</h3>
+            <p>What each group chooses to publish: its name, description, address, contact details, meeting times, links,
+               news and events. Some of it may name the group's leaders.</p>
+        </div>
+        <div class="cp-card">
+            <h3>Groups we're talking to</h3>
+            <p>When we reach out to a group about using Central Portal, we keep notes, which can include its leaders' names
+               and contact details. Ask us and we'll delete them.</p>
+        </div>
+    </div>
+
+    <section class="cp-panel">
+        <h2 class="cp-section-title">What we never do</h2>
+        <ul class="mb-0">
+            <li>Sell or rent your information, to anyone.</li>
+            <li>Show ads, or let advertisers track you here.</li>
+            <li>Use analytics or tracking tools that follow you to other websites.</li>
+            <li>Show young members anywhere the public can see (<a href="/young-members">how we protect young members</a>).</li>
+        </ul>
+    </section>
+
+    <section class="cp-panel">
+        <h2 class="cp-section-title">Who can see it</h2>
+        <ul class="mb-0">
+            <li><strong>The public</strong> sees what a group publishes on its listing and website. Your account details
+                aren't public.</li>
+            <li><strong>Your group's leaders</strong> see the members of their group: names, emails and roles.</li>
+            <li><strong>Central Portal's administrator</strong> can see everything, to run and support the service.</li>
+        </ul>
+    </section>
+
+    <section class="cp-panel">
+        <h2 class="cp-section-title">Who handles it for us</h2>
+        <ul class="mb-0">
+            <li><strong>MochaHost</strong> hosts our websites and database, and runs the email server that sends sign-in
+                codes and receives our mail.</li>
+            <li><strong>Google Fonts</strong> supplies the typeface our pages use, so your browser contacts Google, which
+                sees your IP address. Google says it doesn't use this to build profiles.</li>
+        </ul>
+        <p class="cp-section-lead mt-3 mb-0">
+            A group may also use other services itself (a membership store, a sign-up sheet). Those links take you to
+            their sites, under their own privacy policies.
+        </p>
+    </section>
+
+    <section class="cp-panel">
+        <h2 class="cp-section-title">Cookies</h2>
+        <p class="cp-section-lead mb-0">
+            We only use cookies the site needs: one that keeps you signed in, one that protects forms from forgery, and
+            one that remembers for a day which website you arrived from, so we can tell your group where its visitors come
+            from. No advertising or analytics cookies.
+        </p>
+    </section>
+
+    <section class="cp-panel">
+        <h2 class="cp-section-title">How long we keep it</h2>
+        <ul class="mb-0">
+            <li><strong>Your account</strong>: until you ask us to delete it.</li>
+            <li><strong>Sign-in history</strong>: about a year, then deleted. (We're building the automatic clean-up now.)</li>
+            <li><strong>A group that stops using Central Portal</strong> is set aside rather than deleted, so its history is
+                there if it comes back. Its leaders can ask us to delete it completely.</li>
+            <li><strong>Backups</strong>: deleted information can remain in our backup copies for a short while until they're
+                replaced. We never restore it from a backup without a new request from you.</li>
+        </ul>
+    </section>
+
+    <section class="cp-panel cp-panel-butter">
+        <h2 class="cp-section-title">Your choices and rights</h2>
+        <p class="cp-section-lead">
+            You can ask us for a copy of the information we hold about you, to correct it, or to delete it. A group's
+            leaders can ask the same for their group, and a parent or guardian for a young member they look after. We'll
+            offer you a copy before deleting anything, and answer within 30 days. We're building buttons for this; until
+            then, just email us.
+        </p>
+        <a class="cp-btn cp-btn-navy" href="@($"mailto:{ContactEmail}?subject={Uri.EscapeDataString("My data")}")">Email @ContactEmail</a>
+    </section>
+
+    <section class="cp-panel">
+        <h2 class="cp-section-title">Changes to this page</h2>
+        <p class="cp-section-lead mb-0">
+            When we change how we use your information, we'll update this page and its date. For a change that matters,
+            we'll tell signed-in members before it takes effect.
+        </p>
+    </section>
+</div>
+
+@code {
+    private const string ContactEmail = "support@centralportal.org";
+    private const string LastUpdated = "December 6, 2026";
+}

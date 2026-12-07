@@ -96,6 +96,7 @@ public class NotLiveSiteTests : Bunit.TestContext, IDisposable
 	[InlineData("", false)]
 	[InlineData("events", false)]
 	[InlineData("loginhelp", false)]
+	[InlineData("privacy", true)]
 	public void Account_pages_are_never_gated(string path, bool isAccount) =>
 		Assert.Equal(isAccount, SiteLayoutBase.IsAccountPage(path));
 
