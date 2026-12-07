@@ -1,0 +1,90 @@
+@* One website on the Sites list: what it is, which group it belongs to (every
+   site has an Organization, CLAUDE.md §1a), where it sits, and how it's doing.
+   A Division also shows how many communities belong to it and how many of
+   those have websites. *@
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Services
+
+<div class="small">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (!string.IsNullOrWhiteSpace(Site.LogoUrl))
+        {
+            <img src="@Site.LogoUrl" alt="" style="height:32px; max-width:120px; object-fit:contain; border:1px solid #dee2e6; border-radius:4px; background:#fff; padding:2px;" />
+        }
+        <a href="@($"/globaladmin/sites/{Site.Id}")" class="fw-semibold text-decoration-none">@Site.SiteName</a>
+        <span class="badge @StatusBadgeClass(Site.SiteStatus)">@Site.SiteStatus</span>
+        <span class="badge text-bg-light border">@KindName(Site.SiteType)</span>
+        @if (!Site.ShowInSearchEngines)
+        {
+            <span class="badge text-bg-light border text-muted">Hidden from search</span>
+        }
+        @if (Site.SiteType == SiteType.Division)
+        {
+            <span class="text-muted">(@MemberCount communit@(MemberCount == 1 ? "y" : "ies") &middot; @Item.ChildSiteCount with @(Item.ChildSiteCount == 1 ? "a website" : "websites"))</span>
+        }
+    </div>
+    <div class="text-muted mt-1">
+        @if (Item.OrganizationId is { } orgId)
+        {
+            <text>Organization: </text><a href="@($"/globaladmin/organizations/list/{orgId}")">@Item.OrganizationName</a>
+            @if (Item.OrganizationRetired)
+            {
+                <span class="badge text-bg-dark ms-1">Retired</span>
+            }
+        }
+        else
+        {
+            <span class="text-danger">No organization linked</span>
+        }
+        @if (Item.ParentSiteName is not null)
+        {
+            <text> &middot; under @Item.ParentSiteName</text>
+        }
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-1">
+        <FieldBox Label="Address" Value="@AddressDisplay" Href="@HomePageUrl" />
+        <FieldBox Label="Domain" Value="@DomainDisplay" />
+        <FieldBox Label="Contact" Value="@ContactAdminDisplay" />
+        <FieldBox Label="Last Admin Login" Value="@LastAdminLoginDisplay" />
+        <FieldBox Label="Last Login" Value="@LastLoginDisplay" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SiteListItem Item { get; set; } = null!;
+    [Parameter] public string PortalDomain { get; set; } = string.Empty;
+    [Parameter] public SiteActivity? SiteActivity { get; set; }
+
+    // Communities belonging to this Division (its Organization's children),
+    // whether or not they have websites.
+    [Parameter] public int? Members { get; set; }
+
+    private Site Site => Item.Site;
+    private int MemberCount => Math.Max(Members ?? 0, Item.ChildSiteCount);
+
+    private string HomePageUrl => SiteUrlHelper.BuildPublicUrl(Site, PortalDomain);
+    private string AddressDisplay => string.IsNullOrEmpty(HomePageUrl) ? "---" : HomePageUrl;
+    private string DomainDisplay => string.IsNullOrWhiteSpace(Site.Domain) ? "---" : Site.Domain;
+
+    private string ContactAdminDisplay => SiteActivity?.ContactAdminEmail is { Length: > 0 } email
+        ? (string.IsNullOrWhiteSpace(SiteActivity.ContactAdminName) ? email : $"{SiteActivity.ContactAdminName} ({email})")
+        : "---";
+    private string LastAdminLoginDisplay => FormatDate(SiteActivity?.LastAdminLogin);
+    private string LastLoginDisplay => FormatDate(SiteActivity?.LastLogin);
+
+    private static string FormatDate(DateTimeOffset? value) =>
+        value?.ToLocalTime().ToString("MMM d, yyyy h:mm tt") ?? "---";
+
+    public static string KindName(SiteType type) => type == SiteType.LocalUnit ? "Local Unit" : type.ToString();
+
+    private static string StatusBadgeClass(SiteStatus status) => status switch
+    {
+        SiteStatus.Pending => "text-bg-warning",
+        SiteStatus.MembersOnly => "text-bg-info",
+        SiteStatus.Active => "text-bg-success",
+        SiteStatus.Inactive => "text-bg-secondary",
+        SiteStatus.Archived => "text-bg-dark",
+        _ => "text-bg-secondary"
+    };
+}

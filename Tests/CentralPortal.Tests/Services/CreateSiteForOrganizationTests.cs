@@ -132,4 +132,28 @@ public class CreateSiteForOrganizationTests : IDisposable
 
 		Assert.Equal(3, counts[councilSite.Id]);
 	}
+
+	// The Sites list: one flat list, each site with its Organization and parent.
+	[Fact]
+	public async Task Site_list_names_each_sites_organization_and_parent()
+	{
+		var division = _db.AddSite("VBCCPTA", SiteType.Division);
+		var unit = _db.AddSite("Luxford", SiteType.LocalUnit, division.Id);
+		var pta = _db.AddOrganizationType("PTA");
+		var org = _db.AddOrganization("Luxford Elementary PTA", pta);
+		using (var db = _db.CreateContext())
+		{
+			db.Organizations.Single(o => o.Id == org.Id).SiteId = unit.Id;
+			db.SaveChanges();
+		}
+
+		var list = await _service.GetSiteListAsync();
+
+		var d = list.Single(i => i.Site.Id == division.Id);
+		Assert.Equal(1, d.ChildSiteCount);
+		Assert.Null(d.OrganizationId);
+		var u = list.Single(i => i.Site.Id == unit.Id);
+		Assert.Equal("Luxford Elementary PTA", u.OrganizationName);
+		Assert.Equal("VBCCPTA", u.ParentSiteName);
+	}
 }

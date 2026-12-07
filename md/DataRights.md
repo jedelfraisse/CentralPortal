@@ -60,7 +60,19 @@ here**, and gets included in export and delete (see "Rules for new features").
 
 ## Delete
 
-- **Organization delete** becomes a deliberate flow, not just a button:
+- **Retire, don't delete (built).** Groups are also our outreach and customer
+  history, so a group that stops using Central Portal is **retired**, not deleted:
+  `OrganizationService.RetireOrganizationAsync` records when and why, hides it
+  (Visibility Archived) and archives its website (hidden from search; visitors go
+  to the directory listing). **Bring back** restores it, unlisted, with its
+  history. A retired group **can't be added again** by hand or by import (same
+  type, same name or ID): the admin is pointed to the retired record, so nobody
+  restarts a group without knowing what happened. "Take website down" on the
+  Website & branding tab archives just the site; the group stays.
+- **Permanent delete is for legal requests only** (a data-deletion request under
+  the laws above). Today it's allowed only for a retired group with no website
+  record, confirmed by typing its name. The full flow below is still to build:
+- **Organization delete** (legal request) becomes a deliberate flow, not just a button:
   1. Show **what will be deleted**: its site, content, files, links, members'
      roles in it, grants and child organizations, with counts.
   2. **Offer the export first** (and record whether it was taken).
@@ -80,8 +92,9 @@ here**, and gets included in export and delete (see "Rules for new features").
 - **Backups:** deleted data disappears from the host's backups as they rotate out.
   State that rotation period in the privacy notice. Never restore a deleted
   group's data from a backup without a new request from them.
-- **Soft delete first?** A short grace period (e.g. 14 days hidden, then purged)
-  guards against mistakes. Decide when building; if used, say so in the notice.
+- **Soft delete first?** Retiring is the everyday "soft delete". For a legal
+  request, a short grace period (e.g. 14 days) before the purge guards against
+  mistakes; decide when building, and if used, say so in the notice.
 
 ## Keep less to begin with
 

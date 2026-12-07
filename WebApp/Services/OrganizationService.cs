@@ -21,8 +21,11 @@ public record OrganizationSummary(
 	string? ExternalUrl, OrganizationVisibility Visibility,
 	int ChildCount,
 	SiteStatus? SiteStatus = null,
-	OutreachStage OutreachStage = OutreachStage.None, DateOnly? OutreachFollowUpOn = null)
+	OutreachStage OutreachStage = OutreachStage.None, DateOnly? OutreachFollowUpOn = null,
+	DateTimeOffset? RetiredAtUtc = null, string? RetiredReason = null)
 {
+	public bool IsRetired => RetiredAtUtc is not null;
+
 	// Computed, not stored — see OrganizationPublicExperience-Phase1.md's
 	// "Resolved Decisions". Never let this drift out of sync with
 	// SiteId/ExternalUrl by making it a real column; derive it instead.
@@ -404,7 +407,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.ExternalUrl, o.Visibility,
 				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
 				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null,
-				o.OutreachStage, o.OutreachFollowUpOn))
+				o.OutreachStage, o.OutreachFollowUpOn, o.RetiredAtUtc, o.RetiredReason))
 			.ToListAsync(cancellationToken);
 	}
 
@@ -424,7 +427,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.ExternalUrl, o.Visibility,
 				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
 				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null,
-				o.OutreachStage, o.OutreachFollowUpOn))
+				o.OutreachStage, o.OutreachFollowUpOn, o.RetiredAtUtc, o.RetiredReason))
 			.FirstOrDefaultAsync(cancellationToken);
 	}
 
@@ -467,7 +470,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.ExternalUrl, o.Visibility,
 				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
 				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null,
-				o.OutreachStage, o.OutreachFollowUpOn))
+				o.OutreachStage, o.OutreachFollowUpOn, o.RetiredAtUtc, o.RetiredReason))
 			.ToListAsync(cancellationToken);
 	}
 
@@ -527,6 +530,9 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		var validation = await ValidatePlacementAsync(db, organizationTypeId, organizationLevelId, parentOrganizationId, siteId, cancellationToken);
 		if (validation is not null)
 			return validation;
+
+		if (await FindRetiredMatchAsync(db, organizationTypeId, name, identifierValue, cancellationToken) is { } retired)
+			return new OrgOpResult(false, RetiredMatchMessage(retired));
 
 		var identifierResult = await ValidateIdentifierAsync(db, organizationTypeId, identifierValue, excludeOrganizationId: null, cancellationToken);
 		if (identifierResult.Error is not null)
@@ -676,6 +682,75 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		return new OrgOpResult(true, null);
 	}
 
+	// Groups are retired, not deleted (CLAUDE.md §0d): hidden from the
+	// directory, website taken down (its data kept), outreach history kept.
+	public async Task<OrgOpResult> RetireOrganizationAsync(Guid id, string reason, CancellationToken cancellationToken = default)
+	{
+		reason = reason.Trim();
+		if (reason.Length == 0)
+			return new OrgOpResult(false, "Say why it's being retired, so whoever finds it later knows the history.");
+		if (reason.Length > 500)
+			return new OrgOpResult(false, "Keep the reason under 500 characters; put more in Outreach notes.");
+
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var org = await db.Organizations.Include(o => o.Site).FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+		if (org is null)
+			return new OrgOpResult(false, "Organization not found.");
+		if (org.RetiredAtUtc is not null)
+			return new OrgOpResult(false, "It's already retired.");
+
+		org.RetiredAtUtc = DateTimeOffset.UtcNow;
+		org.RetiredReason = reason;
+		org.Visibility = OrganizationVisibility.Archived;
+		org.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		if (org.Site is { } site)
+		{
+			site.SiteStatus = SiteStatus.Archived;
+			site.ShowInSearchEngines = false;
+			site.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		}
+		await db.SaveChangesAsync(cancellationToken);
+		return new OrgOpResult(true, null);
+	}
+
+	// "Bring back": the group returns unlisted (Private) so an admin can check
+	// its details before making it Public again. Its website stays down until
+	// it's relaunched on the site's own page.
+	public async Task<OrgOpResult> BringBackOrganizationAsync(Guid id, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var org = await db.Organizations.FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+		if (org is null)
+			return new OrgOpResult(false, "Organization not found.");
+		if (org.RetiredAtUtc is null)
+			return new OrgOpResult(false, "It isn't retired.");
+
+		org.RetiredAtUtc = null;
+		org.RetiredReason = null;
+		org.Visibility = OrganizationVisibility.Private;
+		org.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(cancellationToken);
+		return new OrgOpResult(true, null);
+	}
+
+	// A retired group of this type with the same name or ID, if any: adding it
+	// again would lose its history, so callers point to it instead.
+	public static string RetiredMatchMessage(Organization retired) =>
+		$"\"{retired.Name}\" was retired on {retired.RetiredAtUtc!.Value.ToLocalTime():MMM d, yyyy} ({retired.RetiredReason}). " +
+		"Bring it back from its page instead of adding it again, so its history stays with it.";
+
+	private static async Task<Organization?> FindRetiredMatchAsync(
+		AppDbContext db, int typeId, string name, string? identifier, CancellationToken cancellationToken)
+	{
+		var retired = await db.Organizations
+			.Where(o => o.OrganizationTypeId == typeId && o.RetiredAtUtc != null)
+			.ToListAsync(cancellationToken);
+		var key = OrganizationImportService.NameKey(name);
+		return retired.FirstOrDefault(o =>
+			(!string.IsNullOrWhiteSpace(identifier) && string.Equals(o.IdentifierValue, identifier.Trim(), StringComparison.OrdinalIgnoreCase))
+			|| OrganizationImportService.NameKey(o.Name) == key);
+	}
+
 	public async Task<OrgOpResult> DeleteOrganizationAsync(Guid id, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
@@ -683,6 +758,14 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		var org = await db.Organizations.FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
 		if (org is null)
 			return new OrgOpResult(false, "Organization not found.");
+
+		// Permanent deletion is for legal requests only (md/DataRights.md):
+		// retire first, and a group with a website record can't be deleted
+		// until website deletion (with its export) is built.
+		if (org.RetiredAtUtc is null)
+			return new OrgOpResult(false, "Retire it first. Permanent deletion is only for legal requests.");
+		if (org.SiteId is not null)
+			return new OrgOpResult(false, "It still has a website record, and deleting websites isn't built yet (md/DataRights.md).");
 
 		var relatedGrants = await db.ParentAccessGrants
 			.Where(g => g.ParentOrganizationId == id || g.ChildOrganizationId == id)

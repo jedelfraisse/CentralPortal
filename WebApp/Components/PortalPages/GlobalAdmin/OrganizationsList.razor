@@ -46,6 +46,10 @@ else
                 <option value="@OutreachFilter.Tracked">Being tracked</option>
                 <option value="@OutreachFilter.Due">Follow-ups due</option>
             </select>
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="showRetired" @bind="_showRetired" />
+                <label class="form-check-label small" for="showRetired">Show retired</label>
+            </div>
         </div>
         <div class="d-flex gap-2">
             <a class="btn btn-sm btn-outline-secondary" href="/globaladmin/organizations/import">Import a list</a>
@@ -144,6 +148,10 @@ else
                         <tr>
                             <td>
                                 <a href="@($"/globaladmin/organizations/list/{org.Id}")">@org.Name</a>
+                                @if (org.IsRetired)
+                                {
+                                    <span class="badge text-bg-dark ms-1">Retired</span>
+                                }
                                 @if (org.OutreachStage != OutreachStage.None)
                                 {
                                     <span class="badge text-bg-light border ms-1">@OutreachPanel.StageLabel(org.OutreachStage)@(org.OutreachFollowUpOn is { } on ? $" · follow up {on:MMM d}" : "")</span>
@@ -183,6 +191,13 @@ else
     private string _searchTerm = "";
 
     private enum OutreachFilter { All, Tracked, Due }
+    private bool _showRetired;
+
+    // /globaladmin/organizations/list?type=3 opens filtered to a type (linked
+    // from each Organization Type); ?add=1 opens the add form (from + Site's
+    // "+ New organization"), on "Community group" unless a type is given.
+    [SupplyParameterFromQuery(Name = "type")] public int? TypeFromQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "add")] public int? AddFromQuery { get; set; }
     private OutreachFilter _outreachFilter;
 
     private List<OrganizationSummary> Filtered()
@@ -191,6 +206,7 @@ else
         var today = DateOnly.FromDateTime(DateTime.Today);
         bool Has(string? value) => value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
         return _organizations
+            .Where(o => _showRetired || !o.IsRetired)
             .Where(o => term == "" || Has(o.Name) || Has(o.IdentifierValue) || Has(o.ParentOrganizationName) || Has(o.SiteName))
             .Where(o => _outreachFilter switch
             {
@@ -216,11 +232,17 @@ else
     {
         _types = await OrganizationService.GetOrganizationTypeSummariesAsync();
 
+        if (TypeFromQuery is { } typeId && _types.Any(t => t.Id == typeId))
+            _filterTypeId = typeId;
+
         if (_types.Count > 0)
         {
-            _formTypeId = _types[0].Id;
+            _formTypeId = _filterTypeId != 0 ? _filterTypeId
+                : AddFromQuery == 1 && _types.FirstOrDefault(t => t.Name == SiteEngine.Data.SeedData.CommunityGroupTypeName) is { } communityGroup ? communityGroup.Id
+                : _types[0].Id;
             await OnFormTypeChangedAsync();
         }
+        _showAdd = AddFromQuery == 1;
 
         await ReloadListAsync();
     }

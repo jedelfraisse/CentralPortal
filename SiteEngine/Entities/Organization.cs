@@ -70,6 +70,14 @@ public class Organization
 	public DateOnly? OutreachFollowUpOn { get; set; }
 	public string? OutreachNotes { get; set; }
 
+	// Retired instead of deleted: the group keeps its record and history
+	// (outreach, notes, its website's data) but is hidden everywhere, its
+	// website taken down, and it can't be re-added by mistake under the same
+	// name or ID. "Bring back" clears these. Permanent deletion is only for
+	// legal requests (md/DataRights.md).
+	public DateTimeOffset? RetiredAtUtc { get; set; }
+	public string? RetiredReason { get; set; }
+
 	// External identifier value — e.g. a PTA's familiar "00000000" PTA ID #.
 	// Whether this is used at all, and whether it's required, is a policy on
 	// OrganizationType (OrganizationType.IdentifierRequirement), not fixed

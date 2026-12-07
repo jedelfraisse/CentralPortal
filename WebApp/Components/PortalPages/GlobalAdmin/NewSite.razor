@@ -1,0 +1,91 @@
+@page "/globaladmin/sites/new"
+@* Questions this page answers:
+   - Which community is this new website for?
+   - What if that community isn't in Central Portal yet?
+   Purpose: every website belongs to an Organization (CLAUDE.md §1a), so a new
+   site starts by picking one; the website itself is then made on that
+   Organization's "Website & branding" tab. *@
+@layout SitesContentLayout
+@using WebApp.Services
+@inject OrganizationService OrganizationService
+
+<PageTitle>New website — Global Admin</PageTitle>
+
+<AdminPageHeader Title="New website" BackHref="/globaladmin/sites" BackText="Sites"
+                 Description="Every website belongs to a community. Pick the one it's for; its address and look are set up next." />
+
+<div style="max-width: 760px;">
+    <label class="form-label fw-semibold" for="new-site-search">Which community is this website for?</label>
+    <input id="new-site-search" type="search" class="form-control mb-2" autofocus
+           placeholder="Search by name or ID"
+           value="@_searchTerm" @oninput="e => _searchTerm = e.Value?.ToString() ?? string.Empty" />
+    <p class="text-muted small">
+        Only communities without a website are listed. Not here yet?
+        <a href="/globaladmin/organizations/list?add=1">+ New organization</a>
+        (pick its type; "Community group" if it doesn't fit one), then come back.
+    </p>
+
+    @if (!_loaded)
+    {
+        <p class="text-muted">Loading&hellip;</p>
+    }
+    else
+    {
+        var shown = Matches().ToList();
+        <ul class="list-group">
+            @foreach (var org in shown.Take(MaxShown))
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-semibold">@org.Name</div>
+                        <div class="text-muted small">
+                            @org.OrganizationTypeName &middot; @org.OrganizationLevelName
+                            @if (org.ParentOrganizationName is not null)
+                            {
+                                <text> &middot; under @org.ParentOrganizationName</text>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(org.IdentifierValue))
+                            {
+                                <text> &middot; @org.IdentifierValue</text>
+                            }
+                        </div>
+                    </div>
+                    <a class="btn btn-sm btn-primary flex-shrink-0" href="@($"/globaladmin/organizations/list/{org.Id}?tab=website")">Set up website &rarr;</a>
+                </li>
+            }
+            @if (shown.Count == 0)
+            {
+                <li class="list-group-item text-muted">No community without a website matches. Add it as a new organization first.</li>
+            }
+        </ul>
+        @if (shown.Count > MaxShown)
+        {
+            <p class="text-muted small mt-2">Showing @MaxShown of @shown.Count. Type more of the name to narrow it down.</p>
+        }
+    }
+</div>
+
+@code {
+    private const int MaxShown = 25;
+    private bool _loaded;
+    private string _searchTerm = "";
+    private List<OrganizationSummary> _withoutSite = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _withoutSite = (await OrganizationService.GetOrganizationsAsync())
+            .Where(o => o.SiteId is null && !o.IsRetired)
+            .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        _loaded = true;
+    }
+
+    private IEnumerable<OrganizationSummary> Matches()
+    {
+        var term = _searchTerm.Trim();
+        return term == ""
+            ? _withoutSite
+            : _withoutSite.Where(o => o.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || (o.IdentifierValue?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
+    }
+}

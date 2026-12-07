@@ -17,6 +17,10 @@ public record SiteSummary(int UserCount, int ChildSiteCount);
 // ContactAdminName/Email come from whichever current-school-year SiteUserRole
 // is flagged IsPrimaryContact — not a separate field on Site, so there's only
 // one place a "who do we contact for this site" answer can come from.
+// One row of the Sites list (GetSiteListAsync).
+public record SiteListItem(
+	Site Site, Guid? OrganizationId, string? OrganizationName, bool OrganizationRetired,
+	string? ParentSiteName, int ChildSiteCount);
 public record SiteActivity(string? ContactAdminName, string? ContactAdminEmail, DateTimeOffset? LastLogin, DateTimeOffset? LastAdminLogin);
 
 // Backs the Site Detail page's Branding edit card. Property-initializer
@@ -88,49 +92,6 @@ public class SiteAdminService(
 	private readonly PtaLogoGenerationService _logoGenerator = logoGenerator;
 	private readonly UserManager<ApplicationUser> _userManager = userManager;
 
-	public async Task<List<Site>> GetDivisionsWithUnitsAsync(CancellationToken cancellationToken = default)
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-
-		var divisions = await db.Sites
-			.Where(s => s.SiteType == SiteType.Division)
-			.OrderBy(s => s.SiteName)
-			.ToListAsync(cancellationToken);
-
-		var units = await db.Sites
-			.Where(s => s.SiteType == SiteType.LocalUnit && s.ParentSiteId != null)
-			.ToListAsync(cancellationToken);
-
-		// Site.ChildSites is mapped to its own disconnected shadow FK (see
-		// AppDbContext's `WithMany("ChildSites")` self-reference), not
-		// ParentSiteId, so it never actually holds anything read from the DB.
-		// The real parent/child link is ParentSiteId; populate ChildSites from
-		// that manually instead of relying on Include/navigation.
-		var unitsByParent = units.ToLookup(u => u.ParentSiteId!.Value);
-		foreach (var division in divisions)
-			division.ChildSites = unitsByParent[division.Id].ToList();
-
-		return divisions;
-	}
-
-	public async Task<List<Site>> GetIndependentLocalUnitsAsync(CancellationToken cancellationToken = default)
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-		return await db.Sites
-			.Where(s => s.SiteType == SiteType.LocalUnit && s.ParentSiteId == null)
-			.OrderBy(s => s.SiteName)
-			.ToListAsync(cancellationToken);
-	}
-
-	public async Task<List<Site>> GetAllDivisionsAsync(CancellationToken cancellationToken = default)
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-		return await db.Sites
-			.Where(s => s.SiteType == SiteType.Division)
-			.OrderBy(s => s.SiteName)
-			.ToListAsync(cancellationToken);
-	}
-
 	public async Task<Site?> GetSiteDetailAsync(Guid id, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
@@ -144,8 +105,7 @@ public class SiteAdminService(
 
 		if (site.SiteType == SiteType.Division)
 		{
-			// See GetDivisionsWithUnitsAsync — ChildSites has to be built from
-			// ParentSiteId by hand, it can't be Include()d.
+			// ChildSites has to be built from ParentSiteId by hand; it can't be Include()d.
 			site.ChildSites = await db.Sites
 				.Where(s => s.ParentSiteId == site.Id)
 				.OrderBy(s => s.SiteName)
@@ -155,15 +115,30 @@ public class SiteAdminService(
 		return site;
 	}
 
-	public Task<SiteAdminResult> CreateDivisionAsync(
-		string siteName, string ptaId, string hostname, string domain, SiteStatus status,
-		string? firstContactEmail = null, CancellationToken cancellationToken = default)
-		=> CreateSiteAsync(siteName, ptaId, hostname, domain, status, SiteType.Division, parentSiteId: null, firstContactEmail, cancellationToken);
+	// The Sites list: every hosted website (not the Portal), with the
+	// Organization it belongs to (CLAUDE.md §1a: every site has one) and its
+	// parent site, if any. A standalone group is simply a row with no parent.
+	public async Task<List<SiteListItem>> GetSiteListAsync(CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var sites = await db.Sites
+			.Include(s => s.ParentSite)
+			.Where(s => s.SiteType != SiteType.Portal)
+			.ToListAsync(cancellationToken);
+		var orgs = await db.Organizations
+			.Where(o => o.SiteId != null)
+			.Select(o => new { SiteId = o.SiteId!.Value, o.Id, o.Name, o.RetiredAtUtc })
+			.ToListAsync(cancellationToken);
+		var bySite = orgs.GroupBy(o => o.SiteId).ToDictionary(g => g.Key, g => g.First());
+		var childSites = sites.Where(s => s.ParentSiteId != null).GroupBy(s => s.ParentSiteId!.Value).ToDictionary(g => g.Key, g => g.Count());
 
-	public Task<SiteAdminResult> CreateLocalUnitAsync(
-		string siteName, Guid? parentSiteId, string ptaId, string hostname, string domain, SiteStatus status,
-		string? firstContactEmail = null, CancellationToken cancellationToken = default)
-		=> CreateSiteAsync(siteName, ptaId, hostname, domain, status, SiteType.LocalUnit, parentSiteId, firstContactEmail, cancellationToken);
+		return sites.Select(s =>
+		{
+			var org = bySite.GetValueOrDefault(s.Id);
+			return new SiteListItem(s, org?.Id, org?.Name, org?.RetiredAtUtc is not null, s.ParentSite?.SiteName,
+				childSites.GetValueOrDefault(s.Id));
+		}).ToList();
+	}
 
 	// For each Division site: how many communities belong to it (children of
 	// its Organization, websites or not). The Sites list shows this beside how

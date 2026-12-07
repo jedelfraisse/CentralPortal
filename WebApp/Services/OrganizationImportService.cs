@@ -260,6 +260,14 @@ public partial class OrganizationImportService(IDbContextFactory<AppDbContext> d
 				continue;
 			}
 
+			// Retired groups aren't touched by imports; bringing one back is a
+			// deliberate step on its own page.
+			if (match.RetiredAtUtc is not null)
+			{
+				planned.Add(new(clean, ImportAction.Error, match.Id, match.Name, OrganizationService.RetiredMatchMessage(match)));
+				continue;
+			}
+
 			if (match.IdentifierValue is null && row.Identifier is not null)
 				notes.Insert(0, $"Matched by name; its {idLabel} will be set.");
 			var changes = Changes(match, clean, options);

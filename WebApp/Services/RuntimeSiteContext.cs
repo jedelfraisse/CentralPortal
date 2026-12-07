@@ -56,14 +56,15 @@ public class RuntimeSiteContext
 
 	// Statuses whose hosted subdomain shouldn't render the live layout at all:
 	// Pending (not launched yet), ActiveListed (SiteStatus's own doc comment
-	// says this status is explicitly "not using the hosted portal"), and
-	// Inactive (deliberately paused). MembersOnly is NOT included here — that
+	// says this status is explicitly "not using the hosted portal"),
+	// Inactive (deliberately paused), and Archived/Disabled (taken down, e.g.
+	// when its group is retired). MembersOnly is NOT included here — that
 	// status still renders its real hosted content, just gated by role once
 	// inside. Checked before GetCanonicalRedirectUrl below, not after — a
 	// Pending site visited on its PtaId fallback subdomain must not get
 	// bounced to its real (still-Pending) hosted hostname first.
 	private static readonly SiteStatus[] StatusesRedirectToDirectory =
-		[SiteStatus.Pending, SiteStatus.ActiveListed, SiteStatus.Inactive];
+		[SiteStatus.Pending, SiteStatus.ActiveListed, SiteStatus.Inactive, SiteStatus.Archived, SiteStatus.Disabled];
 
 	// Non-null means: this status isn't meant to expose live hosted content —
 	// send the visitor to the portal-side directory stub instead (see

@@ -45,8 +45,27 @@
                     <dt class="col-sm-3">Search engines</dt>
                     <dd class="col-sm-9">@(_site.ShowInSearchEngines ? "Shown" : "Hidden")</dd>
                 </dl>
-                <a class="btn btn-sm btn-primary mt-3" href="@($"/globaladmin/sites/{_site.Id}")">Manage site &rarr;</a>
-                <div class="form-text mt-2">Status, launch and search engines are set on the site's own page.</div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <a class="btn btn-sm btn-primary" href="@($"/globaladmin/sites/{_site.Id}")">Manage site &rarr;</a>
+                    @if (_site.SiteStatus != SiteStatus.Archived)
+                    {
+                        @if (_confirmTakeDown)
+                        {
+                            <span class="small align-self-center">Take it down? Visitors go to the directory listing; the group stays.</span>
+                            <button type="button" class="btn btn-sm btn-danger" disabled="@_saving" @onclick="TakeDownAsync">Yes, take it down</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => _confirmTakeDown = false">Cancel</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => _confirmTakeDown = true">Take website down</button>
+                        }
+                    }
+                </div>
+                @if (_error is not null)
+                {
+                    <div class="alert alert-danger mt-2 mb-0">@_error</div>
+                }
+                <div class="form-text mt-2">Status, launch and search engines are set on the site's own page. Taking it down archives it (it can be brought back there); the group and its history stay.</div>
             </div>
         </div>
 
@@ -163,6 +182,25 @@
             _siteType = lowest is null || Organization.LevelRank >= lowest ? SiteType.LocalUnit : SiteType.Division;
         }
         _loaded = true;
+    }
+
+    private bool _confirmTakeDown;
+
+    // Archives the website only; the Organization is never deleted with it.
+    private async Task TakeDownAsync()
+    {
+        if (_site is null) return;
+        _saving = true;
+        _error = null;
+        var result = await SiteAdminService.UpdateSiteStatusAsync(_site.Id, SiteStatus.Archived);
+        _saving = false;
+        _confirmTakeDown = false;
+        if (!result.Success)
+        {
+            _error = result.Error;
+            return;
+        }
+        await OnChanged.InvokeAsync();
     }
 
     private async Task CreateAsync()

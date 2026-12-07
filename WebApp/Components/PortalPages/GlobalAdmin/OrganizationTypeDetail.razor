@@ -22,7 +22,11 @@ else if (_type is null)
 else
 {
     <AdminPageHeader Title="@_type.Name" BackHref="/globaladmin/organizations" BackText="Organization Types"
-                     Description="This kind of community: its description, levels, cycles, the words it uses and what its Info box shows." />
+                     Description="This kind of community: its description, levels, cycles, the words it uses and what its Info box shows.">
+        <a class="btn btn-sm btn-outline-primary" href="@($"/globaladmin/organizations/list?type={_type.Id}")">
+            See @(_type.OrganizationCount == 0 ? "" : $"{_type.OrganizationCount} ")@_type.Name organization@(_type.OrganizationCount == 1 ? "" : "s") &rarr;
+        </a>
+    </AdminPageHeader>
 
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item">

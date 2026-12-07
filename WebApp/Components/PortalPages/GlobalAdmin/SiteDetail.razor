@@ -17,6 +17,7 @@
 @inject FileUploadService FileUploadService
 @inject FastInfoService FastInfoService
 @inject SearchIndexingPolicy SearchIndexingPolicy
+@inject OrganizationService OrganizationService
 
 <PageTitle>Site Details</PageTitle>
 
@@ -91,6 +92,19 @@
                     @if (!_site.ShowInSearchEngines || _wholeInstallationHidden)
                     {
                         <span class="badge text-bg-light border">Hidden from search</span>
+                    }
+                    &middot;
+                    @if (_organization is not null)
+                    {
+                        <text>Organization: </text><a href="@($"/globaladmin/organizations/list/{_organization.Id}")">@_organization.Name &rarr;</a>
+                        @if (_organization.IsRetired)
+                        {
+                            <span class="badge text-bg-dark ms-1">Retired</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-danger">No organization linked</span>
                     }
                 </Details>
                 <ChildContent>
@@ -724,9 +738,7 @@
                                         }
                                     </ul>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => _addLocalUnitModal?.Open(_site.Id)">
-                                    + Local Unit
-                                </button>
+                                <a class="btn btn-sm btn-outline-primary" href="/globaladmin/sites/new">+ Site</a>
                             </div>
                         </div>
                         @{ var visibleChildUnits = FilteredChildUnits().ToList(); }
@@ -745,7 +757,6 @@
                     </div>
                 </div>
 
-                <AddLocalUnitModal @ref="_addLocalUnitModal" Divisions="_allDivisions" OnCreated="ReloadSiteAsync" />
             }
         </div>
     }
@@ -832,6 +843,7 @@
     // ---- Links (the site's Organization's) ----
     private List<CommunityLink> _links = new();
     private Guid? _organizationId;
+    private OrganizationSummary? _organization;
 
     private static readonly SiteStatus[] _statusOptions = Enum.GetValues<SiteStatus>();
 
@@ -840,8 +852,6 @@
     private HashSet<SiteStatus> _selectedUnitStatuses = new(
         _statusOptions.Where(s => s != SiteStatus.Inactive && s != SiteStatus.Archived));
 
-    private List<Site> _allDivisions = new();
-    private AddLocalUnitModal? _addLocalUnitModal;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -875,6 +885,7 @@
         {
             _links = await FastInfoService.GetLinksForSiteAsync(_site.Id);
             _organizationId = await FastInfoService.GetOrganizationIdForSiteAsync(_site.Id);
+            _organization = _organizationId is { } orgId ? await OrganizationService.GetOrganizationAsync(orgId) : null;
         }
         if (_site is null)
             return;
@@ -886,9 +897,6 @@
 
         var activitySiteIds = _site.ChildSites.Select(c => c.Id).Append(_site.Id).ToList();
         _siteActivity = await SiteAdminService.GetSiteActivityAsync(activitySiteIds);
-
-        if (_site.SiteType == SiteType.Division)
-            _allDivisions = await SiteAdminService.GetAllDivisionsAsync();
     }
 
     private void ToggleUnitStatus(SiteStatus status, object? value)

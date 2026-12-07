@@ -57,21 +57,54 @@ public class GlobalAdminListsTests : Bunit.TestContext, IDisposable
 	}
 
 	[Fact]
-	public void Division_row_counts_communities_and_can_open_its_sites()
+	public void Division_row_counts_communities_and_websites_and_names_its_organization()
 	{
-		var division = new Site { SiteName = "VBCCPTA", SiteType = SiteType.Division, SiteStatus = SiteStatus.Active };
-		division.ChildSites.Add(new Site { SiteName = "Luxford" });
-		division.ChildSites.Add(new Site { SiteName = "Bayside" });
-		var toggled = false;
+		var division = new Site { Id = Guid.NewGuid(), SiteName = "VBCCPTA", SiteType = SiteType.Division, SiteStatus = SiteStatus.Active };
+		var orgId = Guid.NewGuid();
 
-		var cut = RenderComponent<DivisionRow>(p => p
-			.Add(x => x.Division, division)
-			.Add(x => x.Members, 78)
-			.Add(x => x.OnToggleSites, () => toggled = true));
+		var cut = RenderComponent<SiteRow>(p => p
+			.Add(x => x.Item, new SiteListItem(division, orgId, "Virginia Beach City Council of PTAs", false, null, 2))
+			.Add(x => x.Members, 78));
 
-		Assert.Contains("78 Local Units", cut.Markup);
-		cut.Find("button.btn-link").Click();
-		Assert.True(toggled);
+		Assert.Contains("78 communities", cut.Markup);
+		Assert.Contains("2 with websites", cut.Markup);
+		Assert.Contains($"/globaladmin/organizations/list/{orgId}", cut.Markup);
+		Assert.Contains("Division", cut.Find(".badge.border").TextContent);
+	}
+
+	// Retired groups keep their record but stay out of the way until asked for.
+	[Fact]
+	public async Task Retired_groups_are_hidden_unless_asked_for()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var gone = _db.AddOrganization("Arrowhead Elementary PTA", pta);
+		_db.AddOrganization("Bayside Middle PTA", pta);
+		Assert.True((await Services.GetRequiredService<OrganizationService>().RetireOrganizationAsync(gone.Id, "School closed")).Success);
+
+		var cut = RenderComponent<OrganizationsList>();
+		cut.WaitForState(() => cut.FindAll("tbody tr").Count == 1);
+
+		cut.Find("#showRetired").Change(true);
+
+		Assert.Equal(2, cut.FindAll("tbody tr").Count);
+		Assert.Contains("Retired", cut.FindAll("tbody tr").Single(r => r.TextContent.Contains("Arrowhead")).TextContent);
+	}
+
+	// Each Organization Type links to its groups: ?type= opens the list filtered.
+	[Fact]
+	public void Type_in_the_address_filters_the_list()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var scouts = _db.AddOrganizationType("Scouts", "Troop");
+		_db.AddOrganization("Arrowhead Elementary PTA", pta);
+		_db.AddOrganization("Troop 12", scouts);
+
+		var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+		nav.NavigateTo($"/globaladmin/organizations/list?type={scouts.TypeId}");
+		var cut = RenderComponent<OrganizationsList>();
+		cut.WaitForState(() => cut.FindAll("tbody tr").Count == 1);
+
+		Assert.Contains("Troop 12", cut.Find("tbody tr").TextContent);
 	}
 
 	// Outreach: our own pipeline, saved per group; the list can show just

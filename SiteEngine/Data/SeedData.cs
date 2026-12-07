@@ -24,6 +24,8 @@ public static class SeedData
 		UseSsl = true
 	};
 
+	public const string CommunityGroupTypeName = "Community group";
+
 	public static readonly Site DefaultPortalSite = new()
 	{
 		SiteType = SiteType.Portal,
@@ -131,6 +133,28 @@ public static class SeedData
 					"own site on this portal.",
 				IconClass = "fa-solid fa-people-roof",
 				SortOrder = 1,
+			});
+		}
+
+		// The catch-all type (CLAUDE.md §1a): for a group that doesn't fit a
+		// specific kind yet. One level, plain words, no processes. Added on any
+		// install that doesn't have it, not just a fresh one.
+		if (!db.OrganizationTypes.Any(t => t.Name == CommunityGroupTypeName))
+		{
+			var communityGroup = new OrganizationType
+			{
+				Name = CommunityGroupTypeName,
+				Description = "Any community group that doesn't fit a more specific kind yet: a civic " +
+					"league, a club, a neighborhood association. It gets its listing, members and " +
+					"tools, and a website if it wants one, with no set rules or processes. When " +
+					"several groups of one kind join, they can move to a type of their own.",
+				IconClass = "fa-solid fa-people-group",
+				SortOrder = 99,
+			};
+			db.OrganizationTypes.Add(communityGroup);
+			db.OrganizationLevels.Add(new OrganizationLevel
+			{
+				OrganizationType = communityGroup, Name = "Group", Rank = 1, IsSiteEligible = true,
 			});
 		}
 

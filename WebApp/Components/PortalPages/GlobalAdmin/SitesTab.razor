@@ -1,18 +1,24 @@
+@* The Sites list: every website we host, one flat list (CLAUDE.md §1a: a
+   website belongs to an Organization; Division vs Local Unit is a detail, not
+   the page's structure). Standalone groups are just rows with no parent.
+   "Group by parent" shows the council-and-schools view. New sites start from
+   an Organization (+ Site → /globaladmin/sites/new). *@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject SiteAdminService SiteAdminService
 @inject DashboardService DashboardService
 
-<div class="form-check mb-3">
-    <input class="form-check-input" type="checkbox" id="showLocalUnits" @bind="_showLocalUnits" />
-    <label class="form-check-label" for="showLocalUnits">Show Local Units</label>
-</div>
-
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <input class="form-control" style="max-width: 420px;"
-           placeholder="Search by name, hostname, or domain..."
-           value="@_searchTerm" @oninput="e => _searchTerm = e.Value?.ToString() ?? string.Empty" />
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <input type="search" class="form-control" style="max-width: 380px;" aria-label="Search sites"
+               placeholder="Search by name, organization, address or domain"
+               value="@_searchTerm" @oninput="e => _searchTerm = e.Value?.ToString() ?? string.Empty" />
+        <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="groupByParent" @bind="_groupByParent" />
+            <label class="form-check-label small" for="groupByParent">Group by parent</label>
+        </div>
+    </div>
 
     <div class="d-flex align-items-center gap-2">
         <div class="dropdown">
@@ -37,9 +43,7 @@
         <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ToggleSort">
             Sort: Name @(_sortAscending ? "A-Z" : "Z-A")
         </button>
-        <button type="button" class="btn btn-sm btn-primary" @onclick="() => _addDivisionModal?.Open()">
-            + Add Division
-        </button>
+        <a class="btn btn-sm btn-primary" href="/globaladmin/sites/new">+ Site</a>
     </div>
 </div>
 
@@ -49,89 +53,42 @@
 }
 else
 {
-    var visibleDivisions = FilteredDivisions().ToList();
+    var shown = Filtered().ToList();
+    <p class="text-muted small mb-2" aria-live="polite">@shown.Count of @_sites.Count website@(_sites.Count == 1 ? "" : "s")</p>
 
-    @foreach (var division in visibleDivisions)
+    @if (shown.Count == 0)
     {
-        <div class="card shadow-sm mb-3">
-            <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
-                <div class="flex-grow-1">
-                    <DivisionRow Division="division" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(division.Id)" Members="_memberCounts.GetValueOrDefault(division.Id)"
-                                 SitesShown="SitesShown(division)" OnToggleSites="() => ToggleSites(division.Id)" />
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => _addLocalUnitModal?.Open(division.Id)">
-                    + Add Local Unit
-                </button>
-            </div>
-            @if (SitesShown(division))
-            {
-                var children = FilteredChildren(division).ToList();
-
-                <ul class="list-group list-group-flush">
-                    @foreach (var unit in children)
-                    {
-                        <li class="list-group-item">
-                            <LocalUnitRow Unit="unit" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(unit.Id)" />
-                        </li>
-                    }
-                    @if (children.Count == 0)
-                    {
-                        <li class="list-group-item text-muted">No Local Units yet.</li>
-                    }
-                </ul>
-            }
-        </div>
+        <p class="text-muted">@(_sites.Count == 0 ? "No websites yet. Start one with + Site." : "No websites match.")</p>
     }
-
-    @if (visibleDivisions.Count == 0)
+    else if (_groupByParent)
     {
-        <p class="text-muted">No Divisions match your search.</p>
-    }
-
-    //@if (_showLocalUnits)
-    //{
-        var visibleIndependentUnits = FilteredIndependentUnits().ToList();
-
-        <div class="card shadow-sm mb-3">
-            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="fw-semibold">Independent Local Units</span>
-                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => _addLocalUnitModal?.Open(null)">
-                    + Add Local Unit
-                </button>
-            </div>
-            <ul class="list-group list-group-flush">
-                @foreach (var unit in visibleIndependentUnits)
+        @foreach (var group in shown.GroupBy(s => s.ParentSiteName).OrderBy(g => g.Key is not null).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            <h6 class="mt-3 mb-2">@(group.Key is null ? "Top level and standalone" : $"Under {group.Key}")</h6>
+            <ul class="list-group mb-3">
+                @foreach (var item in group)
                 {
-                    <li class="list-group-item">
-                        <LocalUnitRow Unit="unit" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(unit.Id)" />
-                    </li>
-                }
-                @if (visibleIndependentUnits.Count == 0)
-                {
-                    <li class="list-group-item text-muted">None yet.</li>
+                    <li class="list-group-item">@Row(item)</li>
                 }
             </ul>
-        </div>
-    //}
+        }
+    }
+    else
+    {
+        <ul class="list-group">
+            @foreach (var item in shown)
+            {
+                <li class="list-group-item">@Row(item)</li>
+            }
+        </ul>
+    }
 }
-
-<AddDivisionModal @ref="_addDivisionModal" OnCreated="ReloadAsync" />
-<AddLocalUnitModal @ref="_addLocalUnitModal" Divisions="_divisions" OnCreated="ReloadAsync" />
 
 @code {
     private bool _loaded;
-    private bool _showLocalUnits;
-
-    // Divisions whose sites were opened one at a time ("2 with websites ▾").
-    private readonly HashSet<Guid> _openDivisions = new();
-    private bool SitesShown(Site division) => _showLocalUnits || _openDivisions.Contains(division.Id);
-    private void ToggleSites(Guid divisionId)
-    {
-        if (!_openDivisions.Remove(divisionId))
-            _openDivisions.Add(divisionId);
-    }
     private string _searchTerm = string.Empty;
     private bool _sortAscending = true;
+    private bool _groupByParent;
 
     private static readonly SiteStatus[] _statusOptions = Enum.GetValues<SiteStatus>();
 
@@ -140,33 +97,26 @@ else
     private HashSet<SiteStatus> _selectedStatuses = new(
         _statusOptions.Where(s => s != SiteStatus.Inactive && s != SiteStatus.Archived));
 
-    private List<Site> _divisions = new();
-    private List<Site> _independentUnits = new();
+    private List<SiteListItem> _sites = new();
     private string _portalDomain = string.Empty;
     private Dictionary<Guid, SiteActivity> _siteActivity = new();
     private Dictionary<Guid, int> _memberCounts = new();
 
-    private AddDivisionModal? _addDivisionModal;
-    private AddLocalUnitModal? _addLocalUnitModal;
+    private RenderFragment Row(SiteListItem item) =>
+        @<SiteRow Item="item" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(item.Site.Id)"
+                  Members="_memberCounts.GetValueOrDefault(item.Site.Id)" />;
 
-    protected override async Task OnInitializedAsync() => await ReloadAsync();
-
-    private async Task ReloadAsync()
+    protected override async Task OnInitializedAsync()
     {
-        _divisions = await SiteAdminService.GetDivisionsWithUnitsAsync();
-        _independentUnits = await SiteAdminService.GetIndependentLocalUnitsAsync();
+        _sites = await SiteAdminService.GetSiteListAsync();
 
         var config = await DashboardService.GetPortalConfigAsync();
         _portalDomain = config?.PortalDomain?.Trim() ?? string.Empty;
 
-        var allSites = _divisions
-            .SelectMany(d => d.ChildSites.Append(d))
-            .Concat(_independentUnits)
-            .ToList();
-        _siteActivity = await SiteAdminService.GetSiteActivityAsync(allSites.Select(s => s.Id).ToList());
+        _siteActivity = await SiteAdminService.GetSiteActivityAsync(_sites.Select(s => s.Site.Id).ToList());
         _memberCounts = await SiteAdminService.GetMemberCountsAsync();
 
-        await EnsureLogosAsync(allSites);
+        await EnsureLogosAsync(_sites.Select(s => s.Site));
 
         _loaded = true;
     }
@@ -174,11 +124,9 @@ else
     // Backfills LogoUrl for any site that's never had one generated (e.g.
     // created before a template existed, or before its masthead was ever
     // rendered) so the Sites list can show a thumbnail for every row right
-    // after an admin configures a new template — without this, a site would
-    // stay blank here until someone happened to visit its public page.
-    // Skips sites that already have a LogoUrl, so this costs nothing once
-    // every site has been generated at least once.
-    private async Task EnsureLogosAsync(List<Site> sites)
+    // after an admin configures a new template. Skips sites that already have
+    // a LogoUrl, so this costs nothing once every site has one.
+    private async Task EnsureLogosAsync(IEnumerable<Site> sites)
     {
         foreach (var site in sites.Where(s => string.IsNullOrWhiteSpace(s.LogoUrl)))
             site.LogoUrl = await SiteAdminService.EnsureGeneratedLogoAsync(site.Id);
@@ -194,48 +142,18 @@ else
             _selectedStatuses.Remove(status);
     }
 
-    private IEnumerable<Site> FilteredDivisions()
-    {
-        IEnumerable<Site> divisions = _divisions.Where(d => _selectedStatuses.Contains(d.SiteStatus));
-
-        if (!string.IsNullOrWhiteSpace(_searchTerm))
-            divisions = divisions.Where(d => MatchesSearch(d) || d.ChildSites.Any(MatchesSearch));
-
-        return Sort(divisions);
-    }
-
-    private IEnumerable<Site> FilteredChildren(Site division)
-    {
-        var children = division.ChildSites.Where(c => _selectedStatuses.Contains(c.SiteStatus));
-
-        // If the search matched the division itself, show all of its units;
-        // otherwise narrow down to just the units that matched.
-        if (!string.IsNullOrWhiteSpace(_searchTerm) && !MatchesSearch(division))
-            children = children.Where(MatchesSearch);
-
-        return Sort(children);
-    }
-
-    private IEnumerable<Site> FilteredIndependentUnits()
-    {
-        IEnumerable<Site> units = _independentUnits.Where(u => _selectedStatuses.Contains(u.SiteStatus));
-
-        if (!string.IsNullOrWhiteSpace(_searchTerm))
-            units = units.Where(MatchesSearch);
-
-        return Sort(units);
-    }
-
-    private bool MatchesSearch(Site site)
+    private IEnumerable<SiteListItem> Filtered()
     {
         var term = _searchTerm.Trim();
-        return Contains(site.SiteName, term) || Contains(site.Hostname, term) || Contains(site.Domain, term);
+        var items = _sites.Where(s => _selectedStatuses.Contains(s.Site.SiteStatus));
+        if (term != "")
+            items = items.Where(s => Contains(s.Site.SiteName, term) || Contains(s.OrganizationName, term)
+                || Contains(s.Site.Hostname, term) || Contains(s.Site.Domain, term) || Contains(s.ParentSiteName, term));
+        return _sortAscending
+            ? items.OrderBy(s => s.Site.SiteName, StringComparer.OrdinalIgnoreCase)
+            : items.OrderByDescending(s => s.Site.SiteName, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static bool Contains(string value, string term) =>
+    private static bool Contains(string? value, string term) =>
         !string.IsNullOrEmpty(value) && value.Contains(term, StringComparison.OrdinalIgnoreCase);
-
-    private IEnumerable<Site> Sort(IEnumerable<Site> sites) => _sortAscending
-        ? sites.OrderBy(s => s.SiteName, StringComparer.OrdinalIgnoreCase)
-        : sites.OrderByDescending(s => s.SiteName, StringComparer.OrdinalIgnoreCase);
 }
