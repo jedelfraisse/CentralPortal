@@ -165,6 +165,44 @@ public class SiteAdminService(
 		string? firstContactEmail = null, CancellationToken cancellationToken = default)
 		=> CreateSiteAsync(siteName, ptaId, hostname, domain, status, SiteType.LocalUnit, parentSiteId, firstContactEmail, cancellationToken);
 
+	// For each Division site: how many communities belong to it (children of
+	// its Organization, websites or not). The Sites list shows this beside how
+	// many of them have a site of their own.
+	public async Task<Dictionary<Guid, int>> GetMemberCountsAsync(CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		return await db.Organizations
+			.Where(o => o.ParentOrganization != null && o.ParentOrganization.SiteId != null)
+			.GroupBy(o => o.ParentOrganization!.SiteId!.Value)
+			.Select(g => new { SiteId = g.Key, Count = g.Count() })
+			.ToDictionaryAsync(x => x.SiteId, x => x.Count, cancellationToken);
+	}
+
+	// The address to offer for a community's new site: its name
+	// ("arrowheadelementarypta") if that's free, else its ID plus its type
+	// ("00014553pta"), else the name with a number. TakenFirstChoice is set
+	// when the name was taken, so the form can say why it suggests the other.
+	public async Task<(string Suggested, string? TakenFirstChoice)> SuggestHostnameAsync(
+		string name, string? identifier, string typeName, CancellationToken cancellationToken = default)
+	{
+		static string Squash(string text) => SlugifyHostname(text).Replace("-", "");
+
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		async Task<bool> Free(string host) => host != "" && !await db.Sites.AnyAsync(s => s.Hostname == host, cancellationToken);
+
+		var byName = Squash(name);
+		if (await Free(byName))
+			return (byName, null);
+
+		var byId = string.IsNullOrWhiteSpace(identifier) ? "" : Squash(identifier) + Squash(typeName);
+		if (await Free(byId))
+			return (byId, byName == "" ? null : byName);
+
+		for (var i = 2; ; i++)
+			if (await Free($"{byName}{i}"))
+				return ($"{byName}{i}", byName == "" ? null : byName);
+	}
+
 	// Global Admin → Organizations → a community → Website: makes its hosted
 	// site and links it in one step, so there's no gap in which startup's
 	// BackfillOrganizations would see an unlinked Site and make a duplicate

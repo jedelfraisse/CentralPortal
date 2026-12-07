@@ -54,12 +54,7 @@ else
         </li>
         <li class="nav-item">
             <button type="button" class="nav-link @(_activeTab == Tab.Website ? "active" : "")" @onclick='() => _activeTab = Tab.Website'>
-                Website
-            </button>
-        </li>
-        <li class="nav-item">
-            <button type="button" class="nav-link @(_activeTab == Tab.Branding ? "active" : "")" @onclick='() => _activeTab = Tab.Branding'>
-                Branding
+                Website &amp; branding
             </button>
         </li>
     </ul>
@@ -201,16 +196,12 @@ else
     {
         <WebsitePanel Organization="_org" Levels="_levels" OnChanged="ReloadAsync" />
     }
-    else if (_activeTab == Tab.Branding)
-    {
-        <ComingSoonBox Title="Branding" Description="Theme colors, logos, and other site branding for this Organization — coming in a later phase." />
-    }
 }
 
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    private enum Tab { Description, GeneralInfo, Website, Branding }
+    private enum Tab { Description, GeneralInfo, Website }
     private Tab _activeTab = Tab.Description;
 
     private bool _loaded;

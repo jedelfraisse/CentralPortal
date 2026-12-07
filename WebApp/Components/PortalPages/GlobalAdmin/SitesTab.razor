@@ -56,7 +56,7 @@ else
         <div class="card shadow-sm mb-3">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
                 <div class="flex-grow-1">
-                    <DivisionRow Division="division" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(division.Id)" />
+                    <DivisionRow Division="division" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(division.Id)" Members="_memberCounts.GetValueOrDefault(division.Id)" />
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => _addLocalUnitModal?.Open(division.Id)">
                     + Add Local Unit
@@ -134,6 +134,7 @@ else
     private List<Site> _independentUnits = new();
     private string _portalDomain = string.Empty;
     private Dictionary<Guid, SiteActivity> _siteActivity = new();
+    private Dictionary<Guid, int> _memberCounts = new();
 
     private AddDivisionModal? _addDivisionModal;
     private AddLocalUnitModal? _addLocalUnitModal;
@@ -153,6 +154,7 @@ else
             .Concat(_independentUnits)
             .ToList();
         _siteActivity = await SiteAdminService.GetSiteActivityAsync(allSites.Select(s => s.Id).ToList());
+        _memberCounts = await SiteAdminService.GetMemberCountsAsync();
 
         await EnsureLogosAsync(allSites);
 

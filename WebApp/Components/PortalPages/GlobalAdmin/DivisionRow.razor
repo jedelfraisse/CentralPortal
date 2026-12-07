@@ -10,7 +10,10 @@
         }
         <a href="@($"/globaladmin/sites/{Division.Id}")" class="fw-semibold text-decoration-none">@Division.SiteName</a>
         <span class="badge @StatusBadgeClass(Division.SiteStatus)">@Division.SiteStatus</span>
-        <span class="text-muted">(Local Units: @Division.ChildSites.Count)</span>
+        <span class="text-muted">
+            (@MemberCount Local Unit@(MemberCount == 1 ? "" : "s") &middot;
+            @Division.ChildSites.Count with @(Division.ChildSites.Count == 1 ? "a website" : "websites"))
+        </span>
     </div>
     <div class="d-flex flex-wrap gap-2 mt-1">
         <FieldBox Label="Internal" Value="@InternalDisplay" Href="@HomePageUrl" />
@@ -25,6 +28,11 @@
     [Parameter, EditorRequired] public Site Division { get; set; } = null!;
     [Parameter] public string PortalDomain { get; set; } = string.Empty;
     [Parameter] public SiteActivity? SiteActivity { get; set; }
+
+    // Communities belonging to this Division (its Organization's children),
+    // whether or not they have websites; at least those that do.
+    [Parameter] public int? Members { get; set; }
+    private int MemberCount => Math.Max(Members ?? 0, Division.ChildSites.Count);
 
     private string HomePageUrl => SiteUrlHelper.BuildPublicUrl(Division, PortalDomain);
     private string InternalDisplay => string.IsNullOrEmpty(HomePageUrl) ? "---" : HomePageUrl;

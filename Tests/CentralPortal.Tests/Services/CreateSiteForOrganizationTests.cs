@@ -92,4 +92,44 @@ public class CreateSiteForOrganizationTests : IDisposable
 		using var db = _db.CreateContext();
 		Assert.Equal(1, await db.Sites.CountAsync());
 	}
+
+	[Fact]
+	public async Task Suggests_the_name_then_falls_back_to_id_plus_type()
+	{
+		var free = await _service.SuggestHostnameAsync("Arrowhead Elementary PTA", "00014553", "PTA");
+		Assert.Equal(("arrowheadelementarypta", (string?)null), free);
+
+		var site = _db.AddSite("Arrowhead Elementary");
+		using (var db = _db.CreateContext())
+		{
+			db.Sites.Find(site.Id)!.Hostname = "arrowheadelementarypta";
+			db.SaveChanges();
+		}
+
+		var taken = await _service.SuggestHostnameAsync("Arrowhead Elementary PTA", "00014553", "PTA");
+		Assert.Equal(("00014553pta", (string?)"arrowheadelementarypta"), taken);
+
+		var noId = await _service.SuggestHostnameAsync("Arrowhead Elementary PTA", null, "PTA");
+		Assert.Equal("arrowheadelementarypta2", noId.Suggested);
+	}
+
+	[Fact]
+	public async Task Division_counts_all_its_communities_not_just_websites()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var councilSite = _db.AddSite("VBCCPTA", SiteType.Division);
+		var council = _db.AddOrganization("Virginia Beach Council", pta);
+		var schools = Enumerable.Range(1, 3).Select(i => _db.AddOrganization($"School {i} PTA", pta)).ToList();
+		using (var db = _db.CreateContext())
+		{
+			db.Organizations.Find(council.Id)!.SiteId = councilSite.Id;
+			foreach (var school in schools)
+				db.Organizations.Find(school.Id)!.ParentOrganizationId = council.Id;
+			db.SaveChanges();
+		}
+
+		var counts = await _service.GetMemberCountsAsync();
+
+		Assert.Equal(3, counts[councilSite.Id]);
+	}
 }

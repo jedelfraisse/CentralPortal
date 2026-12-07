@@ -1,7 +1,9 @@
 @* Questions this panel answers:
    - Does this community have its own website here, and is it live yet?
    - If not, how do I give it one?
-   The "Website" tab on OrganizationDetail. Every community always has its
+   - What does its site look like (logo, colors), and where do I change that?
+   The "Website" tab on OrganizationDetail; branding lives here too, since only
+   a hosted site has any (a community we only point to may get a logo later). Every community always has its
    directory listing; a hosted site is something it may also have. Creating
    one makes the Site (Pending, hidden from search) and links it in one step. *@
 @using SiteEngine.Entities
@@ -44,7 +46,28 @@
                     <dd class="col-sm-9">@(_site.ShowInSearchEngines ? "Shown" : "Hidden")</dd>
                 </dl>
                 <a class="btn btn-sm btn-primary mt-3" href="@($"/globaladmin/sites/{_site.Id}")">Manage site &rarr;</a>
-                <div class="form-text mt-2">Branding, status, launch and search engines are set on the site's own page.</div>
+                <div class="form-text mt-2">Status, launch and search engines are set on the site's own page.</div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-3">
+            <div class="card-body">
+                <h6 class="card-title">Branding</h6>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    @if (!string.IsNullOrWhiteSpace(_site.LogoUrl))
+                    {
+                        <img src="@_site.LogoUrl" alt="@_site.SiteName logo" class="img-thumbnail" style="max-height:72px; max-width:240px; object-fit:contain;" />
+                    }
+                    else
+                    {
+                        <span class="text-muted small">No logo yet</span>
+                    }
+                    <span class="d-inline-flex align-items-center gap-2 small">
+                        <span style="display:inline-block; width:22px; height:22px; border-radius:6px; border:1px solid #dee2e6; background:@_site.ResolvedAccentColor()"></span> Menu color
+                        <span class="ms-2" style="display:inline-block; width:22px; height:22px; border-radius:6px; border:1px solid #dee2e6; background:@_site.ResolvedPrimaryColor()"></span> Highlight color
+                    </span>
+                </div>
+                <a class="btn btn-sm btn-outline-primary mt-3" href="@($"/globaladmin/sites/{_site.Id}#branding")">Edit branding &rarr;</a>
             </div>
         </div>
     }
@@ -78,7 +101,13 @@
                             <input id="site-address" class="form-control" @bind="_hostname" placeholder="@_suggestedHostname" />
                             <span class="input-group-text">.@(_portalDomain ?? "")</span>
                         </div>
-                        <div class="form-text">Letters, numbers and hyphens.</div>
+                        <div class="form-text">
+                            @if (_takenFirstChoice is not null)
+                            {
+                                <text><strong>@_takenFirstChoice</strong> is already taken, so this uses its ID instead. </text>
+                            }
+                            Letters, numbers and hyphens.
+                        </div>
                     </div>
                     <div class="col-md-5">
                         <label class="form-label" for="site-kind">Kind of site</label>
@@ -91,6 +120,11 @@
                 <button type="button" class="btn btn-primary btn-sm mt-3" disabled="@_saving" @onclick="CreateAsync">Create website</button>
             </div>
         </div>
+
+        <p class="text-muted small mt-3 mb-0">
+            <strong>Branding</strong> comes with a website. Without one, a community only needs a logo for its
+            directory listing (coming later).
+        </p>
     }
 </div>
 
@@ -107,6 +141,7 @@
     private string? _portalDomain;
     private string _hostname = "";
     private string _suggestedHostname = "";
+    private string? _takenFirstChoice;
     private SiteType _siteType = SiteType.LocalUnit;
 
     private bool LevelAllowsSite => Levels.FirstOrDefault(l => l.Id == Organization.OrganizationLevelId)?.IsSiteEligible ?? true;
@@ -119,7 +154,8 @@
 
         if (_site is null)
         {
-            _suggestedHostname = SiteAdminService.SlugifyHostname(Organization.Name).Replace("-", "");
+            (_suggestedHostname, _takenFirstChoice) = await SiteAdminService.SuggestHostnameAsync(
+                Organization.Name, Organization.IdentifierValue, Organization.OrganizationTypeName);
             if (_hostname == "")
                 _hostname = _suggestedHostname;
             // The type's lowest level is a Local Unit; anything above it a Division.
