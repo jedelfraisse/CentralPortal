@@ -64,16 +64,6 @@ else
                         }
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label">Hosted site</label>
-                    <select class="form-select" @bind="_siteId">
-                        <option value="">None (directory listing only)</option>
-                        @foreach (var site in _unlinkedSites)
-                        {
-                            <option value="@site.Id">@site.SiteName</option>
-                        }
-                    </select>
-                </div>
                 @if (SelectedType is { IdentifierRequirement: not IdentifierRequirement.NotUsed })
                 {
                     <div class="col-md-3">
@@ -159,7 +149,6 @@ else
 
     private List<OrganizationTypeSummary> _types = new();
     private List<OrganizationSummary> _organizations = new();
-    private List<Site> _unlinkedSites = new();
     private int _filterTypeId;
 
     private string _name = "";
@@ -167,7 +156,6 @@ else
     private Guid _levelId;
     private TypeTerminology? _formTerms;
     private string _parentId = "";
-    private string _siteId = "";
     private string _identifierValue = "";
     private List<OrganizationLevelSummary> _formLevels = new();
     private List<OrganizationSummary> _formOrganizationsOfType = new();
@@ -177,7 +165,6 @@ else
     protected override async Task OnInitializedAsync()
     {
         _types = await OrganizationService.GetOrganizationTypeSummariesAsync();
-        _unlinkedSites = await OrganizationService.GetUnlinkedSitesAsync();
 
         if (_types.Count > 0)
         {
@@ -210,9 +197,8 @@ else
         _notice = null;
 
         Guid? parentOrganizationId = Guid.TryParse(_parentId, out var pid) ? pid : null;
-        Guid? siteId = Guid.TryParse(_siteId, out var sid) ? sid : null;
 
-        var result = await OrganizationService.CreateOrganizationAsync(_name, _formTypeId, _levelId, parentOrganizationId, siteId, _identifierValue);
+        var result = await OrganizationService.CreateOrganizationAsync(_name, _formTypeId, _levelId, parentOrganizationId, siteId: null, _identifierValue);
         _saving = false;
 
         if (!result.Success)
@@ -237,10 +223,8 @@ else
 
         _name = "";
         _parentId = "";
-        _siteId = "";
         _identifierValue = "";
         await OnFormTypeChangedAsync();
-        _unlinkedSites = await OrganizationService.GetUnlinkedSitesAsync();
         await ReloadListAsync();
     }
 }

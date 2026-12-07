@@ -1,0 +1,146 @@
+@* Questions this panel answers:
+   - Does this community have its own website here, and is it live yet?
+   - If not, how do I give it one?
+   The "Website" tab on OrganizationDetail. Every community always has its
+   directory listing; a hosted site is something it may also have. Creating
+   one makes the Site (Pending, hidden from search) and links it in one step. *@
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteAdminService SiteAdminService
+@inject DashboardService DashboardService
+
+<div style="max-width: 720px;">
+    @if (!_loaded)
+    {
+        <p class="text-muted">Loading&hellip;</p>
+    }
+    else if (_site is not null)
+    {
+        var live = _site.SiteStatus is SiteStatus.Active or SiteStatus.MembersOnly;
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title">@_site.SiteName</h6>
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Address</dt>
+                    <dd class="col-sm-9">
+                        @if (string.IsNullOrEmpty(_publicUrl))
+                        {
+                            <span class="text-muted">Not set</span>
+                        }
+                        else
+                        {
+                            <a href="@_publicUrl" target="_blank" rel="noopener">@_publicUrl &#8599;</a>
+                        }
+                    </dd>
+                    <dt class="col-sm-3">Status</dt>
+                    <dd class="col-sm-9">
+                        <span class="badge @(live ? "text-bg-success" : "text-bg-warning")">@_site.SiteStatus</span>
+                        <span class="text-muted small ms-1">
+                            @(live ? "Live: the public page links to it." : "Not live yet: visitors see the directory listing instead.")
+                        </span>
+                    </dd>
+                    <dt class="col-sm-3">Search engines</dt>
+                    <dd class="col-sm-9">@(_site.ShowInSearchEngines ? "Shown" : "Hidden")</dd>
+                </dl>
+                <a class="btn btn-sm btn-primary mt-3" href="@($"/globaladmin/sites/{_site.Id}")">Manage site &rarr;</a>
+                <div class="form-text mt-2">Branding, status, launch and search engines are set on the site's own page.</div>
+            </div>
+        </div>
+    }
+    else if (!LevelAllowsSite)
+    {
+        <p class="text-muted">
+            @Organization.OrganizationLevelName communities don't have websites here, only their directory listing.
+            That's set per level under Organization Types &rarr; Levels.
+        </p>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title">Directory listing only</h6>
+                <p class="text-muted small">
+                    @Organization.Name has its public page in the directory. You can also give it its own
+                    website here. It starts as <strong>Pending</strong> and hidden from search engines, so nobody
+                    sees it until you launch it.
+                </p>
+
+                @if (_error is not null)
+                {
+                    <div class="alert alert-danger">@_error</div>
+                }
+
+                <div class="row g-2">
+                    <div class="col-md-7">
+                        <label class="form-label" for="site-address">Address</label>
+                        <div class="input-group">
+                            <input id="site-address" class="form-control" @bind="_hostname" placeholder="@_suggestedHostname" />
+                            <span class="input-group-text">.@(_portalDomain ?? "")</span>
+                        </div>
+                        <div class="form-text">Letters, numbers and hyphens.</div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="site-kind">Kind of site</label>
+                        <select id="site-kind" class="form-select" @bind="_siteType">
+                            <option value="@SiteType.Division">Division (has groups under it)</option>
+                            <option value="@SiteType.LocalUnit">Local Unit</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm mt-3" disabled="@_saving" @onclick="CreateAsync">Create website</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public OrganizationSummary Organization { get; set; } = default!;
+    [Parameter] public List<OrganizationLevelSummary> Levels { get; set; } = new();
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool _loaded;
+    private bool _saving;
+    private string? _error;
+    private Site? _site;
+    private string? _publicUrl;
+    private string? _portalDomain;
+    private string _hostname = "";
+    private string _suggestedHostname = "";
+    private SiteType _siteType = SiteType.LocalUnit;
+
+    private bool LevelAllowsSite => Levels.FirstOrDefault(l => l.Id == Organization.OrganizationLevelId)?.IsSiteEligible ?? true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _portalDomain = (await DashboardService.GetPortalConfigAsync())?.PortalDomain;
+        _site = Organization.SiteId is { } siteId ? await SiteAdminService.GetSiteDetailAsync(siteId) : null;
+        _publicUrl = _site is null ? null : SiteUrlHelper.BuildPublicUrl(_site, _portalDomain);
+
+        if (_site is null)
+        {
+            _suggestedHostname = SiteAdminService.SlugifyHostname(Organization.Name).Replace("-", "");
+            if (_hostname == "")
+                _hostname = _suggestedHostname;
+            // The type's lowest level is a Local Unit; anything above it a Division.
+            var lowest = Levels.Count == 0 ? (int?)null : Levels.Max(l => l.Rank);
+            _siteType = lowest is null || Organization.LevelRank >= lowest ? SiteType.LocalUnit : SiteType.Division;
+        }
+        _loaded = true;
+    }
+
+    private async Task CreateAsync()
+    {
+        _saving = true;
+        _error = null;
+        var result = await SiteAdminService.CreateSiteForOrganizationAsync(Organization.Id, _hostname, _siteType);
+        _saving = false;
+
+        if (!result.Success)
+        {
+            _error = result.Error;
+            return;
+        }
+        await OnChanged.InvokeAsync();
+    }
+}

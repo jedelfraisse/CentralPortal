@@ -509,22 +509,6 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		return org?.Visibility == OrganizationVisibility.Public ? org : null;
 	}
 
-	// Sites not already linked to an Organization — backs the Site picker on
-	// the Organization create/edit form. A Site can belong to at most one
-	// Organization (see Organization.SiteId's unique index).
-	public async Task<List<Site>> GetUnlinkedSitesAsync(CancellationToken cancellationToken = default)
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-
-		var linkedSiteIds = db.Organizations.Where(o => o.SiteId != null).Select(o => o.SiteId!.Value);
-
-		return await db.Sites
-			// The Portal is the platform itself, never a community's site.
-			.Where(s => s.SiteType != SiteType.Portal && !linkedSiteIds.Contains(s.Id))
-			.OrderBy(s => s.SiteName)
-			.ToListAsync(cancellationToken);
-	}
-
 	public async Task<OrgOpResult> CreateOrganizationAsync(
 		string name, int organizationTypeId, Guid organizationLevelId, Guid? parentOrganizationId, Guid? siteId,
 		string? identifierValue = null, string? description = null, string? externalUrl = null,

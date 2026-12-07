@@ -1,7 +1,8 @@
 @page "/globaladmin/organizations/list/{Id:guid}"
 @* Questions this page answers:
    - What is this community, where does it sit in the hierarchy, and is it public?
-   - Which groups belong to it, and which organizations have access to it? *@
+   - Which groups belong to it, and which organizations have access to it?
+   - Does it have its own website, and how do I give it one? *@
 @layout OrganizationsLayout
 @using SiteEngine.Entities
 @using SiteEngine.Enums
@@ -52,6 +53,11 @@ else
             </button>
         </li>
         <li class="nav-item">
+            <button type="button" class="nav-link @(_activeTab == Tab.Website ? "active" : "")" @onclick='() => _activeTab = Tab.Website'>
+                Website
+            </button>
+        </li>
+        <li class="nav-item">
             <button type="button" class="nav-link @(_activeTab == Tab.Branding ? "active" : "")" @onclick='() => _activeTab = Tab.Branding'>
                 Branding
             </button>
@@ -89,20 +95,6 @@ else
                     }
                 </select>
             </div>
-            <div class="col-md-6">
-                <label class="form-label">Hosted site</label>
-                <select class="form-select" @bind="_siteId">
-                    <option value="">None (directory listing only)</option>
-                    @if (_org.SiteId is not null)
-                    {
-                        <option value="@_org.SiteId">@_org.SiteName (current)</option>
-                    }
-                    @foreach (var site in _unlinkedSites)
-                    {
-                        <option value="@site.Id">@site.SiteName</option>
-                    }
-                </select>
-            </div>
             @if (_type is { IdentifierRequirement: not IdentifierRequirement.NotUsed })
             {
                 <div class="col-md-6">
@@ -126,7 +118,7 @@ else
                 <div class="form-text">
                     @if (_org.SiteId is not null)
                     {
-                        <text>Ignored while a Site is linked above — a hosted Organization links to its own Site, not an external one.</text>
+                        <text>Not used while it has its own website here (Website tab).</text>
                     }
                     else
                     {
@@ -205,6 +197,10 @@ else
     {
         <GeneralInfoPanel OrganizationId="_org.Id" OrganizationTypeId="_org.OrganizationTypeId" />
     }
+    else if (_activeTab == Tab.Website)
+    {
+        <WebsitePanel Organization="_org" Levels="_levels" OnChanged="ReloadAsync" />
+    }
     else if (_activeTab == Tab.Branding)
     {
         <ComingSoonBox Title="Branding" Description="Theme colors, logos, and other site branding for this Organization — coming in a later phase." />
@@ -214,7 +210,7 @@ else
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    private enum Tab { Description, GeneralInfo, Branding }
+    private enum Tab { Description, GeneralInfo, Website, Branding }
     private Tab _activeTab = Tab.Description;
 
     private bool _loaded;
@@ -224,7 +220,6 @@ else
     private OrganizationTypeSummary? _type;
     private List<OrganizationLevelSummary> _levels = new();
     private List<OrganizationSummary> _organizationsOfType = new();
-    private List<Site> _unlinkedSites = new();
     private List<ParentAccessGrantSummary> _grants = new();
 
     private List<OrganizationSummary> ChildOrganizations =>
@@ -237,7 +232,6 @@ else
     // The ID's name for the chosen level ("Troop Number"), else the type's.
     private string IdLabel(Guid levelId) => _terms?.IdentifierLabelFor(levelId) ?? _type?.IdentifierLabel ?? "Identifier";
     private string _parentId = "";
-    private string _siteId = "";
     private string _identifierValue = "";
     private string _description = "";
     private string _externalUrl = "";
@@ -251,7 +245,6 @@ else
             _name = _org.Name;
             _levelId = _org.OrganizationLevelId;
             _parentId = _org.ParentOrganizationId?.ToString() ?? "";
-            _siteId = _org.SiteId?.ToString() ?? "";
             _identifierValue = _org.IdentifierValue ?? "";
             _description = _org.Description ?? "";
             _externalUrl = _org.ExternalUrl ?? "";
@@ -261,7 +254,6 @@ else
             _terms = await TerminologyService.GetAsync(_org.OrganizationTypeId);
             _levels = await OrganizationService.GetLevelsAsync(_org.OrganizationTypeId);
             _organizationsOfType = await OrganizationService.GetOrganizationsAsync(_org.OrganizationTypeId);
-            _unlinkedSites = await OrganizationService.GetUnlinkedSitesAsync();
             _grants = await OrganizationService.GetGrantsInvolvingAsync(_org.Id);
         }
         _loaded = true;
@@ -288,10 +280,9 @@ else
         _error = null;
 
         Guid? parentOrganizationId = Guid.TryParse(_parentId, out var pid) ? pid : null;
-        Guid? siteId = Guid.TryParse(_siteId, out var sid) ? sid : null;
-
+        // The site link is managed on the Website tab; keep whatever it is.
         var result = await OrganizationService.UpdateOrganizationAsync(
-            _org.Id, _name, _levelId, parentOrganizationId, siteId, _identifierValue, _description, _externalUrl, _visibility);
+            _org.Id, _name, _levelId, parentOrganizationId, _org.SiteId, _identifierValue, _description, _externalUrl, _visibility);
         _saving = false;
 
         if (!result.Success)
@@ -301,8 +292,10 @@ else
         }
 
         _org = await OrganizationService.GetOrganizationAsync(Id);
-        _unlinkedSites = await OrganizationService.GetUnlinkedSitesAsync();
     }
+
+    // After the Website tab creates and links a site.
+    private async Task ReloadAsync() => _org = await OrganizationService.GetOrganizationAsync(Id);
 
     private async Task DeleteAsync()
     {

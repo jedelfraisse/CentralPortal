@@ -1,0 +1,95 @@
+using CentralPortal.Tests.Support;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
+using SiteEngine.Entities;
+using SiteEngine.Enums;
+using WebApp.Services;
+
+namespace CentralPortal.Tests.Services;
+
+// Global Admin → Organizations → a community → Website: one step makes the
+// community's site (Pending, hidden from search) and links it.
+public class CreateSiteForOrganizationTests : IDisposable
+{
+	private readonly TestDb _db = new();
+	private readonly string _root = Directory.CreateTempSubdirectory("cp-site-").FullName;
+	private readonly SiteAdminService _service;
+
+	public CreateSiteForOrganizationTests() =>
+		_service = new SiteAdminService(_db.Factory, new PtaLogoGenerationService(new Env(_root)), userManager: null!);
+
+	public void Dispose()
+	{
+		_db.Dispose();
+		Directory.Delete(_root, recursive: true);
+	}
+
+	private sealed class Env(string root) : IWebHostEnvironment
+	{
+		public string ContentRootPath { get; set; } = root;
+		public string WebRootPath { get; set; } = root;
+		public string EnvironmentName { get; set; } = "Test";
+		public string ApplicationName { get; set; } = "Test";
+		public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+		public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+	}
+
+	private void SiteEligible(Guid levelId, bool eligible = true)
+	{
+		using var db = _db.CreateContext();
+		db.OrganizationLevels.Find(levelId)!.IsSiteEligible = eligible;
+		db.SaveChanges();
+	}
+
+	[Fact]
+	public async Task Creates_a_pending_hidden_site_and_links_it_under_the_parents_site()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		SiteEligible(pta.LevelId);
+		var councilSite = _db.AddSite("VBCCPTA", SiteType.Division);
+		var council = _db.AddOrganization("Virginia Beach Council", pta);
+		var school = _db.AddOrganization("Luxford Elementary PTA", pta, identifier: "00014541");
+		using (var db = _db.CreateContext())
+		{
+			db.Organizations.Find(council.Id)!.SiteId = councilSite.Id;
+			db.Organizations.Find(school.Id)!.ParentOrganizationId = council.Id;
+			db.SaveChanges();
+		}
+
+		var result = await _service.CreateSiteForOrganizationAsync(school.Id, "luxfordespta", SiteType.LocalUnit);
+
+		Assert.True(result.Success, result.Error);
+		using var check = _db.CreateContext();
+		var site = check.Sites.Single(s => s.Hostname == "luxfordespta");
+		Assert.Equal(SiteStatus.Pending, site.SiteStatus);
+		Assert.False(site.ShowInSearchEngines);
+		Assert.Equal(councilSite.Id, site.ParentSiteId);
+		Assert.Equal("00014541", site.PtaId);
+		Assert.Equal(site.Id, check.Organizations.Single(o => o.Id == school.Id).SiteId);
+	}
+
+	[Fact]
+	public async Task Refuses_a_second_site_a_bad_address_or_a_level_without_sites()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var org = _db.AddOrganization("Bayside Middle PTA", pta);
+		SiteEligible(pta.LevelId, eligible: false);
+
+		var notEligible = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside", SiteType.LocalUnit);
+		Assert.False(notEligible.Success);
+
+		SiteEligible(pta.LevelId);
+		Assert.False((await _service.CreateSiteForOrganizationAsync(org.Id, "-bad address", SiteType.LocalUnit)).Success);
+
+		var first = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside", SiteType.LocalUnit);
+		Assert.True(first.Success, first.Error);
+		// No identifier: a placeholder PTA ID.
+		Assert.Matches("^9[0-9]{7}$", first.Site!.PtaId);
+
+		var second = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside2", SiteType.LocalUnit);
+		Assert.False(second.Success);
+		using var db = _db.CreateContext();
+		Assert.Equal(1, await db.Sites.CountAsync());
+	}
+}

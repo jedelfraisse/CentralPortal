@@ -165,6 +165,74 @@ public class SiteAdminService(
 		string? firstContactEmail = null, CancellationToken cancellationToken = default)
 		=> CreateSiteAsync(siteName, ptaId, hostname, domain, status, SiteType.LocalUnit, parentSiteId, firstContactEmail, cancellationToken);
 
+	// Global Admin → Organizations → a community → Website: makes its hosted
+	// site and links it in one step, so there's no gap in which startup's
+	// BackfillOrganizations would see an unlinked Site and make a duplicate
+	// Organization. The site starts Pending and hidden from search; launching
+	// is a separate, deliberate step on the site's own page. Its parent is the
+	// parent Organization's site (if that's a Division); its PTA ID is the
+	// Organization's identifier when that fits, else a generated placeholder.
+	public async Task<SiteAdminResult> CreateSiteForOrganizationAsync(
+		Guid organizationId, string hostname, SiteType siteType, CancellationToken cancellationToken = default)
+	{
+		hostname = hostname.Trim().ToLowerInvariant();
+		if (!System.Text.RegularExpressions.Regex.IsMatch(hostname, "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"))
+			return new SiteAdminResult(false, "The address can use letters, numbers and hyphens (not at the start or end).");
+
+		Guid? parentSiteId;
+		string name;
+		string ptaId;
+		await using (var db = await _dbFactory.CreateDbContextAsync(cancellationToken))
+		{
+			var org = await db.Organizations
+				.Include(o => o.OrganizationLevel)
+				.Include(o => o.ParentOrganization)
+				.FirstOrDefaultAsync(o => o.Id == organizationId, cancellationToken);
+			if (org is null)
+				return new SiteAdminResult(false, "Organization not found.");
+			if (org.SiteId is not null)
+				return new SiteAdminResult(false, "This community already has a website.");
+			if (!org.OrganizationLevel.IsSiteEligible)
+				return new SiteAdminResult(false, $"{org.OrganizationLevel.Name} communities don't have websites (Organization Types → Levels).");
+
+			name = org.Name;
+			parentSiteId = null;
+			if (siteType == SiteType.LocalUnit && org.ParentOrganization?.SiteId is { } parentSite
+				&& await db.Sites.AnyAsync(s => s.Id == parentSite && s.SiteType == SiteType.Division, cancellationToken))
+				parentSiteId = parentSite;
+
+			var id = org.IdentifierValue?.Trim();
+			ptaId = !string.IsNullOrEmpty(id) && id.Length <= 8 && !await db.Sites.AnyAsync(s => s.PtaId == id, cancellationToken)
+				? id
+				: await UnusedPlaceholderPtaIdAsync(db, cancellationToken);
+		}
+
+		var created = await CreateSiteAsync(name, ptaId, hostname, domain: "", SiteStatus.Pending, siteType, parentSiteId, firstContactEmail: null, cancellationToken);
+		if (!created.Success || created.Site is null)
+			return created;
+
+		await using (var db = await _dbFactory.CreateDbContextAsync(cancellationToken))
+		{
+			var org = await db.Organizations.FirstAsync(o => o.Id == organizationId, cancellationToken);
+			org.SiteId = created.Site.Id;
+			org.UpdatedAtUtc = DateTimeOffset.UtcNow;
+			await db.SaveChangesAsync(cancellationToken);
+		}
+		return created;
+	}
+
+	// Site.PtaId is required and unique; types without a PTA ID get one of
+	// these until PtaId is generalized (CLAUDE.md §0a).
+	private static async Task<string> UnusedPlaceholderPtaIdAsync(AppDbContext db, CancellationToken cancellationToken)
+	{
+		while (true)
+		{
+			var candidate = "9" + Random.Shared.Next(0, 10_000_000).ToString("D7");
+			if (!await db.Sites.AnyAsync(s => s.PtaId == candidate, cancellationToken))
+				return candidate;
+		}
+	}
+
 	private async Task<SiteAdminResult> CreateSiteAsync(
 		string siteName, string ptaId, string hostname, string domain, SiteStatus status,
 		SiteType siteType, Guid? parentSiteId, string? firstContactEmail, CancellationToken cancellationToken)
