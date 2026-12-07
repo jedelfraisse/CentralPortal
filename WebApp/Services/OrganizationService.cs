@@ -427,11 +427,16 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 	// Archived Organizations — an admin previewing one of those does so
 	// through Global Admin, not the public route.
 	public async Task<List<OrganizationSummary>> GetDirectoryOrganizationsAsync(
-		string? searchText = null, int? organizationTypeId = null, CancellationToken cancellationToken = default)
+		string? searchText = null, int? organizationTypeId = null, CancellationToken cancellationToken = default,
+		Guid? parentOrganizationId = null)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
 		var query = db.Organizations.Where(o => o.Visibility == OrganizationVisibility.Public);
+
+		// A Division site's "Our Local Units" page: just its own members.
+		if (parentOrganizationId is not null)
+			query = query.Where(o => o.ParentOrganizationId == parentOrganizationId);
 
 		if (organizationTypeId is not null)
 			query = query.Where(o => o.OrganizationTypeId == organizationTypeId);

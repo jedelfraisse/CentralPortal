@@ -41,12 +41,20 @@
             // Say why, honestly: only blame an update when one was announced
             // (the update banner is showing); otherwise it's the visitor's
             // connection, or a page left idle or asleep.
+            // A page that missed the banner (asleep, in the background) still
+            // finds out: during a deploy IIS answers everything with 503
+            // (app_offline.htm), so ask the site itself.
+            const updating = 'The site is being updated. This page will come back on its own.';
             const explain = () => {
                 text.textContent = document.querySelector('.update-notice-banner')
-                    ? 'The site is being updated. This page will come back on its own.'
+                    ? updating
                     : !navigator.onLine
                         ? "You're offline. This page will reconnect when your connection is back."
                         : 'Lost the connection to the site. Trying again…';
+                if (navigator.onLine)
+                    fetch('/health', { cache: 'no-store' })
+                        .then(r => { if (r.status === 503) text.textContent = updating; })
+                        .catch(() => { });
             };
             let poll = null;
             const stopPolling = () => { if (poll) { clearInterval(poll); poll = null; } };
