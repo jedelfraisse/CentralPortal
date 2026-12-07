@@ -37,7 +37,13 @@
                 {
                     <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
                         <div>
-                            <div class="fw-semibold">@m.SiteName</div>
+                            <div class="fw-semibold">
+                                @m.SiteName
+                                @if (m.SiteId == CurrentSiteId)
+                                {
+                                    <span class="badge text-bg-light border ms-1 fw-normal">This website</span>
+                                }
+                            </div>
                             <span class="badge text-bg-secondary">@LevelName(m.SiteId, m.SiteType)</span>
                             <span class="text-muted small">@m.SchoolYear</span>
                             @foreach (var label in m.RoleLabels)
@@ -131,10 +137,13 @@
             .ThenBy(label => label)
             .ToList();
 
+    // The site being viewed from leads (marked "This website"); the rest keep
+    // their order.
     private List<MembershipSummary> _filteredMemberships =>
-        string.IsNullOrEmpty(_roleFilter)
-            ? Memberships
-            : Memberships.Where(m => m.RoleLabels.Contains(_roleFilter)).ToList();
+        Memberships
+            .Where(m => string.IsNullOrEmpty(_roleFilter) || m.RoleLabels.Contains(_roleFilter))
+            .OrderByDescending(m => m.SiteId == CurrentSiteId)
+            .ToList();
 
     // Drives the "Manage Sites & Settings" link (formerly its own Site Admin
     // card) — computed from the full list, not the role filter, so it
