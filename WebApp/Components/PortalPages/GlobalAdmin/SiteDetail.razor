@@ -164,20 +164,35 @@
 
                     @if (!_editingStatus)
                     {
-                        <span class="badge @StatusBadgeClass(_site.SiteStatus) mt-2">@_site.SiteStatus</span>
+                        <div class="mt-2">
+                            <span class="badge @StatusBadgeClass(_site.SiteStatus)">@StatusName(_site.SiteStatus)</span>
+                            <span class="text-muted small ms-1">@StatusMeaning(_site.SiteStatus)</span>
+                        </div>
                     }
                     else
                     {
-                        <div class="d-flex gap-2 align-items-center mt-2">
-                            <select class="form-select" style="max-width: 220px;" @bind="_editStatus">
-                                @foreach (var status in Enum.GetValues<SiteStatus>())
-                                {
-                                    <option value="@status">@status</option>
-                                }
-                            </select>
-                            <button type="button" class="btn btn-sm btn-primary" disabled="@_savingStatus" @onclick="SaveStatusAsync">Save</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@_savingStatus" @onclick="() => _editingStatus = false">Cancel</button>
-                        </div>
+                        <fieldset class="mt-2" style="max-width: 640px;">
+                            <legend class="visually-hidden">Website status</legend>
+                            @foreach (var status in StatusChoices(_site.SiteStatus))
+                            {
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" name="site-status" id="@($"site-status-{status}")"
+                                           checked="@(_editStatus == status)" @onchange="() => _editStatus = status" />
+                                    <label class="form-check-label" for="@($"site-status-{status}")">
+                                        <span class="fw-semibold">@StatusName(status)</span>
+                                        <span class="d-block text-muted small">@StatusMeaning(status)</span>
+                                    </label>
+                                </div>
+                            }
+                            <div class="form-text mb-2">
+                                Whether the group is listed in the directory is separate: its Directory Visibility, on the Organization.
+                                While the website isn't live, its listing links to the group's External Website, if it has one.
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-primary" disabled="@_savingStatus" @onclick="SaveStatusAsync">Save</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@_savingStatus" @onclick="() => _editingStatus = false">Cancel</button>
+                            </div>
+                        </fieldset>
                     }
                 </div>
             </div>
@@ -1381,6 +1396,35 @@
 
     private static string FormatDateOrDash(DateTimeOffset? value) =>
         value?.ToLocalTime().ToString("MMM d, yyyy h:mm tt") ?? "—";
+
+    // The statuses offered when editing, in the order a site moves through
+    // them. ActiveListed and Disabled predate Directory Visibility (which now
+    // decides listing on the Organization), so they're only shown to a site
+    // already on one.
+    public static IEnumerable<SiteStatus> StatusChoices(SiteStatus current)
+    {
+        SiteStatus[] main = [SiteStatus.Pending, SiteStatus.MembersOnly, SiteStatus.Active, SiteStatus.Inactive, SiteStatus.Archived];
+        return main.Contains(current) ? main : main.Append(current);
+    }
+
+    public static string StatusName(SiteStatus status) => status switch
+    {
+        SiteStatus.MembersOnly => "Members only",
+        SiteStatus.ActiveListed => "Listed only (old)",
+        _ => status.ToString()
+    };
+
+    public static string StatusMeaning(SiteStatus status) => status switch
+    {
+        SiteStatus.Pending => "Set up but not launched or approved yet. Visitors go to the group's directory page, which links to their own website if they have one.",
+        SiteStatus.MembersOnly => "Live, but only signed-in members can see inside. The public page links to it.",
+        SiteStatus.Active => "Live for everyone. The public page links to it.",
+        SiteStatus.Inactive => "Paused for now (e.g. over the summer). Visitors go to the directory page instead; easy to switch back.",
+        SiteStatus.Archived => "Taken down. Visitors go to the directory page; content is kept and it can be relaunched.",
+        SiteStatus.ActiveListed => "Older status: listed, not using a website here. Same as Pending now; listing is set on the Organization.",
+        SiteStatus.Disabled => "Older status: pulled entirely. Same as Archived now; listing is set on the Organization.",
+        _ => ""
+    };
 
     private static string StatusBadgeClass(SiteStatus status) => status switch
     {

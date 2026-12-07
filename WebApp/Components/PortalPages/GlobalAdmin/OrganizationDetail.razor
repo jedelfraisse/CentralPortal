@@ -126,15 +126,19 @@ else
             </div>
             <div class="col-md-6">
                 <label class="form-label">External Website</label>
-                <input class="form-control" @bind="_externalUrl" placeholder="https://..." disabled="@(_org.SiteId is not null)" />
+                <input class="form-control" @bind="_externalUrl" placeholder="https://..." />
                 <div class="form-text">
-                    @if (_org.SiteId is not null)
+                    @if (_org.PresenceType == PresenceType.Hosted)
                     {
-                        <text>Not used while it has its own website here (Website tab).</text>
+                        <text>Its website here is live, so that's the main link; this one shows as "Other website".</text>
+                    }
+                    else if (_org.SiteId is not null)
+                    {
+                        <text>Shown as "Visit Website" until its website here goes live (e.g. while waiting for approval).</text>
                     }
                     else
                     {
-                        <text>Shown as "Visit Website" on the public community page — e.g. a Givebacks page.</text>
+                        <text>Shown as "Visit Website" on the public community page — e.g. a GiveBacks page.</text>
                     }
                 </div>
             </div>

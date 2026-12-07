@@ -156,4 +156,28 @@ public class CreateSiteForOrganizationTests : IDisposable
 		Assert.Equal("Luxford Elementary PTA", u.OrganizationName);
 		Assert.Equal("VBCCPTA", u.ParentSiteName);
 	}
+
+	// Listing and website are separate: until its website here is live (e.g.
+	// waiting for approval), the listing sends people to the group's own site.
+	[Fact]
+	public async Task Listing_uses_the_outside_website_until_the_hosted_one_is_live()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var org = _db.AddOrganization("Arrowhead Elementary PTA", pta);
+		var site = _db.AddSite("Arrowhead");
+		using (var db = _db.CreateContext())
+		{
+			var o = db.Organizations.Single(x => x.Id == org.Id);
+			o.SiteId = site.Id;
+			o.ExternalUrl = "https://arrowhead.givebacks.com";
+			db.Sites.Single(x => x.Id == site.Id).SiteStatus = SiteStatus.Pending;
+			db.SaveChanges();
+		}
+		var orgs = new OrganizationService(_db.Factory);
+
+		Assert.Equal(PresenceType.External, (await orgs.GetOrganizationAsync(org.Id))!.PresenceType);
+
+		await _service.UpdateSiteStatusAsync(site.Id, SiteStatus.Active);
+		Assert.Equal(PresenceType.Hosted, (await orgs.GetOrganizationAsync(org.Id))!.PresenceType);
+	}
 }
