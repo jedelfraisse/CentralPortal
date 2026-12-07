@@ -76,6 +76,15 @@ As of Phase 1 (complete — this section is the current source of truth; the ori
 
 Managed at Global Admin → Organizations (`/globaladmin/organizations/**`, `OrganizationService`).
 
+**How it fits together (the rules — check every design against them):**
+- **Type → Organization → Website (optional).** A Type is a *kind* of group (PTA, Civic League, Bowling League): its words, levels, Info fields and, later, its rules and processes, set up once and shared by every group of that kind. An Organization is one group (Random School PTA, Aragona Village Civic League). A Website is something an Organization *may* have.
+- **Every Organization has exactly one Type.** "No rules" is a type, not a missing one: a built-in **Community group** type (one level, plain words, no processes) is the catch-all. When several groups of a new kind join (civic leagues), they get their own type.
+- **Every Site belongs to exactly one Organization.** Never create a Site on its own: sites are created from an Organization (its **Website & branding** tab, `SiteAdminService.CreateSiteForOrganizationAsync`), which links them in one step. Membership, roles, Info, tools and processes all hang off the Organization; a site without one couldn't have any of them.
+- **Every Organization is always listed** (per its Visibility); a website is extra. Central Portal is both a directory of groups and, for those that want one, their website host.
+- **Branding exists only with a hosted Site.** A group we only point to needs at most a logo for its listing.
+- **Processes come from the Type** and (when built, §0b) can be switched off per Organization ("Follow PTA processes").
+- The public site explains this model in the home page's **How it works** (`PortalHome.razor`); keep the two in step.
+
 **Info** (called Fast info in code: `FastInfo*`) — the at-a-glance details on a community's public page and directory card. Each Organization has optional general information (address, phone, contact email, meetings, join/donate link) and a list of links (`OrganizationLink` — also its hosted site's footer quick links), edited on its **General information** tab. Each Organization Type decides which fields show, in what order, on the page and/or card, and what they're called ("Season" vs "School year", "Troop" vs "Unit") on its **Info** tab (`OrganizationTypeInfoField`; catalog in `SiteEngine/Entities/FastInfoFields.cs`; logic in `FastInfoService`). Only filled-in fields ever show.
 
 **What Phase 1 deliberately did NOT touch** — still working exactly as before, don't assume otherwise:

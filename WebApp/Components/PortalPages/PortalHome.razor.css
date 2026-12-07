@@ -107,6 +107,15 @@ h3 { margin: 0; font-weight: 800; }
 .step-num { font-size: 14px; font-weight: 800; color: #8A6A00; }
 .card-grid.pillars { margin-top: 0; }
 .sub-head { margin: 48px 0 0; font-size: 24px; }
+/* How it fits together: kind -> group -> website, arrows between. */
+.fit-lead { margin: 8px 0 20px; }
+.fit-row { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 14px; align-items: stretch; }
+.fit-arrow { align-self: center; font-size: 28px; font-weight: 800; color: #8A6A00; }
+.step-card .fit-example { margin-top: 12px; font-size: 14px; font-weight: 700; color: #003366; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+    .fit-row { grid-template-columns: 1fr; }
+    .fit-arrow { justify-self: center; transform: rotate(90deg); }
+}
 
 .icon-tile {
     width: 48px;

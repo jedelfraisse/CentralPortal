@@ -2,6 +2,7 @@
    - What is Central Portal?
    - Who does it serve?
    - How does it help groups and their units share information and stay on track with their mission?
+   - How does a group fit in: its kind (with shared rules), the group itself, and a website if it wants one?
    - How do I find my community?
    - What can I do as a visitor, and what more once I sign in?
    - What does it offer organizers (good standing, tools, community partners)? *@
@@ -60,6 +61,33 @@
                         </div>
                         <h3>@pillar.Title</h3>
                         <p>@pillar.Body</p>
+                    </div>
+                }
+            </div>
+
+            <h3 class="sub-head">How it fits together</h3>
+            <p class="section-lead fit-lead">
+                Groups of the same kind share what they have in common. Each group is listed in the directory,
+                and any group can also have its own website here.
+            </p>
+            <div class="fit-row">
+                @for (var i = 0; i < FitParts.Length; i++)
+                {
+                    var part = FitParts[i];
+                    @if (i > 0)
+                    {
+                        <span class="fit-arrow" aria-hidden="true">&rarr;</span>
+                    }
+                    <div class="step-card fit-card">
+                        <div class="step-head">
+                            <span class="icon-tile">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@part.Icon"></path></svg>
+                            </span>
+                            <span class="step-num">@part.Label</span>
+                        </div>
+                        <h3>@part.Title</h3>
+                        <p>@part.Body</p>
+                        <p class="fit-example">@part.Example</p>
                     </div>
                 }
             </div>
@@ -240,6 +268,25 @@
     private record Step(int Number, string Title, string Body, string Icon);
     private record Tool(string Title, string Body, bool First = false);
     private record Pillar(string Title, string Body, string Icon);
+    private record FitPart(string Label, string Title, string Body, string Example, string Icon);
+
+    // The model (CLAUDE.md §1a "How it fits together"): Type → Organization →
+    // Website (optional). Keep in step with it.
+    private static readonly FitPart[] FitParts =
+    [
+        new("The kind", "A kind of group",
+            "PTAs, civic leagues, bowling leagues, scout troops: each kind has its own words, rules and yearly processes, set up once and shared by every group of that kind.",
+            "e.g. Civic League",
+            "M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"),
+        new("The group", "Your group",
+            "Listed in the community directory with its details, members and tools, and kept on track by the processes for its kind.",
+            "e.g. Oak Street Civic League",
+            "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"),
+        new("If you want one", "Its own website",
+            "Any group can add a website here, with its own address and colors. Groups without one still have their listing, and can point to a site they already use.",
+            "e.g. oakstreetcivic.centralportal.org",
+            "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"),
+    ];
 
     // What Central Portal does for a group (CLAUDE.md §0, §0b): holds its
     // rules and routines, tracks them, keeps everyone informed, and keeps it

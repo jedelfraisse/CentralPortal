@@ -205,7 +205,10 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 		var section = cut.Find("section#how-it-works");
 		var pillars = section.QuerySelectorAll(".pillars h3").Select(h => h.TextContent).ToList();
 		Assert.Equal(["Set up how your group works", "Track what's due", "Keep everyone in the loop", "Pass it on"], pillars);
-		Assert.Contains("Getting started", section.QuerySelector(".sub-head")!.TextContent);
+		// The model: a kind of group, the group, and a website if it wants one.
+		var fit = section.QuerySelectorAll(".fit-card h3").Select(h => h.TextContent).ToList();
+		Assert.Equal(["A kind of group", "Your group", "Its own website"], fit);
+		Assert.Contains(section.QuerySelectorAll(".sub-head"), h => h.TextContent.Contains("Getting started"));
 		Assert.Contains("Step 1", section.TextContent);
 	}
 
