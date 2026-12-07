@@ -1,7 +1,7 @@
 @page "/globaladmin/organizations/list"
 @* Questions this page answers:
    - Which communities exist, and where does each sit in its type's hierarchy?
-   - How do I add one? *@
+   - How do I find one, or add one? *@
 @layout OrganizationsLayout
 @using SiteEngine.Entities
 @using SiteEngine.Enums
@@ -28,6 +28,29 @@ else
         <div class="alert alert-success">@_notice</div>
     }
 
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <input type="search" class="form-control" style="max-width: 360px;" aria-label="Search organizations"
+                   placeholder="Search by name, ID, parent or site"
+                   value="@_searchTerm" @oninput="e => _searchTerm = e.Value?.ToString() ?? string.Empty" />
+            <select class="form-select" style="width: auto;" aria-label="Filter by Organization Type"
+                    @bind="_filterTypeId" @bind:after="ReloadListAsync">
+                <option value="0">All types</option>
+                @foreach (var type in _types)
+                {
+                    <option value="@type.Id">@type.Name</option>
+                }
+            </select>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-secondary" href="/globaladmin/organizations/import">Import a list</a>
+            <button type="button" class="btn btn-sm btn-primary" aria-expanded="@_showAdd.ToString().ToLowerInvariant()"
+                    @onclick="() => _showAdd = !_showAdd">@(_showAdd ? "Close" : "+ Add Organization")</button>
+        </div>
+    </div>
+
+    @if (_showAdd)
+    {
     <div class="card mb-3">
         <div class="card-body">
             <h6 class="card-title">Add Organization</h6>
@@ -80,20 +103,11 @@ else
             </div>
             <div class="mt-3">
                 <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="AddAsync">Add</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" @onclick="() => _showAdd = false">Cancel</button>
             </div>
         </div>
     </div>
-
-    <div class="mb-3" style="max-width: 320px;">
-        <label class="form-label">Filter by Organization Type</label>
-        <select class="form-select" @bind="_filterTypeId" @bind:after="ReloadListAsync">
-            <option value="0">(all)</option>
-            @foreach (var type in _types)
-            {
-                <option value="@type.Id">@type.Name</option>
-            }
-        </select>
-    </div>
+    }
 
     @if (!_loaded)
     {
@@ -101,6 +115,10 @@ else
     }
     else
     {
+        var shown = Filtered();
+        <p class="text-muted small mb-2" aria-live="polite">
+            @shown.Count of @_organizations.Count organization@(_organizations.Count == 1 ? "" : "s")
+        </p>
         <div class="table-responsive">
             <table class="table table-sm align-middle">
                 <thead>
@@ -116,7 +134,7 @@ else
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var org in _organizations)
+                    @foreach (var org in shown)
                     {
                         <tr>
                             <td><a href="@($"/globaladmin/organizations/list/{org.Id}")">@org.Name</a></td>
@@ -131,9 +149,9 @@ else
                             </td>
                         </tr>
                     }
-                    @if (_organizations.Count == 0)
+                    @if (shown.Count == 0)
                     {
-                        <tr><td colspan="8" class="text-muted">None yet.</td></tr>
+                        <tr><td colspan="8" class="text-muted">@(_organizations.Count == 0 ? "None yet." : "None match your search.")</td></tr>
                     }
                 </tbody>
             </table>
@@ -150,6 +168,17 @@ else
     private List<OrganizationTypeSummary> _types = new();
     private List<OrganizationSummary> _organizations = new();
     private int _filterTypeId;
+    private bool _showAdd;
+    private string _searchTerm = "";
+
+    private List<OrganizationSummary> Filtered()
+    {
+        var term = _searchTerm.Trim();
+        if (term == "")
+            return _organizations;
+        bool Has(string? value) => value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
+        return _organizations.Where(o => Has(o.Name) || Has(o.IdentifierValue) || Has(o.ParentOrganizationName) || Has(o.SiteName)).ToList();
+    }
 
     private string _name = "";
     private int _formTypeId;
@@ -224,6 +253,7 @@ else
         _name = "";
         _parentId = "";
         _identifierValue = "";
+        _showAdd = false;
         await OnFormTypeChangedAsync();
         await ReloadListAsync();
     }

@@ -56,13 +56,14 @@ else
         <div class="card shadow-sm mb-3">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
                 <div class="flex-grow-1">
-                    <DivisionRow Division="division" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(division.Id)" Members="_memberCounts.GetValueOrDefault(division.Id)" />
+                    <DivisionRow Division="division" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(division.Id)" Members="_memberCounts.GetValueOrDefault(division.Id)"
+                                 SitesShown="SitesShown(division)" OnToggleSites="() => ToggleSites(division.Id)" />
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => _addLocalUnitModal?.Open(division.Id)">
                     + Add Local Unit
                 </button>
             </div>
-            @if (_showLocalUnits)
+            @if (SitesShown(division))
             {
                 var children = FilteredChildren(division).ToList();
 
@@ -120,6 +121,15 @@ else
 @code {
     private bool _loaded;
     private bool _showLocalUnits;
+
+    // Divisions whose sites were opened one at a time ("2 with websites ▾").
+    private readonly HashSet<Guid> _openDivisions = new();
+    private bool SitesShown(Site division) => _showLocalUnits || _openDivisions.Contains(division.Id);
+    private void ToggleSites(Guid divisionId)
+    {
+        if (!_openDivisions.Remove(divisionId))
+            _openDivisions.Add(divisionId);
+    }
     private string _searchTerm = string.Empty;
     private bool _sortAscending = true;
 
