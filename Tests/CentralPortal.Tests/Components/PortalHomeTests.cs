@@ -209,6 +209,11 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 		var fit = section.QuerySelectorAll(".fit-card h3").Select(h => h.TextContent).ToList();
 		Assert.Equal(["A kind of group", "Your group", "Its own website"], fit);
 		Assert.Contains(section.QuerySelectorAll(".sub-head"), h => h.TextContent.Contains("Getting started"));
+		// Getting started follows the same order: kind, group, then website.
+		var steps = section.QuerySelectorAll(".step-card h3").Select(h => h.TextContent).TakeLast(3).ToList();
+		Assert.Equal(["Find your kind of group", "Find your group", "Join in, or talk to us"], steps);
+		Assert.NotNull(section.QuerySelector("a[href='/organizations#talk-to-us']"));
+		Assert.Contains("oakstreetcivic.org", section.TextContent);
 		Assert.Contains("Step 1", section.TextContent);
 	}
 

@@ -3,7 +3,9 @@
    - What kinds of groups does Central Portal support?
    - What tools does each kind of group get?
    - Which groups of my kind are already here?
-   - Is my kind of group here, and if not, what can I do? *@
+   - Is my kind of group here, and if not, what can I do?
+   - How do I get my group listed, or get a website here? (#talk-to-us, linked
+     from the home page's Getting started) *@
 @using SiteEngine.Entities
 @using WebApp.Components.PortalPages.Tools
 @using WebApp.Services
@@ -76,10 +78,25 @@
         <p class="cp-muted small mb-0">Tools are planned and switched on per community. See <a href="/portal-tools">Tools</a> for what each one does.</p>
     }
 
-    <section class="cp-panel cp-panel-butter">
-        <h2 class="cp-section-title">Don't see your kind of group?</h2>
-        <p class="cp-section-lead">We're still growing. Meanwhile, see who's already here.</p>
-        <a class="cp-btn cp-btn-navy" href="/unit-sites">Browse the Community Directory</a>
+    <section id="talk-to-us" class="cp-panel cp-panel-butter">
+        <h2 class="cp-section-title">Don't see your kind of group? Want a listing or a website?</h2>
+        <p class="cp-section-lead">
+            We add new kinds of groups as they join, and any group can be listed in the directory or have a website here.
+            Tell us:
+        </p>
+        <ul>
+            <li>your group's name and where it is</li>
+            <li>what kind of group it is, and whether it belongs to a bigger one (a council, league or national body)</li>
+            <li>what you'd like: a listing, a website, or both, and any website or domain you already have</li>
+            <li>for a new kind of group: what you call your levels and your year, and the yearly tasks you have to keep up with</li>
+        </ul>
+        <div class="d-flex flex-wrap gap-2">
+            @if (!string.IsNullOrWhiteSpace(_contactEmail))
+            {
+                <a class="cp-btn cp-btn-navy" href="@($"mailto:{_contactEmail}?subject={Uri.EscapeDataString("Central Portal: our group")}")">Email us</a>
+            }
+            <a class="cp-btn cp-btn-outline" href="/unit-sites">Browse the Community Directory</a>
+        </div>
     </section>
 </div>
 
@@ -87,6 +104,7 @@
     private static readonly string[] Tiles = ["", "cp-icon-tile--yellow", "cp-icon-tile--green", "cp-icon-tile--purple", "cp-icon-tile--orange"];
 
     private bool _loaded;
+    private string? _contactEmail;
     private List<OrganizationType> _organizationTypes = new();
     // Only communities listed in the directory count, never private or pending ones.
     private Dictionary<int, int> _publicCounts = new();
@@ -94,6 +112,9 @@
     protected override async Task OnInitializedAsync()
     {
         _organizationTypes = await DashboardService.GetOrganizationTypesAsync();
+        // The address our emails ask replies to; the contact address until
+        // there's a proper one (or a request form).
+        _contactEmail = (await DashboardService.GetPortalConfigAsync())?.SmtpReplyToAddress?.Trim();
         _publicCounts = (await OrganizationService.GetDirectoryOrganizationsAsync())
             .GroupBy(o => o.OrganizationTypeId)
             .ToDictionary(g => g.Key, g => g.Count());
