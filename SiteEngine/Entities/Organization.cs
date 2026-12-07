@@ -63,6 +63,13 @@ public class Organization
 	// launch sets this to Pending explicitly.
 	public OrganizationVisibility Visibility { get; set; } = OrganizationVisibility.Public;
 
+	// Outreach (Global Admin only, never public): where we stand with this
+	// group, when to follow up, and running notes. Bare minimum for now; see
+	// OutreachStage and md/LaunchFocus.md "Future idea: Outreach".
+	public OutreachStage OutreachStage { get; set; }
+	public DateOnly? OutreachFollowUpOn { get; set; }
+	public string? OutreachNotes { get; set; }
+
 	// External identifier value — e.g. a PTA's familiar "00000000" PTA ID #.
 	// Whether this is used at all, and whether it's required, is a policy on
 	// OrganizationType (OrganizationType.IdentifierRequirement), not fixed

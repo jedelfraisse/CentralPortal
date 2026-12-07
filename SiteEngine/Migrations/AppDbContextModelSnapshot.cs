@@ -365,6 +365,16 @@ namespace SiteEngine.Migrations
                     b.Property<int>("OrganizationTypeId")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly?>("OutreachFollowUpOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("OutreachNotes")
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("OutreachStage")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("ParentOrganizationId")
                         .HasColumnType("uniqueidentifier");
 

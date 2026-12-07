@@ -150,6 +150,10 @@ Framework yet, so its next promotion carries those database migrations too.
   Fonts for now.
 - **How Central Portal is funded** (see "Future idea: Funding Central Portal"
   below). Needs research first.
+- **Outreach** to groups we'd like to bring on (see "Future idea: Outreach"
+  below). A bare minimum is built.
+- **Data rights: export and delete** for organizations and people (see
+  md/DataRights.md). Design principles are set now; the features come next.
 
 ## Future idea: Milestones and organizational memory
 
@@ -305,3 +309,37 @@ ads; which pages carry them (portal pages only, or unit sites too); how other
 free community platforms fund themselves (donations, grants, a nonprofit or
 fiscal sponsor, an optional paid tier for extras); and what running costs
 (hosting, email sending) need to be covered.
+
+## Future idea: Outreach
+
+Keeping track of groups we're reaching out to about joining Central Portal or
+getting a website: a small pipeline of our own, like a CRM, without assuming
+HubSpot or any other tool (CLAUDE.md §0a).
+
+**Built (bare minimum):** an **Outreach** tab on each Organization (Global Admin
+only) with a **stage** (Not tracking, Prospect, Contacted, Interested, Setting
+up, Active, Not interested), a **next follow-up** date and free-text **notes**.
+The Organizations list shows the stage as a badge and can filter to "Being
+tracked" or "Follow-ups due". A prospect we don't want listed yet is set to
+Directory Visibility **Private**; outreach and listing are separate on purpose.
+
+**Ground rules:** it's our data about them, not theirs. It never appears on
+the group's page or to its members, and it's separate from their member list.
+Contact details we keep are personal data, so they're covered by export and
+deletion (md/DataRights.md).
+
+**To build on it:**
+
+- **Contacts:** the people we talk to (name, role, email, phone), separate from
+  the group's public contact in its Info.
+- **A notes log** of dated entries recording who wrote each, instead of one text
+  box; later, logging emails sent from Central Portal automatically.
+- **Owner** per group, when more than one person does outreach.
+- **Import as prospects:** an option on Import a list to add rows as Private
+  prospects (e.g. all 78 Virginia Beach schools in one go).
+- **A "Follow-ups due" reminder** on the Global Admin overview, and an email
+  digest.
+- **Hand-off:** when a prospect becomes Active, offer to create its website
+  (Website & branding tab) and invite its first admin.
+- **A CRM integration** as a Tool, if we ever use one, with records carrying
+  their source.

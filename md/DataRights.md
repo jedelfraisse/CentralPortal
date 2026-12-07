@@ -1,0 +1,112 @@
+# Data Rights: Export and Delete
+
+Central Portal holds information about groups and the people in them. Any group
+or person should be able to **get a copy** of what we hold and **have it
+deleted**, and get that copy *before* it's deleted. We're early in development,
+so this is designed in now rather than bolted on later. Summary in CLAUDE.md §0d.
+
+Status: **principles set; features not built yet.** Not legal advice. Have a
+lawyer review this before launch, especially the parts on which laws apply.
+
+## Which laws, roughly
+
+- **Virginia: VCDPA** (Consumer Data Protection Act, in force since 2023). As we
+  understand it, it applies to businesses handling the data of 100,000+ Virginia
+  residents a year, or 25,000+ when over half their revenue comes from selling
+  data. Nonprofits are exempt. Central Portal may well be outside it today
+  (small, no data sales, possibly a nonprofit later), but we'll follow its rules
+  anyway: they're reasonable, and growth or a change in setup could bring us in.
+  Rights: **access, correct, delete, get a portable copy, and opt out** of
+  targeted advertising, data sales and profiling. Answer within **45 days**.
+- **GDPR** (EU). We don't serve the EU, but it's the strictest common standard,
+  and anyone can visit. Its rights are similar, plus a **one-month** answer time.
+- **COPPA** (US, under 13). Already shapes md/YoungMembers.md: no logins under
+  13, and guardians manage young members' data. Deletion requests for a young
+  member come from their guardian.
+
+**Our working rule:** meet the strictest of these for everyone. Answer within
+**30 days**, collect as little as we can, never sell data, and never do ad
+tracking (md/LaunchFocus.md, "Funding Central Portal").
+
+## What we hold today
+
+| Data | Belongs to | Where |
+|---|---|---|
+| Organization: name, IDs, description, Info (address, phone, contact email, meetings, join link), links | The organization | `Organizations`, `OrganizationLinks` |
+| Outreach notes and contacts (Global Admin only) | The organization (and the contact people) | `Organizations.Outreach*` |
+| Hosted site: settings, branding, content, uploaded logos and images | The organization | `Sites`, `SiteContentItems`, `wwwroot/uploads/...`, `generated-logos` |
+| Account: email, name, phone | The person | `AspNetUsers`, `SiteUsers` |
+| Memberships and roles | The person, within an organization | `SiteUserRoles` |
+| Sign-in history: time, IP address, browser, referring site | The person | `LoginHistory` |
+| Email failure log (addresses masked) | Nobody identifiable | `logs/email-errors.log` |
+| Database backups (host) | Copies of all of the above | Host's backup rotation |
+
+Keep this table current: **any new feature that stores personal data adds its row
+here**, and gets included in export and delete (see "Rules for new features").
+
+## Export ("give me a copy")
+
+- **Organization export:** a single download (`.zip`) with the organization's
+  data as JSON (readable and re-importable), a plain-language summary, and its
+  files (logos, images, content). It includes its hosted site, links, Info,
+  members and roles (names, emails and roles, no sign-in history), and our
+  outreach notes about it.
+- **Person export:** their account, profile, memberships and roles in every
+  group, and their own sign-in history.
+- **Who can ask:** a group's admins for an organization export; a person for
+  their own; a guardian for a young member's.
+- **How:** Global Admin generates it (and later a self-serve button). The download
+  link is single-use and expires, and every export is logged.
+
+## Delete
+
+- **Organization delete** becomes a deliberate flow, not just a button:
+  1. Show **what will be deleted**: its site, content, files, links, members'
+     roles in it, grants and child organizations, with counts.
+  2. **Offer the export first** (and record whether it was taken).
+  3. **Confirm by typing the organization's name.**
+  4. Delete everything it owns, **including its hosted site** (today the site is
+     left behind, and startup's `BackfillOrganizations` would then recreate an
+     Organization for it). People's accounts stay, since they may belong to
+     other groups; only their roles in this group go.
+  5. Keep a **deletion record** with no personal data: what was deleted, when,
+     by whom, and on whose request.
+- **Child organizations:** never deleted silently. Delete or reparent each first,
+  as today.
+- **Person delete:** removes their account, profile, memberships and sign-in
+  history. A young member is deleted at their guardian's request. Where a group
+  needs a record (e.g. "a board member approved this budget"), the name is
+  replaced with "Former member" rather than leaving a gap.
+- **Backups:** deleted data disappears from the host's backups as they rotate out.
+  State that rotation period in the privacy notice. Never restore a deleted
+  group's data from a backup without a new request from them.
+- **Soft delete first?** A short grace period (e.g. 14 days hidden, then purged)
+  guards against mistakes. Decide when building; if used, say so in the notice.
+
+## Keep less to begin with
+
+- **Sign-in history:** keep about 12 months, then summarise or delete (IP
+  addresses especially). `LoginHistorySummary` already exists for counts.
+- **Arrival cookie** (`cp_arrived_from`, 1 day) and sign-in tracking go in the
+  privacy notice (already on the to-do list).
+- **Outreach contacts:** delete when a group says it's not interested and asks us
+  to stop, or after a period with no contact.
+
+## Rules for new features
+
+1. Every record that holds personal data **belongs to an Organization or a
+   Person**, so it can be found, exported and deleted.
+2. Add it to the **"What we hold"** table above.
+3. Include it in **export** and **delete** when the feature is built.
+4. Records from an integration carry their source (CLAUDE.md §0a). Deleting
+   ours doesn't delete theirs: say so, and point to the other system.
+5. Collect the least that works, especially for young members (§0c).
+
+## Still to do
+
+- Privacy notice page (public): what we collect, why, how long we keep it,
+  rights and how to use them, and the contact (support@centralportal.org).
+- Organization export and the guarded delete flow (above).
+- Person export and delete.
+- Retention clean-up job (sign-in history).
+- Lawyer review before launch.

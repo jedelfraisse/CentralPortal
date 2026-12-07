@@ -41,6 +41,11 @@ else
                     <option value="@type.Id">@type.Name</option>
                 }
             </select>
+            <select class="form-select" style="width: auto;" aria-label="Filter by outreach" @bind="_outreachFilter">
+                <option value="@OutreachFilter.All">Any outreach</option>
+                <option value="@OutreachFilter.Tracked">Being tracked</option>
+                <option value="@OutreachFilter.Due">Follow-ups due</option>
+            </select>
         </div>
         <div class="d-flex gap-2">
             <a class="btn btn-sm btn-outline-secondary" href="/globaladmin/organizations/import">Import a list</a>
@@ -137,7 +142,13 @@ else
                     @foreach (var org in shown)
                     {
                         <tr>
-                            <td><a href="@($"/globaladmin/organizations/list/{org.Id}")">@org.Name</a></td>
+                            <td>
+                                <a href="@($"/globaladmin/organizations/list/{org.Id}")">@org.Name</a>
+                                @if (org.OutreachStage != OutreachStage.None)
+                                {
+                                    <span class="badge text-bg-light border ms-1">@OutreachPanel.StageLabel(org.OutreachStage)@(org.OutreachFollowUpOn is { } on ? $" · follow up {on:MMM d}" : "")</span>
+                                }
+                            </td>
                             <td>@(org.IdentifierValue ?? "—")</td>
                             <td>@org.OrganizationTypeName</td>
                             <td>@org.OrganizationLevelName <span class="text-muted">(@org.LevelRank)</span></td>
@@ -171,13 +182,23 @@ else
     private bool _showAdd;
     private string _searchTerm = "";
 
+    private enum OutreachFilter { All, Tracked, Due }
+    private OutreachFilter _outreachFilter;
+
     private List<OrganizationSummary> Filtered()
     {
         var term = _searchTerm.Trim();
-        if (term == "")
-            return _organizations;
+        var today = DateOnly.FromDateTime(DateTime.Today);
         bool Has(string? value) => value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
-        return _organizations.Where(o => Has(o.Name) || Has(o.IdentifierValue) || Has(o.ParentOrganizationName) || Has(o.SiteName)).ToList();
+        return _organizations
+            .Where(o => term == "" || Has(o.Name) || Has(o.IdentifierValue) || Has(o.ParentOrganizationName) || Has(o.SiteName))
+            .Where(o => _outreachFilter switch
+            {
+                OutreachFilter.Tracked => o.OutreachStage != OutreachStage.None,
+                OutreachFilter.Due => o.OutreachFollowUpOn is { } on && on <= today,
+                _ => true,
+            })
+            .ToList();
     }
 
     private string _name = "";

@@ -20,7 +20,8 @@ public record OrganizationSummary(
 	Guid? SiteId, string? SiteName, string? SiteHostname, string? SiteDomain,
 	string? ExternalUrl, OrganizationVisibility Visibility,
 	int ChildCount,
-	SiteStatus? SiteStatus = null)
+	SiteStatus? SiteStatus = null,
+	OutreachStage OutreachStage = OutreachStage.None, DateOnly? OutreachFollowUpOn = null)
 {
 	// Computed, not stored — see OrganizationPublicExperience-Phase1.md's
 	// "Resolved Decisions". Never let this drift out of sync with
@@ -402,7 +403,8 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.Site != null ? o.Site.Hostname : null, o.Site != null ? o.Site.Domain : null,
 				o.ExternalUrl, o.Visibility,
 				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
-				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null))
+				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null,
+				o.OutreachStage, o.OutreachFollowUpOn))
 			.ToListAsync(cancellationToken);
 	}
 
@@ -421,7 +423,8 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.Site != null ? o.Site.Hostname : null, o.Site != null ? o.Site.Domain : null,
 				o.ExternalUrl, o.Visibility,
 				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
-				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null))
+				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null,
+				o.OutreachStage, o.OutreachFollowUpOn))
 			.FirstOrDefaultAsync(cancellationToken);
 	}
 
@@ -463,7 +466,8 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.Site != null ? o.Site.Hostname : null, o.Site != null ? o.Site.Domain : null,
 				o.ExternalUrl, o.Visibility,
 				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
-				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null))
+				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null,
+				o.OutreachStage, o.OutreachFollowUpOn))
 			.ToListAsync(cancellationToken);
 	}
 
@@ -642,6 +646,36 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 	// deleting the row" rule being a purely explicit, admin-driven action:
 	// here it's an unavoidable side effect of the Organization itself going
 	// away, not a policy decision.
+	// Outreach tab (Global Admin only): our pipeline with this group.
+	public record Outreach(OutreachStage Stage, DateOnly? FollowUpOn, string? Notes);
+
+	public async Task<Outreach?> GetOutreachAsync(Guid organizationId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		return await db.Organizations.Where(o => o.Id == organizationId)
+			.Select(o => new Outreach(o.OutreachStage, o.OutreachFollowUpOn, o.OutreachNotes))
+			.FirstOrDefaultAsync(cancellationToken);
+	}
+
+	public async Task<OrgOpResult> SaveOutreachAsync(Guid organizationId, Outreach outreach, CancellationToken cancellationToken = default)
+	{
+		var notes = string.IsNullOrWhiteSpace(outreach.Notes) ? null : outreach.Notes.Trim();
+		if (notes?.Length > 8000)
+			return new OrgOpResult(false, "Notes are limited to 8,000 characters.");
+
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var org = await db.Organizations.FirstOrDefaultAsync(o => o.Id == organizationId, cancellationToken);
+		if (org is null)
+			return new OrgOpResult(false, "Organization not found.");
+
+		org.OutreachStage = outreach.Stage;
+		org.OutreachFollowUpOn = outreach.FollowUpOn;
+		org.OutreachNotes = notes;
+		org.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(cancellationToken);
+		return new OrgOpResult(true, null);
+	}
+
 	public async Task<OrgOpResult> DeleteOrganizationAsync(Guid id, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);

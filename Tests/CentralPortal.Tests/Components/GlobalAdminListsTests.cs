@@ -73,4 +73,31 @@ public class GlobalAdminListsTests : Bunit.TestContext, IDisposable
 		cut.Find("button.btn-link").Click();
 		Assert.True(toggled);
 	}
+
+	// Outreach: our own pipeline, saved per group; the list can show just
+	// the follow-ups that are due.
+	[Fact]
+	public async Task Outreach_is_saved_and_due_follow_ups_can_be_listed()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var due = _db.AddOrganization("Arrowhead Elementary PTA", pta);
+		var later = _db.AddOrganization("Bayside Middle PTA", pta);
+		_db.AddOrganization("Cooke Elementary PTA", pta);
+		var service = Services.GetRequiredService<OrganizationService>();
+		var today = DateOnly.FromDateTime(DateTime.Today);
+
+		Assert.True((await service.SaveOutreachAsync(due.Id, new(OutreachStage.Contacted, today, " Called the president. "))).Success);
+		await service.SaveOutreachAsync(later.Id, new(OutreachStage.Prospect, today.AddDays(14), null));
+
+		var saved = await service.GetOutreachAsync(due.Id);
+		Assert.Equal(new OrganizationService.Outreach(OutreachStage.Contacted, today, "Called the president."), saved);
+
+		var cut = RenderComponent<OrganizationsList>();
+		cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+		cut.Find("select[aria-label='Filter by outreach']").Change("Due");
+
+		var row = Assert.Single(cut.FindAll("tbody tr"));
+		Assert.Contains("Arrowhead", row.TextContent);
+		Assert.Contains("Contacted", row.TextContent);
+	}
 }

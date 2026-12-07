@@ -1,0 +1,95 @@
+@* Questions this panel answers:
+   - Where do we stand with this group (prospect, contacted, interested...)?
+   - When should we follow up, and what happened last time?
+   The "Outreach" tab on OrganizationDetail. Global Admin only, never shown on
+   the group's public page or to its members. Bare minimum for now (stage,
+   follow-up date, notes); see md/LaunchFocus.md "Future idea: Outreach". *@
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject OrganizationService OrganizationService
+
+<div style="max-width: 720px;">
+    <p class="text-muted small">
+        Our own notes about reaching out to this group. Only Global Admins see this; it never appears on the
+        group's page. To keep a prospect out of the public directory, set its Directory Visibility to Private
+        on the Description tab.
+    </p>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_saved)
+    {
+        <div class="alert alert-success">Outreach saved.</div>
+    }
+
+    <div class="row g-2">
+        <div class="col-md-6">
+            <label class="form-label" for="outreach-stage">Stage</label>
+            <select id="outreach-stage" class="form-select" @bind="_stage">
+                @foreach (var stage in Enum.GetValues<OutreachStage>())
+                {
+                    <option value="@stage">@StageLabel(stage)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="outreach-followup">Next follow-up</label>
+            <input id="outreach-followup" type="date" class="form-control" @bind="_followUpOn" />
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="outreach-notes">Notes</label>
+            <textarea id="outreach-notes" class="form-control" rows="8" @bind="_notes"
+                      placeholder="2026-12-07 Called Mrs. Smith; board meets the 12th, call back after."></textarea>
+            <div class="form-text">Newest first is easiest to read. Who you talked to, what they said, what's next.</div>
+        </div>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm mt-3" disabled="@_saving" @onclick="SaveAsync">Save</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid OrganizationId { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private OutreachStage _stage;
+    private DateOnly? _followUpOn;
+    private string? _notes;
+    private bool _saving;
+    private bool _saved;
+    private string? _error;
+
+    public static string StageLabel(OutreachStage stage) => stage switch
+    {
+        OutreachStage.None => "Not tracking",
+        OutreachStage.SettingUp => "Setting up",
+        OutreachStage.NotInterested => "Not interested",
+        _ => stage.ToString(),
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (await OrganizationService.GetOutreachAsync(OrganizationId) is { } outreach)
+        {
+            _stage = outreach.Stage;
+            _followUpOn = outreach.FollowUpOn;
+            _notes = outreach.Notes;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _saved = false;
+        _error = null;
+        var result = await OrganizationService.SaveOutreachAsync(OrganizationId, new(_stage, _followUpOn, _notes));
+        _saving = false;
+        if (!result.Success)
+        {
+            _error = result.Error;
+            return;
+        }
+        _saved = true;
+        await OnChanged.InvokeAsync();
+    }
+}

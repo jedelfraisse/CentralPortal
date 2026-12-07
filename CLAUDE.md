@@ -48,6 +48,14 @@ Many groups have young members: Scouts, youth sports, and PTA (students can be m
 - **Fixed protections:** young members never appear publicly, there are no private adult-to-young-member messages (guardians get a copy), collect as little as possible, and guardian control ends at 18.
 - Build this into the membership move to Organizations (§1a); not needed for the first PTA site.
 
+### **0d. Groups and people can take their data and leave**
+
+Any organization or person can get a copy of what we hold and have it deleted, with the copy offered first. Design in [md/DataRights.md](md/DataRights.md) (VCDPA, GDPR and COPPA in mind; we meet the strictest for everyone and answer within 30 days).
+
+- **Every record with personal data belongs to an Organization or a Person**, so it can be found, exported and deleted. A new feature that stores personal data adds itself to md/DataRights.md's "What we hold" table and to export and delete.
+- **Deleting an organization deletes everything it owns, including its hosted site**, after showing what will go, offering the export and confirming by name. It keeps only a deletion record with no personal data. People's accounts stay; their roles in that group go.
+- **Collect less, keep less:** no data sales, no ad tracking, sign-in history kept about a year.
+
 ---
 
 ## **1. Site Hierarchy**

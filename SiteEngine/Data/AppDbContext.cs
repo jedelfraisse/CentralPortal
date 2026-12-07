@@ -346,6 +346,7 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 			entity.Property(x => x.ContactEmail).HasMaxLength(256);
 			entity.Property(x => x.MeetingInfo).HasMaxLength(500);
 			entity.Property(x => x.JoinUrl).HasMaxLength(512);
+			entity.Property(x => x.OutreachNotes).HasMaxLength(8000);
 
 			entity.HasOne(x => x.OrganizationType)
 				.WithMany()
