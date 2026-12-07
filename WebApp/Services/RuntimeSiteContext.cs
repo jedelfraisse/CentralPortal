@@ -38,7 +38,21 @@ public class RuntimeSiteContext
 			?? await db.Sites.FirstOrDefaultAsync(s => s.SiteType == SiteType.Portal);
 
 		_portalDomain = (await db.PortalConfigs.FirstOrDefaultAsync())?.PortalDomain;
+
+		// The site's public community page, if it has one: where a site that
+		// isn't live sends visitors (see GetDirectoryRedirectUrl).
+		_communityKey = null;
+		if (CurrentSite is { SiteType: not SiteType.Portal })
+		{
+			var org = await db.Organizations
+				.Where(o => o.SiteId == CurrentSite.Id && o.Visibility == OrganizationVisibility.Public)
+				.Select(o => new { o.Id, o.IdentifierValue })
+				.FirstOrDefaultAsync();
+			_communityKey = org is null ? null : org.IdentifierValue ?? org.Id.ToString();
+		}
 	}
+
+	private string? _communityKey;
 
 	// Statuses whose hosted subdomain shouldn't render the live layout at all:
 	// Pending (not launched yet), ActiveListed (SiteStatus's own doc comment
@@ -63,7 +77,9 @@ public class RuntimeSiteContext
 		if (!StatusesRedirectToDirectory.Contains(CurrentSite.SiteStatus))
 			return null;
 
-		var url = SiteUrlHelper.BuildDirectoryDetailUrl(CurrentSite.PtaId, _portalDomain);
+		var url = _communityKey is not null
+			? SiteUrlHelper.BuildCommunityUrl(_communityKey, _portalDomain)
+			: SiteUrlHelper.BuildDirectoryDetailUrl(CurrentSite.PtaId, _portalDomain);
 		return string.IsNullOrEmpty(url) ? null : url;
 	}
 

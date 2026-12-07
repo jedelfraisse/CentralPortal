@@ -103,10 +103,6 @@ else
             : _children.Where(o => o.Name.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
     // Each group's public page lives on the portal (/communities/...).
-    private string CommunityUrl(OrganizationSummary org)
-    {
-        var path = $"/communities/{Uri.EscapeDataString(org.IdentifierValue ?? org.Id.ToString())}";
-        var portal = _portalDomain?.Trim().Split(':')[0];
-        return string.IsNullOrEmpty(portal) ? path : $"https://{portal}{path}";
-    }
+    private string CommunityUrl(OrganizationSummary org) =>
+        SiteUrlHelper.BuildCommunityUrl(org.IdentifierValue ?? org.Id.ToString(), _portalDomain);
 }

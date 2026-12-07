@@ -19,13 +19,16 @@ public record OrganizationSummary(
 	Guid? ParentOrganizationId, string? ParentOrganizationName,
 	Guid? SiteId, string? SiteName, string? SiteHostname, string? SiteDomain,
 	string? ExternalUrl, OrganizationVisibility Visibility,
-	int ChildCount)
+	int ChildCount,
+	SiteStatus? SiteStatus = null)
 {
 	// Computed, not stored — see OrganizationPublicExperience-Phase1.md's
 	// "Resolved Decisions". Never let this drift out of sync with
 	// SiteId/ExternalUrl by making it a real column; derive it instead.
+	// Hosted only once the linked site is actually live: a Pending or
+	// Inactive site just bounces visitors back to the directory.
 	public PresenceType PresenceType =>
-		SiteId is not null ? PresenceType.Hosted
+		SiteId is not null && SiteStatus is SiteEngine.Enums.SiteStatus.Active or SiteEngine.Enums.SiteStatus.MembersOnly ? PresenceType.Hosted
 		: ExternalUrl is not null ? PresenceType.External
 		: PresenceType.DirectoryOnly;
 }
@@ -398,7 +401,8 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.SiteId, o.Site != null ? o.Site.SiteName : null,
 				o.Site != null ? o.Site.Hostname : null, o.Site != null ? o.Site.Domain : null,
 				o.ExternalUrl, o.Visibility,
-				db.Organizations.Count(c => c.ParentOrganizationId == o.Id)))
+				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
+				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null))
 			.ToListAsync(cancellationToken);
 	}
 
@@ -416,7 +420,8 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.SiteId, o.Site != null ? o.Site.SiteName : null,
 				o.Site != null ? o.Site.Hostname : null, o.Site != null ? o.Site.Domain : null,
 				o.ExternalUrl, o.Visibility,
-				db.Organizations.Count(c => c.ParentOrganizationId == o.Id)))
+				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
+				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null))
 			.FirstOrDefaultAsync(cancellationToken);
 	}
 
@@ -457,7 +462,8 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				o.SiteId, o.Site != null ? o.Site.SiteName : null,
 				o.Site != null ? o.Site.Hostname : null, o.Site != null ? o.Site.Domain : null,
 				o.ExternalUrl, o.Visibility,
-				db.Organizations.Count(c => c.ParentOrganizationId == o.Id)))
+				db.Organizations.Count(c => c.ParentOrganizationId == o.Id),
+				o.Site != null ? (SiteStatus?)o.Site.SiteStatus : null))
 			.ToListAsync(cancellationToken);
 	}
 
@@ -468,6 +474,19 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 	// including ones whose Type never uses an identifier at all. Only
 	// publicly visible Organizations resolve; anything else 404s the same as
 	// "not found", same idiom as DashboardService.GetSiteDetailsAsync.
+	// The public community page key (identifier, else Id) for the
+	// Organization linked to the Site with this PTA ID, if it's public. Lets
+	// old /unit-sites/{PtaId} links land on the community page.
+	public async Task<string?> GetCommunityKeyForPtaIdAsync(string ptaId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var org = await db.Organizations
+			.Where(o => o.Site != null && o.Site.PtaId == ptaId && o.Visibility == OrganizationVisibility.Public)
+			.Select(o => new { o.Id, o.IdentifierValue })
+			.FirstOrDefaultAsync(cancellationToken);
+		return org is null ? null : org.IdentifierValue ?? org.Id.ToString();
+	}
+
 	public async Task<OrganizationSummary?> GetOrganizationByIdentifierAsync(string identifier, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);

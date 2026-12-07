@@ -2,11 +2,13 @@
 @* Questions this page answers:
    - What is this Division or Local Unit, and where is its website?
    - Which Local Units belong to this Division?
-   Purpose: legacy profile by PTA ID; hosted (Active) sites redirect straight to their own site. *@
+   Purpose: legacy profile by PTA ID. A site with a public community page goes
+   there instead; hosted (Active) sites redirect straight to their own site. *@
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject DashboardService DashboardService
 @inject NavigationManager NavigationManager
+@inject OrganizationService OrganizationService
 
 <PageTitle>@(_site?.SiteName ?? "Community") — Central Portal</PageTitle>
 
@@ -115,6 +117,14 @@
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
+
+        // One page per community: the Organization's public page wins.
+        if (await OrganizationService.GetCommunityKeyForPtaIdAsync(PtaId) is { } communityKey)
+        {
+            NavigationManager.NavigateTo(SiteUrlHelper.BuildCommunityUrl(communityKey, null), replace: true);
+            return;
+        }
+
         _site = await DashboardService.GetSiteDetailsAsync(PtaId);
         _loading = false;
 

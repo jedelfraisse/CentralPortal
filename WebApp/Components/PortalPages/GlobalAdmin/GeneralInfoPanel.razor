@@ -1,5 +1,5 @@
 @* The "General information" tab on OrganizationDetail: the community's own
-   Fast info (address, meetings, contact, join link) and its links (any platform). Field names come from the
+   Info (address, meetings, contact, join link) and its links (any platform). Field names come from the
    community's Organization Type, so a Scout troop and a PTA each see their own
    words. Everything is optional; the public page shows only what's filled in. *@
 @using SiteEngine.Entities
@@ -8,9 +8,9 @@
 @inject FastInfoService FastInfoService
 
 <p class="text-muted">
-    The at-a-glance details and links on this community's public page, under <strong>Fast info</strong>.
+    The at-a-glance details and links on this community's public page, under <strong>Info</strong>.
     Leave anything blank that doesn't apply; blank fields are hidden. Which fields appear, and what
-    they're called, is set for each Organization Type under Organization Types &rarr; Fast info.
+    they're called, is set for each Organization Type under Organization Types &rarr; Info.
 </p>
 
 @if (!_loaded)
@@ -64,7 +64,7 @@ else
             <h6 class="mt-4 mb-1">@Label(FastInfoFields.Links)</h6>
             <p class="form-text mt-0">
                 Any links the community wants people to have: Facebook, Instagram, SignUpGenius, GiveBacks, Scoutbook,
-                Eventbrite, a Google Form... Shown in Fast info and in the footer of the community's site.
+                Eventbrite, a Google Form... Shown under Info and in the footer of the community's site.
             </p>
             @if (_links.Count > 0)
             {

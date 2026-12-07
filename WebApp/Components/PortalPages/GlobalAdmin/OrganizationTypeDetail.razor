@@ -22,7 +22,7 @@ else if (_type is null)
 else
 {
     <AdminPageHeader Title="@_type.Name" BackHref="/globaladmin/organizations" BackText="Organization Types"
-                     Description="This kind of community: its description, levels, cycles, the words it uses and its Fast info." />
+                     Description="This kind of community: its description, levels, cycles, the words it uses and what its Info box shows." />
 
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item">
@@ -47,7 +47,7 @@ else
         </li>
         <li class="nav-item">
             <button type="button" class="nav-link @(_activeTab == Tab.FastInfo ? "active" : "")" @onclick='() => _activeTab = Tab.FastInfo'>
-                Fast info
+                Info
             </button>
         </li>
     </ul>

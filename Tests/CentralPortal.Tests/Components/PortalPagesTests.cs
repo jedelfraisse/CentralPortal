@@ -215,6 +215,38 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 	}
 
 	[Fact]
+	public void A_linked_site_counts_as_a_website_only_once_it_is_live()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		using (var db = _db.CreateContext()) { db.PortalConfigs.Add(new PortalConfig { Id = SiteEngine.Data.SeedData.DefaultGlobalConfigId, PortalName = "Central Portal", PortalDomain = "centralportal.org" }); db.SaveChanges(); }
+		var site = _db.AddSite("Luxford Elementary");
+		var org = _db.AddOrganization("Luxford Elementary PTA", pta, identifier: "00014541");
+		Update<Site>(site.Id, s => { s.Hostname = "luxford"; s.SiteStatus = SiteStatus.Pending; });
+		Update<Organization>(org.Id, o => o.SiteId = site.Id);
+
+		var pending = RenderComponent<Details>(p => p.Add(x => x.Identifier, "00014541"));
+		Assert.DoesNotContain("Website", pending.Find(".cp-profile-side").TextContent);
+
+		Update<Site>(site.Id, s => s.SiteStatus = SiteStatus.Active);
+		var live = RenderComponent<Details>(p => p.Add(x => x.Identifier, "00014541"));
+		Assert.Contains("Website", live.Find(".cp-profile-side").TextContent);
+	}
+
+	[Fact]
+	public void Old_pta_id_link_lands_on_the_community_page()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var site = _db.AddSite("Luxford Elementary");
+		var org = _db.AddOrganization("Luxford Elementary PTA", pta, identifier: "00014541");
+		Update<Organization>(org.Id, o => o.SiteId = site.Id);
+		var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+
+		RenderComponent<WebApp.Components.PortalPages.UnitSites.Details>(p => p.Add(x => x.PtaId, site.PtaId));
+
+		Assert.EndsWith("/communities/00014541", nav.Uri);
+	}
+
+	[Fact]
 	public void Profile_shows_the_identifier_with_its_types_label()
 	{
 		var pta = _db.AddOrganizationType("PTA");

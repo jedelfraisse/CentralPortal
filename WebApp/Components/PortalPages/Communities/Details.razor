@@ -4,7 +4,7 @@
    - Where is its website, and how else can I reach, join or follow it?
    - Which groups belong to it?
    Header stays small (name and type). Every detail lives in the body's
-   "Fast info" card: which fields, their names and order are set per
+   "Info" card: which fields, their names and order are set per
    Organization Type (Global Admin), and only filled-in fields show. *@
 @using SiteEngine.Enums
 @using WebApp.Services
@@ -41,8 +41,8 @@
             </Leading>
         </PageHero>
 
-        @* With a description (or child communities) they lead and Fast info sits
-           to the right; without, Fast info is the main box, full width. *@
+        @* With a description (or child communities) they lead and Info sits
+           to the right; without, Info is the main box, full width. *@
         <div class="cp-profile">
             @if (!string.IsNullOrWhiteSpace(_org.Description) || _children.Count > 0)
             {
@@ -79,8 +79,8 @@
 
             @if (_fastInfo is { IsEmpty: false })
             {
-                <aside class="cp-panel cp-profile-side" aria-label="Fast info">
-                    <h2 class="cp-section-title">Fast info</h2>
+                <aside class="cp-panel cp-profile-side" aria-label="Info">
+                    <h2 class="cp-section-title">Info</h2>
                     @if (_fastInfo.Items.Count > 0)
                     {
                         <dl class="cp-fact-list">

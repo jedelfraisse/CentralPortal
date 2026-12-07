@@ -28,13 +28,13 @@ Groups use different tools — GiveBacks, SignUpGenius, Scoutbook, Eventbrite, M
 - **No platform-specific columns or labels in core entities.** Model the generic thing (a link with a label and a kind, a join/donate link, a membership) and let a specific platform be one value of it. Community links are `OrganizationLink` rows (label, URL, `LinkKind`), any platform. (The old `Site` columns `GiveBacksURL`, `SignUpGeniusURL`, `FaceBookURL`, `TwitterURL`, `InstagramURL` are retired: `SeedData.MoveLegacySiteLinks` copies them once and clears them; drop the columns in a later migration. Still-PTA-specific: `Site.PtaId`, the PTA logo generator, Division footers' State/National PTA links — generalize them when touched.)
 - **Integrations are Tools** (§6): a GiveBacks import or Scoutbook sync is a tool that feeds the same core records.
 - **Records that can come from elsewhere carry their source** (members, events, volunteer shifts, tasks, communications): which system it came from, its id there, and a link back. Add this when each feature is built — dashboards and reports must work the same whether data originated in Central Portal or an integration.
-- **Use each Organization Type's own words** (Levels, Operational Cycles, Fast info labels) rather than PTA terms.
+- **Use each Organization Type's own words** (Levels, Operational Cycles, Info labels) rather than PTA terms.
 
 ### **0b. Help groups stay on track and keep what they know**
 
 Processes and deadlines often live only in current leaders' heads and are lost at every handoff. Central Portal should hold them: configurable **milestones, rules, reminders, checklists, recurring processes, due dates and escalations** — e.g. PTA membership drives, budget approval timelines, board elections, annual filings, Scout rechartering, event planning schedules.
 
-- **Templates per Organization Type** (like Fast info), with due dates **relative to Operational Cycles** ("30 days after the school year starts"), so each year's dates compute themselves.
+- **Templates per Organization Type** (like Info), with due dates **relative to Operational Cycles** ("30 days after the school year starts"), so each year's dates compute themselves.
 - **Instantiated per Organization per cycle**, recording owner, due date, reminders, completion and notes — that history is what the next leaders inherit.
 - **Escalation to a parent organization goes through `ParentAccessGrant`** — never an implicit cascade (§1a).
 - Post-launch (see [md/LaunchFocus.md](md/LaunchFocus.md)); it must not delay the first unit site.
@@ -76,7 +76,7 @@ As of Phase 1 (complete — this section is the current source of truth; the ori
 
 Managed at Global Admin → Organizations (`/globaladmin/organizations/**`, `OrganizationService`).
 
-**Fast info** — the at-a-glance details on a community's public page and directory card. Each Organization has optional general information (address, phone, contact email, meetings, join/donate link) and a list of links (`OrganizationLink` — also its hosted site's footer quick links), edited on its **General information** tab. Each Organization Type decides which fields show, in what order, on the page and/or card, and what they're called ("Season" vs "School year", "Troop" vs "Unit") on its **Fast info** tab (`OrganizationTypeInfoField`; catalog in `SiteEngine/Entities/FastInfoFields.cs`; logic in `FastInfoService`). Only filled-in fields ever show.
+**Info** (called Fast info in code: `FastInfo*`) — the at-a-glance details on a community's public page and directory card. Each Organization has optional general information (address, phone, contact email, meetings, join/donate link) and a list of links (`OrganizationLink` — also its hosted site's footer quick links), edited on its **General information** tab. Each Organization Type decides which fields show, in what order, on the page and/or card, and what they're called ("Season" vs "School year", "Troop" vs "Unit") on its **Info** tab (`OrganizationTypeInfoField`; catalog in `SiteEngine/Entities/FastInfoFields.cs`; logic in `FastInfoService`). Only filled-in fields ever show.
 
 **What Phase 1 deliberately did NOT touch** — still working exactly as before, don't assume otherwise:
 - `SiteUser`/`SiteUserRole`/`CustomRole`/`BoardPosition` and `SiteRoleResolver` — still `Site`-scoped, still keyed by the `SchoolYear` string. Membership migration to Organization-scoping is analysis-only so far, a later phase's work.

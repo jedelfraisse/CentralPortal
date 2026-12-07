@@ -49,4 +49,14 @@ public static class SiteUrlHelper
 
 		return $"https://{portal}/unit-sites/{ptaId}";
 	}
+
+	// A community's public page on the portal (/communities/{key}, where key
+	// is its identifier or, failing that, its Id). Relative when the portal's
+	// domain isn't configured.
+	public static string BuildCommunityUrl(string key, string? portalDomain)
+	{
+		var path = $"/communities/{Uri.EscapeDataString(key)}";
+		var portal = portalDomain?.Trim().Split(':')[0] ?? string.Empty;
+		return string.IsNullOrEmpty(portal) ? path : $"https://{portal}{path}";
+	}
 }
