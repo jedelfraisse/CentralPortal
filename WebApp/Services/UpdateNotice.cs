@@ -4,6 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.EntityFrameworkCore;
+using SiteEngine.Data;
+using SiteEngine.Enums;
 
 namespace WebApp.Services;
 
@@ -134,6 +137,26 @@ public class UpdateNoticeGate(IWebHostEnvironment env, TimeProvider clock)
 public static class UpdateAnnouncement
 {
 	public const int DefaultWarningSeconds = 30;
+
+	// Every Division/Local Unit site with its own address, except the one
+	// being asked. A host can run a subdomain as a separate process that
+	// shares the files but not memory, so the deploy announces to each.
+	public static async Task<List<string>> HostedSiteUrlsAsync(IDbContextFactory<AppDbContext> dbFactory, string except)
+	{
+		await using var db = await dbFactory.CreateDbContextAsync();
+		var portalDomain = (await db.PortalConfigs.FirstOrDefaultAsync())?.PortalDomain;
+		var sites = await db.Sites
+			.Where(s => s.SiteType != SiteType.Portal
+				&& s.SiteStatus != SiteStatus.Archived && s.SiteStatus != SiteStatus.Disabled
+				&& (s.Hostname != "" || s.Domain != ""))
+			.Select(s => new { s.Hostname, s.Domain })
+			.ToListAsync();
+		return sites
+			.Select(s => SiteUrlHelper.BuildPublicUrl(s.Hostname, s.Domain, portalDomain))
+			.Where(url => Uri.TryCreate(url, UriKind.Absolute, out var u) && !string.Equals(u.Host, except, StringComparison.OrdinalIgnoreCase))
+			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.ToList();
+	}
 
 	// The banner never promises a countdown the deploy won't wait for.
 	public static TimeSpan WarningFor(int connected, int requestedSeconds) =>

@@ -23,15 +23,13 @@ else if (SiteContext.CurrentSite?.SiteType != SiteType.Division)
 }
 else
 {
-    @* Site's own fonts and colors; only the directory cards come from portal-pages.css. *@
-    <div class="cp-page" style="font-family: inherit;">
-        <div>
-            <h1 class="mb-2">Our @_childName</h1>
-            <p class="cp-muted mb-0">
+    <div class="cp-page">
+        <PageHero Compact="true" Eyebrow="@SiteContext.CurrentSite.SiteName" Title="@($"Our {_childName}")">
+            <Subtitle>
                 The @_childName.ToLowerInvariant() that make up @SiteContext.CurrentSite.SiteName.
                 Pick one to see its details and how to get involved.
-            </p>
-        </div>
+            </Subtitle>
+        </PageHero>
 
         @if (_children.Count == 0)
         {
@@ -39,17 +37,18 @@ else
         }
         else
         {
-            @if (_children.Count > 8)
-            {
-                <div class="cp-controls">
-                    <label for="unit-search" class="visually-hidden">Search @_childName.ToLowerInvariant()</label>
-                    <input id="unit-search" type="search" class="cp-search" placeholder="Search by name"
-                           value="@_searchText" @oninput="e => _searchText = e.Value?.ToString() ?? string.Empty" />
-                </div>
-            }
+            <div class="cp-controls">
+                <label for="unit-search" class="visually-hidden">Search @_childName.ToLowerInvariant()</label>
+                <input id="unit-search" type="search" class="cp-search" placeholder="Search by name"
+                       value="@_searchText" @oninput="e => _searchText = e.Value?.ToString() ?? string.Empty" />
+            </div>
 
             var shown = Filtered();
             <p class="cp-count mb-0" aria-live="polite">@shown.Count of @_children.Count</p>
+            @if (shown.Count == 0)
+            {
+                <p class="cp-empty">No @_childName.ToLowerInvariant() match "@_searchText".</p>
+            }
             <div class="cp-community-grid">
                 @foreach (var org in shown)
                 {

@@ -1,9 +1,9 @@
 @* The navy header band at the top of every supporting portal page (see
    wwwroot/portal-pages.css). Optional back link, eyebrow, title, subtitle,
    and ChildContent for action buttons. Leading lets a page put something
-   (a community badge) beside the title. *@
+   (a community badge) beside the title. Compact is the shorter band. *@
 
-<header class="cp-hero">
+<header class="cp-hero@(Compact ? " cp-hero--compact" : "")">
     <svg class="cp-hero-ring" width="360" height="360" viewBox="0 0 360 360" aria-hidden="true">
         <circle cx="180" cy="180" r="150" fill="none" stroke="#FFCC00" stroke-width="40" />
     </svg>
@@ -41,4 +41,6 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string? BackHref { get; set; }
     [Parameter] public string BackText { get; set; } = "Back";
+    // Shorter band, for pages inside a group's own site (under its masthead).
+    [Parameter] public bool Compact { get; set; }
 }

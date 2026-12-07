@@ -11,7 +11,7 @@ is adapted like this:
 | `POST /maintenance/update-notice`, loopback only | Same URL, but the deploy runs on GitHub, not the server, so loopback can't work. Instead the deploy uploads a random one-time token over FTP to the content root (`update-notice.token`, never served) and sends it in an `X-Update-Token` header. Only someone with FTP access can do that. The token must be under 15 minutes old and is deleted when used; anything else gets a 404. Nothing to configure. |
 | `app_offline.htm` | `Deployment/app_offline.htm`, navy Central Portal styling, polls every 5 s. |
 | Reconnect box | `App.razor` (`#components-reconnect-modal`) + styles in `wwwroot/portal-pages.css`. Uses the existing `/health` endpoint. |
-| `PushToStage.bat` | `.github/workflows/stage.yml` and `live.yml`, using `Deployment/announce-update.sh` (announce, wait 30 s if anyone is connected) and `Deployment/wait-for-health.sh` (24 checks, 5 s apart). Site URLs are set in each workflow's `SITE_URL`. |
+| `PushToStage.bat` | `.github/workflows/stage.yml` and `live.yml`, using `Deployment/announce-update.sh` (announce, wait 30 s if anyone is connected; the portal's reply lists every other hosted site, which is announced to as well with a fresh token, because the host can run a subdomain such as vbccpta as its own process that never hears the portal's announcement) and `Deployment/wait-for-health.sh` (24 checks, 5 s apart). Site URLs are set in each workflow's `SITE_URL`. |
 | Scheduled publish (Task Scheduler) | Not built. GitHub Actions can do this later with a `schedule:` trigger if wanted. |
 
 Deploy order: build + test → publish → announce (maybe wait) → upload

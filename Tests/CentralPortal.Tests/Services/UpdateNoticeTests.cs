@@ -4,6 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using WebApp.Components.Shared;
 using WebApp.Services;
+using CentralPortal.Tests.Support;
+using SiteEngine.Entities;
+using SiteEngine.Enums;
 
 namespace CentralPortal.Tests.Services;
 
@@ -181,5 +184,38 @@ public class UpdateNoticeTests : IDisposable
 		var cut = ctx.RenderComponent<UpdateNoticeBanner>();
 
 		Assert.Contains("being updated now", cut.Find(".update-notice-banner").TextContent);
+	}
+
+	// A subdomain may run as its own process, so the deploy announces to every
+	// hosted site the portal names: all with an address, minus retired ones and
+	// the one being asked.
+	[Fact]
+	public async Task Lists_every_other_hosted_site_to_announce_to()
+	{
+		using var db = new TestDb();
+		using (var ctx = db.CreateContext())
+		{
+			ctx.PortalConfigs.Add(new PortalConfig { PortalName = "Central Portal", PortalDomain = "centralportal.org" });
+			ctx.SaveChanges();
+		}
+		void Add(string name, string hostname, SiteStatus status, SiteType type = SiteType.LocalUnit)
+		{
+			var site = db.AddSite(name, type);
+			using var ctx = db.CreateContext();
+			var row = ctx.Sites.Find(site.Id)!;
+			row.Hostname = hostname;
+			row.SiteStatus = status;
+			ctx.SaveChanges();
+		}
+		Add("VBCCPTA", "vbccpta", SiteStatus.Active, SiteType.Division);
+		Add("Bayside", "bayside", SiteStatus.MembersOnly);
+		Add("Old", "old", SiteStatus.Archived);
+		Add("No address", "", SiteStatus.Active);
+
+		var fromPortal = await UpdateAnnouncement.HostedSiteUrlsAsync(db.Factory, except: "centralportal.org");
+		var fromUnit = await UpdateAnnouncement.HostedSiteUrlsAsync(db.Factory, except: "vbccpta.centralportal.org");
+
+		Assert.Equal(["https://bayside.centralportal.org", "https://vbccpta.centralportal.org"], fromPortal.Order());
+		Assert.Equal(["https://bayside.centralportal.org"], fromUnit);
 	}
 }

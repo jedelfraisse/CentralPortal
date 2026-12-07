@@ -358,8 +358,14 @@ app.MapPost("/maintenance/update-notice", async (
 	notice.Announce(UpdateAnnouncement.WarningFor(connected, seconds ?? UpdateAnnouncement.DefaultWarningSeconds));
 
 	context.Response.Headers.CacheControl = "no-store";
-	// CR LF after the number: some shell readers drop a last line without one.
-	return Results.Text(string.Concat(connected, (char)13, (char)10), "text/plain");
+	// Line 1: the count. Then each other hosted site's URL: the host may run a
+	// subdomain as its own process, which never hears this announcement, so
+	// the deploy announces to each of them too (a fresh token each time).
+	// CR LF after every line: some shell readers drop a last line without one.
+	var otherSites = await UpdateAnnouncement.HostedSiteUrlsAsync(
+		context.RequestServices.GetRequiredService<IDbContextFactory<AppDbContext>>(), except: context.Request.Host.Host);
+	return Results.Text(string.Concat(
+		string.Join("\r\n", otherSites.Prepend(connected.ToString())), "\r\n"), "text/plain");
 }).AllowAnonymous().DisableAntiforgery();
 
 // ------------------------------------------------------------
