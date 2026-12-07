@@ -36,6 +36,7 @@ public static class SeedData
 		PrimaryColor = "#003366",
 		AccentColor = "#FFCC00",
 		HeaderText = "Welcome to Central Portal.",
+		ShowInSearchEngines = true,
 		CreatedAtUtc = DateTimeOffset.UtcNow,
 		UpdatedAtUtc = DateTimeOffset.UtcNow
 	};
@@ -106,6 +107,7 @@ public static class SeedData
 				PrimaryColor = siteJson?["PrimaryColor"]?.ToString() ?? DefaultPortalSite.PrimaryColor,
 				AccentColor = siteJson?["AccentColor"]?.ToString() ?? DefaultPortalSite.AccentColor,
 				HeaderText = siteJson?["HeaderText"]?.ToString() ?? DefaultPortalSite.HeaderText,
+				ShowInSearchEngines = true,
 				CreatedAtUtc = DateTimeOffset.UtcNow,
 				UpdatedAtUtc = DateTimeOffset.UtcNow
 			};

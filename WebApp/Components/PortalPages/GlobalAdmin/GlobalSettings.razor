@@ -1,7 +1,8 @@
 @page "/globaladmin/system/global-settings"
 @* Questions this page answers:
    - What is the portal called, and which domain does it live on?
-   - How do I change them? *@
+   - How do I change them?
+   - Is this installation hidden from search engines (e.g. a test copy)? *@
 @layout SystemDeveloperLayout
 @using System.Security.Claims
 @using SiteEngine.Data
@@ -11,6 +12,7 @@
 @inject DashboardService DashboardService
 @inject SetupService SetupService
 @inject SiteRoleResolver SiteRoleResolver
+@inject SearchIndexingPolicy SearchIndexingPolicy
 
 <PageTitle>Global Settings — Global Admin</PageTitle>
 
@@ -67,6 +69,22 @@ else
             <p class="text-muted small mt-2 mb-0">Takes effect immediately — no restart needed.</p>
         </div>
     </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h6 class="card-title">Search engines</h6>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="hideAll"
+                       checked="@_hideAll" disabled="@_busy" @onchange="e => SaveHideAllAsync((bool)e.Value!)" />
+                <label class="form-check-label" for="hideAll">Hide this whole installation from search engines</label>
+            </div>
+            <p class="text-muted small mt-1 mb-0">
+                Turn this on for test copies (like stage) so they never show up in Google.
+                Leave it off on the real site; each site then has its own
+                "Show in search engines" switch on its page under Sites.
+            </p>
+        </div>
+    </div>
 }
 
 @code {
@@ -81,6 +99,15 @@ else
     private PortalConfig? _config;
     private string _portalName = "";
     private string _portalDomain = "";
+    private bool _hideAll;
+
+    private async Task SaveHideAllAsync(bool hidden)
+    {
+        _busy = true;
+        await SearchIndexingPolicy.SetWholeInstallationHiddenAsync(hidden);
+        _hideAll = hidden;
+        _busy = false;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -107,6 +134,7 @@ else
         {
             _portalName = _config.PortalName;
             _portalDomain = _config.PortalDomain;
+            _hideAll = _config.HideFromSearchEngines;
         }
     }
 

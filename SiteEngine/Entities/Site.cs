@@ -113,6 +113,11 @@ public class Site
 	public SiteStatus SiteStatus { get; set; } = SiteStatus.Inactive;
 	public string? LastActiveYear { get; set; }
 
+	// Whether search engines may list this site. Off until the site launches:
+	// every response then carries "X-Robots-Tag: noindex" (see
+	// SearchIndexingPolicy). The Portal starts on; flip a unit's on at launch.
+	public bool ShowInSearchEngines { get; set; }
+
 	public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 	public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 }

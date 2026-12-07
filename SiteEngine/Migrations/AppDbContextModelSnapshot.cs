@@ -599,6 +599,9 @@ namespace SiteEngine.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(5);
 
+                    b.Property<bool>("HideFromSearchEngines")
+                        .HasColumnType("bit");
+
                     b.Property<double>("LogoTemplateBoxHeightPct")
                         .HasColumnType("float");
 
@@ -883,6 +886,9 @@ namespace SiteEngine.Migrations
                     b.Property<string>("SchoolCrestUrl")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
+
+                    b.Property<bool>("ShowInSearchEngines")
+                        .HasColumnType("bit");
 
                     b.Property<string>("SignUpGeniusURL")
                         .IsRequired()

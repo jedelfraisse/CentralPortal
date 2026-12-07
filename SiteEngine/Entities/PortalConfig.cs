@@ -8,6 +8,11 @@ public class PortalConfig
 	public string PortalName { get; set; } = string.Empty;
 	public string PortalDomain { get; set; } = string.Empty;
 
+	// Hides the whole installation from search engines, whatever each site's
+	// own ShowInSearchEngines says. Turn on for test copies (stage) so they
+	// never show up in search. See SearchIndexingPolicy.
+	public bool HideFromSearchEngines { get; set; }
+
 	// Legacy SMTP fields (still used)
 	public string SmtpHost { get; set; } = string.Empty;
 	public int SmtpPort { get; set; } = 587;

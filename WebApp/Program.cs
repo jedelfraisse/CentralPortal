@@ -124,6 +124,7 @@ builder.Services.AddScoped<SiteContextResolver>();
 builder.Services.AddScoped<RuntimeSiteContext>();
 builder.Services.AddScoped<SetupSiteContext>();
 builder.Services.AddScoped<SiteContext>();
+builder.Services.AddSingleton<SearchIndexingPolicy>();
 builder.Services.AddScoped<SiteRoleResolver>();
 
 // ------------------------------------------------------------
@@ -250,6 +251,26 @@ using (var startupScope = app.Services.CreateScope())
 // ------------------------------------------------------------
 // Middleware pipeline
 // ------------------------------------------------------------
+// Keep search engines away from sites that haven't launched (and from test
+// copies such as stage): see SearchIndexingPolicy. Runs before static files so
+// images and documents on a hidden site are covered too. Never fails a request.
+app.Use(async (context, next) =>
+{
+	if (context.RequestServices.GetRequiredService<SetupConnectionStringProvider>().IsConfigured)
+	{
+		try
+		{
+			if (await context.RequestServices.GetRequiredService<SearchIndexingPolicy>().ShouldHideAsync(context.Request.Host.Host))
+				context.Response.Headers[SearchIndexingPolicy.HeaderName] = SearchIndexingPolicy.HeaderValue;
+		}
+		catch (Exception ex)
+		{
+			context.RequestServices.GetRequiredService<ILogger<SearchIndexingPolicy>>().LogWarning(ex, "Search indexing check failed.");
+		}
+	}
+	await next();
+});
+
 app.UseStaticFiles();
 
 // Remember which outside site a visitor arrived from (host only, one day), so
