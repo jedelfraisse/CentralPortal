@@ -198,6 +198,18 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 	}
 
 	[Fact]
+	public void How_it_works_explains_what_the_platform_does_before_getting_started()
+	{
+		var cut = RenderComponent<PortalHome>();
+
+		var section = cut.Find("section#how-it-works");
+		var pillars = section.QuerySelectorAll(".pillars h3").Select(h => h.TextContent).ToList();
+		Assert.Equal(["Set up how your group works", "Track what's due", "Keep everyone in the loop", "Pass it on"], pillars);
+		Assert.Contains("Getting started", section.QuerySelector(".sub-head")!.TextContent);
+		Assert.Contains("Step 1", section.TextContent);
+	}
+
+	[Fact]
 	public void Page_has_the_required_calls_to_action()
 	{
 		var cut = RenderComponent<PortalHome>();

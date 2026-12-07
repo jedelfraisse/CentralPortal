@@ -43,7 +43,28 @@
     <section id="how-it-works" class="band band-white">
         <div class="wrap">
             <p class="eyebrow">How it works</p>
-            <h2>Three steps, about ten seconds</h2>
+            <h2>Your group's know-how, kept in one place</h2>
+            <p class="section-lead">
+                Every group runs on rules and routines: deadlines to meet, approvals to get, jobs that come
+                around every year. Central Portal holds them for your group, keeps track of where things
+                stand, and keeps everyone informed, so nothing depends on one person remembering.
+            </p>
+            <div class="card-grid three pillars">
+                @foreach (var pillar in Pillars)
+                {
+                    <div class="step-card">
+                        <div class="step-head">
+                            <span class="icon-tile">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@pillar.Icon"></path></svg>
+                            </span>
+                        </div>
+                        <h3>@pillar.Title</h3>
+                        <p>@pillar.Body</p>
+                    </div>
+                }
+            </div>
+
+            <h3 class="sub-head">Getting started takes about ten seconds</h3>
             <div class="card-grid three">
                 @foreach (var step in Steps)
                 {
@@ -218,6 +239,22 @@
 @code {
     private record Step(int Number, string Title, string Body, string Icon);
     private record Tool(string Title, string Body, bool First = false);
+    private record Pillar(string Title, string Body, string Icon);
+
+    // What Central Portal does for a group (CLAUDE.md §0, §0b): holds its
+    // rules and routines, tracks them, keeps everyone informed, and keeps it
+    // all for the next team.
+    private static readonly Pillar[] Pillars =
+    [
+        new("Set up how your group works", "Your rules, deadlines and yearly routines, written down once and shaped for your type of group.",
+            "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"),
+        new("Track what's due", "See what's coming up, who's handling it and what's done, with reminders before anything slips.",
+            "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3"),
+        new("Keep everyone in the loop", "Officers, members and families see the same up-to-date news, events and next steps.",
+            "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"),
+        new("Pass it on", "When officers change, the history, contacts and checklists stay with the group for next year's team.",
+            "M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"),
+    ];
 
     private static readonly Step[] Steps =
     [

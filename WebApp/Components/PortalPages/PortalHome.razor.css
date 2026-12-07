@@ -105,6 +105,8 @@ h3 { margin: 0; font-weight: 800; }
 .step-card p { margin: 0; font-size: 16px; line-height: 1.6; color: #4A5568; }
 .step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .step-num { font-size: 14px; font-weight: 800; color: #8A6A00; }
+.card-grid.pillars { margin-top: 0; }
+.sub-head { margin: 48px 0 0; font-size: 24px; }
 
 .icon-tile {
     width: 48px;
