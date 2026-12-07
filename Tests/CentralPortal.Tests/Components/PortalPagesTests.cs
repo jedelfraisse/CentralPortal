@@ -9,6 +9,7 @@ using Directory = WebApp.Components.PortalPages.UnitSites.Index;
 using Tools = WebApp.Components.PortalPages.Tools.Index;
 using OrganizationTypes = WebApp.Components.PortalPages.Organizations;
 using YoungMembers = WebApp.Components.PortalPages.YoungMembers.Index;
+using Pricing = WebApp.Components.PortalPages.Pricing.Index;
 
 namespace CentralPortal.Tests.Components;
 
@@ -44,6 +45,18 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Assert.Contains("No private messages with adults", promises);
 		Assert.Contains("No accounts for children under 13", promises);
 		Assert.Contains("join on their own", cut.Markup);
+	}
+
+	[Fact]
+	public void Pricing_page_says_listing_and_websites_are_free()
+	{
+		var cut = RenderComponent<Pricing>();
+
+		var cards = cut.FindAll(".cp-card h3").Select(h => h.TextContent).ToList();
+		Assert.Contains("Directory listing: free", cards);
+		Assert.Contains("Website: free", cards);
+		Assert.Contains("Your own domain: no extra charge", cards);
+		Assert.Contains("Tools: free, unless the service costs", cards);
 	}
 
 	[Fact]
