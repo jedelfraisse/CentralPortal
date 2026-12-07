@@ -519,7 +519,8 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		var linkedSiteIds = db.Organizations.Where(o => o.SiteId != null).Select(o => o.SiteId!.Value);
 
 		return await db.Sites
-			.Where(s => !linkedSiteIds.Contains(s.Id))
+			// The Portal is the platform itself, never a community's site.
+			.Where(s => s.SiteType != SiteType.Portal && !linkedSiteIds.Contains(s.Id))
 			.OrderBy(s => s.SiteName)
 			.ToListAsync(cancellationToken);
 	}

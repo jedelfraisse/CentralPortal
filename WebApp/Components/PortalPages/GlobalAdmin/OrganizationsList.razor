@@ -65,9 +65,9 @@ else
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Site (optional)</label>
+                    <label class="form-label">Hosted site</label>
                     <select class="form-select" @bind="_siteId">
-                        <option value="">(none)</option>
+                        <option value="">None (directory listing only)</option>
                         @foreach (var site in _unlinkedSites)
                         {
                             <option value="@site.Id">@site.SiteName</option>

@@ -34,4 +34,16 @@ public class DivisionMembersTests : IDisposable
 
 		Assert.Equal("Bayside Middle PTA", Assert.Single(members).Name);
 	}
+
+	// The Portal is the platform itself, never a community's hosted site.
+	[Fact]
+	public async Task Site_picker_never_offers_the_portal()
+	{
+		_db.AddSite("Central Portal", SiteType.Portal);
+		_db.AddSite("Luxford Elementary");
+
+		var sites = await new OrganizationService(_db.Factory).GetUnlinkedSitesAsync();
+
+		Assert.Equal("Luxford Elementary", Assert.Single(sites).SiteName);
+	}
 }
