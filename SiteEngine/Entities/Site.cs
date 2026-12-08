@@ -88,6 +88,13 @@ public class Site
 	// SearchIndexingPolicy). The Portal starts on; flip a unit's on at launch.
 	public bool ShowInSearchEngines { get; set; }
 
+	// The site notice strip (see SiteNoticeService): follow the Portal-wide
+	// setting, or always show / never show it here. NoticeText replaces the
+	// Portal's wording on this site ("Demo site: resets at 3:40 PM"); empty
+	// uses the Portal's.
+	public SiteNoticeMode NoticeMode { get; set; } = SiteNoticeMode.FollowPortal;
+	public string? NoticeText { get; set; }
+
 	public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 	public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 }

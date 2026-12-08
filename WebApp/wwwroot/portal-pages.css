@@ -418,6 +418,32 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
     box-shadow: 0 4px 16px rgba(0, 0, 0, .15);
 }
 
+/* Site notice (SiteNoticeService): a calm strip above the page, in the flow
+   so it never covers the header. Same look on every site. */
+.site-notice-banner {
+    padding: 8px 20px;
+    background: #FFF4CC;
+    border-bottom: 1px solid #E6D38A;
+    color: #1A2433;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+}
+
+/* With the notice above it, an organization site's layout fills the rest of
+   the screen rather than a whole screen of its own (.layout-shell is
+   min-height: 100vh), so its footer still sits at the bottom on short pages. */
+body:has(> .site-notice-banner):has(> .layout-shell) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+body:has(> .site-notice-banner) > .layout-shell {
+    flex: 1 0 auto;
+    min-height: 0;
+}
+
 /* Reconnect box: hidden until Blazor marks it shown/retrying/failed/rejected. */
 .cp-reconnect { display: none; }
 .cp-reconnect.components-reconnect-show,

@@ -660,6 +660,14 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<bool>("ShowSiteNotice")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SiteNoticeText")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("SmtpFromAddress")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -873,6 +881,13 @@ namespace SiteEngine.Migrations
                     b.Property<string>("MenuBackgroundImageUrl")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
+
+                    b.Property<int>("NoticeMode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NoticeText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("PTALogoVariantUrl")
                         .HasMaxLength(512)

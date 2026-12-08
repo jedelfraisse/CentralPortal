@@ -13,6 +13,16 @@ public class PortalConfig
 	// never show up in search. See SearchIndexingPolicy.
 	public bool HideFromSearchEngines { get; set; }
 
+	// The site notice: a strip at the top of every page, on every site that
+	// follows the Portal (Site.NoticeMode). On by default while Central Portal
+	// is in early development and its data may be reset; turn it off at
+	// launch. See SiteNoticeService.
+	public bool ShowSiteNotice { get; set; } = true;
+	public string SiteNoticeText { get; set; } = DefaultSiteNoticeText;
+
+	public const string DefaultSiteNoticeText =
+		"Central Portal is in early development. Anything entered here may be reset, so please don't add real member information yet.";
+
 	// Legacy SMTP fields (still used)
 	public string SmtpHost { get; set; } = string.Empty;
 	public int SmtpPort { get; set; } = 587;

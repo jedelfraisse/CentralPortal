@@ -16,6 +16,7 @@
 @inject DashboardService DashboardService
 @inject FastInfoService FastInfoService
 @inject SearchIndexingPolicy SearchIndexingPolicy
+@inject SiteNoticeService SiteNoticeService
 @inject OrganizationService OrganizationService
 @inject TerminologyService TerminologyService
 
@@ -203,6 +204,53 @@
                     @if (!string.IsNullOrEmpty(_searchError))
                     {
                         <div class="alert alert-danger mt-2 mb-0">@_searchError</div>
+                    }
+                </div>
+            </div>
+
+            @* ---------------- Site notice ---------------- *@
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="card-title">Site notice</h6>
+                    <p class="text-muted small mb-2">
+                        The strip at the top of every page. Right now this site
+                        @if (CurrentNotice is { } shown)
+                        {
+                            <text>shows: </text><em>@shown</em>
+                        }
+                        else
+                        {
+                            <text>shows no notice.</text>
+                        }
+                    </p>
+                    <fieldset disabled="@_savingNotice">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="noticeMode" id="noticeFollow"
+                                   checked="@(_noticeMode == SiteNoticeMode.FollowPortal)" @onchange="() => _noticeMode = SiteNoticeMode.FollowPortal" />
+                            <label class="form-check-label" for="noticeFollow">
+                                Follow the Portal setting
+                                <span class="text-muted small">(currently @(_portalConfig?.ShowSiteNotice == true ? "on" : "off"), in <a href="/globaladmin/system/global-settings">Global Settings</a>)</span>
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="noticeMode" id="noticeShow"
+                                   checked="@(_noticeMode == SiteNoticeMode.Show)" @onchange="() => _noticeMode = SiteNoticeMode.Show" />
+                            <label class="form-check-label" for="noticeShow">Always show it on this site <span class="text-muted small">(e.g. a demo site)</span></label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="noticeMode" id="noticeHide"
+                                   checked="@(_noticeMode == SiteNoticeMode.Hide)" @onchange="() => _noticeMode = SiteNoticeMode.Hide" />
+                            <label class="form-check-label" for="noticeHide">Never show it on this site</label>
+                        </div>
+                        <label class="form-label" for="siteNoticeText">This site's own wording</label>
+                        <textarea class="form-control" id="siteNoticeText" rows="2" maxlength="@SiteNoticeService.MaxTextLength"
+                                  @bind="_noticeText" placeholder="Demo site: resets at 3:40 PM"></textarea>
+                        <p class="text-muted small mt-1">Leave it empty to use the Portal's wording.</p>
+                        <button type="button" class="btn btn-sm btn-primary" @onclick="SaveNoticeAsync">Save</button>
+                    </fieldset>
+                    @if (!string.IsNullOrEmpty(_noticeMessage))
+                    {
+                        <div class="alert alert-info mt-2 mb-0">@_noticeMessage</div>
                     }
                 </div>
             </div>
@@ -627,6 +675,7 @@
         {
             var config = await DashboardService.GetPortalConfigAsync();
             _portalDomain = config?.PortalDomain?.Trim() ?? string.Empty;
+            _portalConfig = config;
 
             await ReloadSiteAsync();
         }
@@ -650,6 +699,8 @@
         _publicUrl = SiteUrlHelper.BuildPublicUrl(_site, _portalDomain);
         _summary = await SiteAdminService.GetSiteSummaryAsync(_site.Id);
         _wholeInstallationHidden = await SearchIndexingPolicy.IsWholeInstallationHiddenAsync();
+        _noticeMode = _site.NoticeMode;
+        _noticeText = _site.NoticeText ?? string.Empty;
 
         _siteActivity = await SiteAdminService.GetSiteActivityAsync([_site.Id]);
         _terms = await TerminologyService.GetSiteTermsAsync(_site.Id);
@@ -689,6 +740,33 @@
     private bool _savingSearch;
     private bool _wholeInstallationHidden;
     private string? _searchError;
+
+    // ---- Site notice ----
+    private PortalConfig? _portalConfig;
+    private SiteNoticeMode _noticeMode;
+    private string _noticeText = string.Empty;
+    private bool _savingNotice;
+    private string? _noticeMessage;
+
+    // What this site shows right now with the saved settings, for the preview.
+    private string? CurrentNotice => SiteNoticeService.Resolve(_portalConfig, _site);
+
+    private async Task SaveNoticeAsync()
+    {
+        if (_site is null)
+            return;
+
+        _savingNotice = true;
+        if (await SiteNoticeService.SetSiteNoticeAsync(_site.Id, _noticeMode, _noticeText))
+        {
+            _site.NoticeMode = _noticeMode;
+            _site.NoticeText = string.IsNullOrWhiteSpace(_noticeText) ? null : _noticeText.Trim();
+            _noticeMessage = "Saved. Pages pick it up the next time they're opened.";
+        }
+        else
+            _noticeMessage = "Site not found.";
+        _savingNotice = false;
+    }
 
     private async Task SaveShowInSearchAsync(bool shown)
     {

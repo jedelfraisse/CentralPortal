@@ -126,6 +126,7 @@ builder.Services.AddScoped<RuntimeSiteContext>();
 builder.Services.AddScoped<SetupSiteContext>();
 builder.Services.AddScoped<SiteContext>();
 builder.Services.AddSingleton<SearchIndexingPolicy>();
+builder.Services.AddSingleton<SiteNoticeService>();
 builder.Services.AddScoped<SiteRoleResolver>();
 
 // ------------------------------------------------------------

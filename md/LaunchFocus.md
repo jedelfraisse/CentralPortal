@@ -221,7 +221,10 @@ and marked **Demo**. Nothing about it is special except that flag.
   Tools, once built, carry demo data in their templates too.
 - **Kept apart from real things**, all from the Demo flag:
   - Never in the directory, counts, Outreach or search engines (noindex).
-  - A banner on every page: "Demo site: resets at 3:40 PM".
+  - A banner on every page: "Demo site: resets at 3:40 PM". This is the
+    site notice (built 2026-12-08, `SiteNoticeService`): a demo is set to
+    "Always show it" with its own wording, so it keeps the banner after the
+    Portal-wide early-development notice is turned off.
   - No email, texting or anything that costs money or reaches real people.
     Sign-in for demo people goes through Central Portal (below), never codes.
   - Small upload limits.

@@ -119,6 +119,7 @@ public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 
 			entity.Property(x => x.PortalName).HasMaxLength(255).IsRequired();
 			entity.Property(x => x.PortalDomain).HasMaxLength(255).IsRequired();
+			entity.Property(x => x.SiteNoticeText).HasMaxLength(500).IsRequired();
 			entity.Property(x => x.SmtpHost).HasMaxLength(255).IsRequired();
 			entity.Property(x => x.SmtpPort).IsRequired();
 			entity.Property(x => x.SmtpFromAddress).HasMaxLength(255).IsRequired();
@@ -161,6 +162,7 @@ public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 			entity.Property(x => x.Hostname).HasMaxLength(255).IsRequired();
 			entity.Property(x => x.Domain).HasMaxLength(255).IsRequired();
 			entity.Property(x => x.SiteName).HasMaxLength(256).IsRequired();
+			entity.Property(x => x.NoticeText).HasMaxLength(500);
 			entity.Property(x => x.LogoUrl).HasMaxLength(512);
 			entity.Property(x => x.BannerUrl).HasMaxLength(512).IsRequired();
 			entity.Property(x => x.PTALogoVariantUrl).HasMaxLength(512);

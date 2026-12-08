@@ -1,0 +1,25 @@
+@* The site notice: a thin strip at the top of every page with something
+   visitors should know before entering anything ("early development, data may
+   be reset"; later "Demo site: resets at 3:40 PM"). Whether it shows, and its
+   wording, come from the Portal setting and the site's own override; see
+   SiteNoticeService. *@
+@using WebApp.Services
+@inject SiteNoticeService SiteNoticeService
+@inject SetupStateService SetupState
+@inject NavigationManager NavigationManager
+
+@if (!string.IsNullOrEmpty(_text))
+{
+    <div class="site-notice-banner" role="note">@_text</div>
+}
+
+@code {
+    private string? _text;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SetupState.GetStatus().IsFullyConfigured)
+            return;
+        _text = await SiteNoticeService.GetForHostAsync(new Uri(NavigationManager.Uri).Host);
+    }
+}

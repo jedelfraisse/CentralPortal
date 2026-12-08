@@ -2,7 +2,8 @@
 @* Questions this page answers:
    - What is the portal called, and which domain does it live on?
    - How do I change them?
-   - Is this installation hidden from search engines (e.g. a test copy)? *@
+   - Is this installation hidden from search engines (e.g. a test copy)?
+   - Do pages warn visitors (the site notice: "data may be reset"), and what does it say? *@
 @layout SystemDeveloperLayout
 @using System.Security.Claims
 @using SiteEngine.Data
@@ -13,6 +14,7 @@
 @inject SetupService SetupService
 @inject SiteRoleResolver SiteRoleResolver
 @inject SearchIndexingPolicy SearchIndexingPolicy
+@inject SiteNoticeService SiteNoticeService
 
 <PageTitle>Global Settings — Global Admin</PageTitle>
 
@@ -85,6 +87,31 @@ else
             </p>
         </div>
     </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h6 class="card-title">Site notice</h6>
+            <p class="text-muted small">
+                A strip at the top of every page, on every site that follows the Portal.
+                Use it while data may be reset, and turn it off at launch. Each site can
+                also always show or never show it, with its own wording, on its page
+                under Sites (a demo site, for example).
+            </p>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" role="switch" id="showNotice" @bind="_showNotice" />
+                <label class="form-check-label" for="showNotice">Show the site notice</label>
+            </div>
+            <label class="form-label" for="noticeText">Wording</label>
+            <textarea class="form-control" id="noticeText" rows="2" maxlength="@SiteNoticeService.MaxTextLength"
+                      @bind="_noticeText"></textarea>
+            <p class="text-muted small mt-1">Leave it empty to go back to the standard wording.</p>
+            @if (_noticeSaved)
+            {
+                <div class="alert alert-success">Site notice saved. Pages pick it up the next time they're opened.</div>
+            }
+            <button class="btn btn-primary" disabled="@_busy" @onclick="SaveNoticeAsync">Save site notice</button>
+        </div>
+    </div>
 }
 
 @code {
@@ -100,6 +127,19 @@ else
     private string _portalName = "";
     private string _portalDomain = "";
     private bool _hideAll;
+    private bool _showNotice;
+    private string _noticeText = "";
+    private bool _noticeSaved;
+
+    private async Task SaveNoticeAsync()
+    {
+        _busy = true;
+        _noticeSaved = false;
+        await SiteNoticeService.SetPortalNoticeAsync(_showNotice, _noticeText);
+        await LoadCurrentAsync();
+        _noticeSaved = true;
+        _busy = false;
+    }
 
     private async Task SaveHideAllAsync(bool hidden)
     {
@@ -135,6 +175,8 @@ else
             _portalName = _config.PortalName;
             _portalDomain = _config.PortalDomain;
             _hideAll = _config.HideFromSearchEngines;
+            _showNotice = _config.ShowSiteNotice;
+            _noticeText = _config.SiteNoticeText;
         }
     }
 
