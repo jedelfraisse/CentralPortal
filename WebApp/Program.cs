@@ -381,6 +381,7 @@ app.MapGet("/auth/passwordless/complete", async (
 	string code,
 	string? returnUrl,
 	HttpContext context,
+	SiteContext siteContext,
 	PasswordlessSignInService signInService) =>
 {
 	var ipAddress = context.Connection.RemoteIpAddress?.ToString();
@@ -399,7 +400,9 @@ app.MapGet("/auth/passwordless/complete", async (
 		return Results.Redirect($"/login?Error={error}");
 	}
 
-	var target = LocalUrlGuard.IsLocalUrl(returnUrl) ? returnUrl! : "/";
+	// On the Portal, land on the Dashboard unless a page asked to come back.
+	await siteContext.InitializeAsync(context.Request.Host.Host);
+	var target = LocalUrlGuard.SignInLanding(returnUrl, onPortal: siteContext.IsAdminContext);
 
 	if (result.RequiresProfileCompletion)
 	{
