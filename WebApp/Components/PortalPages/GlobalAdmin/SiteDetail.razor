@@ -111,11 +111,11 @@
                 <div class="d-flex gap-2">
                     @if (!string.IsNullOrEmpty(_publicUrl))
                     {
-                        <a class="btn btn-sm btn-outline-secondary" href="@_publicUrl" target="_blank" rel="noopener noreferrer">Home Page</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="/go/@(_site!.Id)" target="_blank" rel="noopener noreferrer" title="Opens signed in">Home Page</a>
                     }
                     @if (!string.IsNullOrEmpty(_adminUrl))
                     {
-                        <a class="btn btn-sm btn-outline-secondary" href="@_adminUrl" target="_blank" rel="noopener noreferrer">Admin Portal</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="/go/@(_site!.Id)?to=/admin" target="_blank" rel="noopener noreferrer" title="Opens signed in">Admin Portal</a>
                     }
                 </div>
                 </ChildContent>
@@ -349,7 +349,7 @@
                             }
                             else
                             {
-                                <a href="@_publicUrl" target="_blank" rel="noopener noreferrer">@_publicUrl/</a>
+                                <a href="/go/@(_site!.Id)" target="_blank" rel="noopener noreferrer" title="Opens signed in">@_publicUrl/</a>
                             }
                         </dd>
 

@@ -752,6 +752,48 @@ namespace SiteEngine.Migrations
                     b.ToTable("PortalTools");
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.SignInHandoff", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("IdentityUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset?>("UsedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("IdentityUserId");
+
+                    b.HasIndex("SiteId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("SignInHandoffs", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.Site", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1526,6 +1568,21 @@ namespace SiteEngine.Migrations
                     b.Navigation("ChildOrganization");
 
                     b.Navigation("ParentOrganization");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.SignInHandoff", b =>
+                {
+                    b.HasOne("SiteEngine.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("IdentityUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SiteEngine.Entities.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.Site", b =>

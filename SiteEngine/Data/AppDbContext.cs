@@ -36,6 +36,7 @@ public DbSet<OrganizationLink> OrganizationLinks => Set<OrganizationLink>();
 public DbSet<OperationalCycle> OperationalCycles => Set<OperationalCycle>();
 public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
+public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -470,6 +471,31 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 
 			// Every read is "this site's items of these kinds".
 			entity.HasIndex(x => new { x.SiteId, x.Kind });
+		});
+
+		// ---------------------------
+		// SignInHandoff (one-time sign-in links, portal -> a group's site)
+		// ---------------------------
+		modelBuilder.Entity<SignInHandoff>(entity =>
+		{
+			entity.ToTable("SignInHandoffs");
+			entity.HasKey(x => x.Id);
+
+			entity.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+			entity.Property(x => x.IdentityUserId).HasMaxLength(450).IsRequired();
+
+			entity.HasIndex(x => x.TokenHash).IsUnique();
+			entity.HasIndex(x => x.CreatedAtUtc);
+
+			entity.HasOne<ApplicationUser>()
+				.WithMany()
+				.HasForeignKey(x => x.IdentityUserId)
+				.OnDelete(DeleteBehavior.Cascade);
+
+			entity.HasOne<Site>()
+				.WithMany()
+				.HasForeignKey(x => x.SiteId)
+				.OnDelete(DeleteBehavior.Cascade);
 		});
 	}
 }

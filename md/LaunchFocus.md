@@ -155,6 +155,24 @@ Framework yet, so its next promotion carries those database migrations too.
 - **Data rights: export and delete** for organizations and people (see
   md/DataRights.md). Design principles are set now; the features come next.
 
+## Future idea: Manage your group from Central Portal
+
+_Captured 2026-12-07. Post-launch._
+
+**Sign in once** is built: links to a group's site from the Dashboard ("Your
+groups", including people invited to preview a site) and from Global Admin go
+through `/go/{siteId}`, which signs you in on arrival (`SignInHandoffService`).
+A Global Admin counts as one on every site.
+
+**Next:** a group's own admins (of an Organization, and later of an
+Organization Type) run their group from Central Portal, not from the group's
+site: e.g. pausing, retiring or bringing back their website, its address,
+who has a role. Today only Global Admin can, through Global Admin →
+Organizations. Likely a "Manage" area on the Dashboard per group, reusing the
+Organization tabs with the Global-Admin-only parts (Outreach) left out, and
+an Organization-Type admin role scoped through the type (no implicit cascade:
+CLAUDE.md §1a).
+
 ## Future idea: Milestones and organizational memory
 
 _Captured 2026-12-05 (expands the "good standing" checklist). Post-launch, not in scope now._

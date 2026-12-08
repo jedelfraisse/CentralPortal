@@ -79,6 +79,31 @@ public class SiteRoleResolverTests : IDisposable
 		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, unit.Id));
 	}
 
+	[Fact]
+	public async Task Global_admin_is_global_admin_on_every_site()
+	{
+		var portal = _db.AddPortalSite();
+		var unit = _db.AddSite();
+		var user = _db.AddUser();
+		_db.GrantRole(user, portal.Id, SiteRole.SuperAdmin);
+
+		Assert.Equal(SiteRole.SuperAdmin, await _resolver.ResolveAsync(user, unit.Id));
+	}
+
+	[Theory]
+	[InlineData(SiteRole.Member)]
+	[InlineData(SiteRole.SiteAdmin)]
+	[InlineData(SiteRole.DivisionAdmin)]
+	public async Task Other_portal_roles_stay_on_the_portal(SiteRole role)
+	{
+		var portal = _db.AddPortalSite();
+		var unit = _db.AddSite();
+		var user = _db.AddUser();
+		_db.GrantRole(user, portal.Id, role);
+
+		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, unit.Id));
+	}
+
 	// Deliberate (md/LaunchFocus.md, "Membership expiry"): roles do NOT lapse
 	// at a school-year boundary, because not every group runs on a school year.
 	// Expiry will become a per-Organization-Type option driven by its

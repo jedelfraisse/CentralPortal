@@ -24,12 +24,14 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
 	// there's nothing above it but SuperAdmin) held on the parent cascades
 	// down; a plain Member/Officer/SiteAdmin on the Division does NOT, since
 	// SiteAdmin-of-the-Division and admin-of-its-Units are meant to stay
-	// distinct roles. SuperAdmin is unaffected by any of this — callers that
-	// need "is this user a global admin" already resolve that separately
-	// against the Portal site's own id (see SiteLayoutBase.
-	// RefreshMembersOnlyGateAsync, GlobalAdminLayout, etc.), since that's
-	// where a SuperAdmin's role is actually assigned, not on every site they
-	// might need to reach.
+	// distinct roles.
+	//
+	// A Global Admin (SuperAdmin, assigned on the Portal site) is a Global
+	// Admin on every site: they run the platform and support every group, so
+	// they get each site's admin pages without being enrolled on each one.
+	// The account bar says "Global Admin", not "Admin of …", so it's clear
+	// where the access comes from. Only SuperAdmin reaches across like this;
+	// any other role held on the Portal stays on the Portal.
 	public async Task<SiteRole> ResolveAsync(string identityUserId, Guid siteId, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
@@ -47,9 +49,10 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
 			.Select(s => s.ParentSiteId)
 			.FirstOrDefaultAsync(cancellationToken);
 
-		var relevantSiteIds = parentSiteId is Guid parentId
-			? new[] { siteId, parentId }
-			: new[] { siteId };
+		var portalId = SeedData.DefaultPortalSiteId;
+		var relevantSiteIds = new List<Guid> { siteId, portalId };
+		if (parentSiteId is Guid parentId)
+			relevantSiteIds.Add(parentId);
 
 		var roles = await db.SiteUserRoles
 			.Where(r => r.SiteUserId == siteUserId && relevantSiteIds.Contains(r.SiteId) && r.Role != null)
@@ -57,7 +60,9 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
 			.ToListAsync(cancellationToken);
 
 		var effectiveRoles = roles
-			.Where(r => r.SiteId == siteId || r.Role >= SiteRole.DivisionAdmin)
+			.Where(r => r.SiteId == siteId
+				|| (r.SiteId == parentSiteId && r.Role >= SiteRole.DivisionAdmin)
+				|| (r.SiteId == portalId && r.Role == SiteRole.SuperAdmin))
 			.Select(r => r.Role)
 			.ToList();
 

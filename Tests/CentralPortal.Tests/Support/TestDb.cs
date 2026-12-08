@@ -54,6 +54,23 @@ public sealed class TestDb : IDisposable
 		return site;
 	}
 
+	// The Central Portal site itself, at its well-known id (where Global
+	// Admin, i.e. SuperAdmin, is assigned).
+	public Site AddPortalSite()
+	{
+		using var db = CreateContext();
+		var site = new Site
+		{
+			Id = SeedData.DefaultPortalSiteId,
+			SiteName = "Central Portal",
+			SiteType = SiteType.Portal,
+			PtaId = "00000000",
+		};
+		db.Sites.Add(site);
+		db.SaveChanges();
+		return site;
+	}
+
 	// Creates an Identity user plus its SiteUser profile; returns the Identity
 	// user id (what SiteRoleResolver takes).
 	public string AddUser(string email = "parent@example.com", string? displayName = null)

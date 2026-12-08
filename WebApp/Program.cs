@@ -115,6 +115,7 @@ builder.Services.AddSingleton<EmailFailureLog>();
 builder.Services.AddSingleton<ISmtpLoginChecker, MailKitSmtpLoginChecker>();
 builder.Services.AddScoped<EmailRepairService>();
 builder.Services.AddScoped<PasswordlessSignInService>();
+builder.Services.AddScoped<SignInHandoffService>();
 
 // ------------------------------------------------------------
 // Site context services — always registered
@@ -421,6 +422,74 @@ app.MapGet("/auth/logout", async (PasswordlessSignInService signInService) =>
 	return Results.Redirect("/");
 });
 
+
+// ------------------------------------------------------------
+// Sign in once (SignInHandoffService). Links to a group's website from the
+// Dashboard and Global Admin go through /go/{siteId}: someone signed in here
+// gets a one-time link that signs them in on arrival; anyone else just goes
+// to the site. The site's address is built here from the database, never
+// taken from the request, so this can't be used to send people elsewhere.
+// ------------------------------------------------------------
+app.MapGet("/go/{siteId:guid}", async (
+	Guid siteId,
+	string? to,
+	HttpContext context,
+	SignInHandoffService handoffs,
+	IDbContextFactory<AppDbContext> dbFactory) =>
+{
+	await using var db = await dbFactory.CreateDbContextAsync();
+	var site = await db.Sites.AsNoTracking().FirstOrDefaultAsync(s => s.Id == siteId);
+	var portalDomain = (await db.PortalConfigs.AsNoTracking().FirstOrDefaultAsync())?.PortalDomain;
+	var siteUrl = site is null || site.SiteType == SiteEngine.Enums.SiteType.Portal
+		? string.Empty
+		: SiteUrlHelper.BuildPublicUrl(site, portalDomain);
+	if (string.IsNullOrEmpty(siteUrl))
+		return Results.Redirect("/dashboard");
+
+	// Optional page on that site to land on, e.g. "/admin". Local paths only.
+	var landing = LocalUrlGuard.IsLocalUrl(to) ? to! : "/";
+
+	var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+	if (string.IsNullOrEmpty(userId))
+		return Results.Redirect(siteUrl + landing);
+
+	context.Response.Headers.CacheControl = "no-store";
+	var token = await handoffs.CreateAsync(userId, siteId);
+	await handoffs.PruneAsync();
+	return Results.Redirect($"{siteUrl}/auth/handoff?token={Uri.EscapeDataString(token)}&to={Uri.EscapeDataString(landing)}");
+});
+
+app.MapGet("/auth/handoff", async (
+	string? token,
+	string? to,
+	HttpContext context,
+	SiteContext siteContext,
+	SignInHandoffService handoffs,
+	UserManager<ApplicationUser> userManager,
+	SignInManager<ApplicationUser> signInManager,
+	UserModerationService userModeration,
+	LoginTrackingService loginTracking) =>
+{
+	context.Response.Headers.CacheControl = "no-store";
+	await siteContext.InitializeAsync(context.Request.Host.Host);
+	var site = siteContext.CurrentSite;
+
+	var userId = site is null ? null : await handoffs.RedeemAsync(token, site.Id);
+	var user = userId is null ? null : await userManager.FindByIdAsync(userId);
+	if (site is null || user is null)
+	{
+		var error = Uri.EscapeDataString("That sign-in link has expired. Please log in.");
+		return Results.Redirect($"/login?Error={error}");
+	}
+
+	if (await userModeration.IsBannedAsync(user.Email ?? string.Empty))
+		return Results.Redirect("/banned");
+
+	await signInManager.SignInAsync(user, isPersistent: false);
+	await loginTracking.RecordLoginAsync(user.Id, site.Id,
+		context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString(), "Central Portal");
+	return Results.Redirect(LocalUrlGuard.IsLocalUrl(to) ? to! : "/");
+});
 
 // ------------------------------------------------------------
 // Run the app

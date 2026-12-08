@@ -54,7 +54,7 @@
                         @{ var url = SiteUrl(m.SiteId, m.Hostname, m.Domain); }
                         @if (url is not null)
                         {
-                            <a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="@url" target="_blank" rel="noopener noreferrer">Visit site &rarr;</a>
+                            <a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="@url" target="_blank" rel="noopener noreferrer" title="Opens the site with you already signed in">Open site &rarr;</a>
                         }
                     </li>
                 }
@@ -84,7 +84,7 @@
                             @{ var url = SiteUrl(v.SiteId, v.Hostname, v.Domain); }
                             @if (url is not null)
                             {
-                                <a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="@url" target="_blank" rel="noopener noreferrer">Visit site &rarr;</a>
+                                <a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="@url" target="_blank" rel="noopener noreferrer" title="Opens the site with you already signed in">Open site &rarr;</a>
                             }
                         </li>
                     }
@@ -103,12 +103,14 @@
     [Parameter, EditorRequired] public List<MembershipSummary> Memberships { get; set; } = new();
     [Parameter] public List<VisitedSiteSummary> VisitedSites { get; set; } = new();
 
-    // Used to build each row's "Visit site" link (SiteUrlHelper needs the
-    // portal's domain to turn a bare Hostname into a full subdomain URL).
+    // Used to tell whether a site has a working address at all (SiteUrlHelper
+    // needs the portal's domain to turn a bare Hostname into a full URL).
+    // The link itself goes through /go/{siteId}, which signs you in on arrival
+    // (SignInHandoffService), so one sign-in here covers all your sites.
     [Parameter] public string? PortalDomain { get; set; }
 
     // The site the Dashboard is currently being viewed from — its own row
-    // (if any) gets no "Visit site" link, since the viewer is already there.
+    // (if any) gets no "Open site" link, since the viewer is already there.
     [Parameter] public Guid? CurrentSiteId { get; set; }
 
     // What each site's community calls its level ("Local Unit", "Troop"),
@@ -156,6 +158,6 @@
             return null;
 
         var url = SiteUrlHelper.BuildPublicUrl(hostname, domain, PortalDomain);
-        return string.IsNullOrEmpty(url) ? null : url;
+        return string.IsNullOrEmpty(url) ? null : $"/go/{siteId}";
     }
 }

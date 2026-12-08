@@ -43,8 +43,10 @@ public class MembershipsBoxTests : Bunit.TestContext, IDisposable
 		Assert.Equal(2, rows.Count);
 		Assert.Contains("Bayside", rows[0].TextContent);
 		Assert.Contains("This website", rows[0].TextContent);
-		Assert.DoesNotContain("Visit site", rows[0].TextContent);
+		Assert.DoesNotContain("Open site", rows[0].TextContent);
 		Assert.DoesNotContain("This website", rows[1].TextContent);
-		Assert.Contains("Visit site", rows[1].TextContent);
+		Assert.Contains("Open site", rows[1].TextContent);
+		// Through /go, so you arrive signed in (SignInHandoffService).
+		Assert.Equal($"/go/{other}", rows[1].QuerySelector("a")!.GetAttribute("href"));
 	}
 }

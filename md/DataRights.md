@@ -38,6 +38,7 @@ tracking (md/LaunchFocus.md, "Funding Central Portal").
 | Account: email, name, phone | The person | `AspNetUsers`, `SiteUsers` |
 | Memberships and roles | The person, within an organization | `SiteUserRoles` |
 | Sign-in history: time, IP address, browser, referring site | The person | `LoginHistory` |
+| One-time sign-in links from Central Portal to a group's site: who, which site, when made and used (token stored only as a hash; unused ones deleted after a day, used ones after a year) | The person | `SignInHandoffs` |
 | Email failure log (addresses masked) | Nobody identifiable | `logs/email-errors.log` |
 | Database backups (host) | Copies of all of the above | Host's backup rotation (period not yet known: see Still to do) |
 
