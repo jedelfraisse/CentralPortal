@@ -177,6 +177,23 @@ html, body {
     width: 100%;
 }
 
+/* The footer stays on screen, framing the page with the masthead and menu;
+   only where there's room (on short or narrow screens it follows the content). */
+@media (min-width: 600px) and (min-height: 640px) {
+    .footer-stack {
+        position: sticky;
+        bottom: 0;
+        z-index: 30;
+        box-shadow: 0 -2px 8px rgba(0, 0, 0, .12);
+    }
+
+    .primary-nav {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+    }
+}
+
 .footer-nav,
 .footer-links,
 .footer-legal {

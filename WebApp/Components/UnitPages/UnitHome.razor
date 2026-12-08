@@ -1,20 +1,339 @@
-﻿@* Questions this page answers:
+﻿@* Questions this page answers (a parent on a phone, in about 10 seconds):
    - What's happening at this school or group this week?
    - What do I need to do (forms, deadlines, sign-ups)?
    - What's coming up, and how can I get involved?
-   - What are the standing rules and good-to-know items?
-   - What's public, and what's for members only? *@
+   - Where do I find the standing info, and who do I contact?
+   - What's public, and what's for members only?
+   Content comes from SiteContentService (already filtered for visibility and
+   expiry) and the group's General information (FastInfoService). Each section
+   has a plain empty state until a volunteer posts something. *@
+@using System.Security.Claims
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteContext SiteContext
+@inject SiteContentService SiteContentService
+@inject FastInfoService FastInfoService
+@inject SiteRoleResolver SiteRoleResolver
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<section class="unit-home-card">
-    <h2>@UnitId</h2>
-    <p>Welcome to your local unit page.</p>
-    <p>Announcements, events, and local details for this unit will appear here.</p>
-</section>
+@if (_content is null)
+{
+    return;
+}
 
+<div class="cp-page unit-home">
 
+    @* ---------- Welcome ---------- *@
+    <section class="uh-hero" aria-labelledby="uh-title">
+        <svg class="uh-hero-ring" width="320" height="320" viewBox="0 0 320 320" aria-hidden="true">
+            <circle cx="160" cy="160" r="130" fill="none" stroke="#FFFFFF" stroke-width="36" />
+        </svg>
+        <p class="uh-eyebrow">Welcome to</p>
+        <h1 id="uh-title">@SiteName</h1>
+        <p class="uh-lead">News, dates and ways to help, all in one place.</p>
+        <div class="uh-hero-actions">
+            @if (_content.LatestNewsletter is { LinkUrl: not null and not "" } nl)
+            {
+                <a class="uh-btn uh-btn-light" href="@nl.LinkUrl" target="_blank" rel="noopener noreferrer">Read this week's newsletter</a>
+            }
+            <a class="uh-btn uh-btn-ghost" href="/calendar">See what's coming up</a>
+            @if (!string.IsNullOrWhiteSpace(_info?.JoinUrl))
+            {
+                <a class="uh-btn uh-btn-ghost" href="@_info.JoinUrl" target="_blank" rel="noopener noreferrer">Join us</a>
+            }
+        </div>
+    </section>
+
+    @* ---------- Find it fast: one tile per parent question ---------- *@
+    <nav class="uh-quick" aria-label="Find it fast">
+        <a class="uh-quick-tile" href="/news">
+            <span class="uh-quick-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5Z" /><path d="M17 9h3v8a2 2 0 0 1-2 2" /><path d="M7 9h7M7 13h7M7 16h4" /></svg>
+            </span>
+            <span class="uh-quick-text"><strong>What's happening?</strong><span>News and the newsletter</span></span>
+        </a>
+        <a class="uh-quick-tile" href="/calendar">
+            <span class="uh-quick-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+            </span>
+            <span class="uh-quick-text"><strong>What's coming up?</strong><span>Events and deadlines</span></span>
+        </a>
+        <a class="uh-quick-tile" href="/get-involved">
+            <span class="uh-quick-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" /></svg>
+            </span>
+            <span class="uh-quick-text"><strong>How can I help?</strong><span>Join, volunteer, meetings</span></span>
+        </a>
+        <a class="uh-quick-tile" href="/good-to-know">
+            <span class="uh-quick-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></svg>
+            </span>
+            <span class="uh-quick-text"><strong>How does it work?</strong><span>Good to Know</span></span>
+        </a>
+        <a class="uh-quick-tile" href="/contact">
+            <span class="uh-quick-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+            </span>
+            <span class="uh-quick-text"><strong>Who do I ask?</strong><span>Contact us</span></span>
+        </a>
+    </nav>
+
+    <div class="uh-columns">
+        <div class="uh-main">
+
+            @* ---------- This week ---------- *@
+            <section class="uh-section" aria-labelledby="uh-week">
+                <h2 id="uh-week" class="uh-section-title">This week</h2>
+                @if (_content.LatestNewsletter is { } issue)
+                {
+                    <article class="uh-card uh-newsletter">
+                        <div class="uh-newsletter-head">
+                            <h3>@issue.Title</h3>
+                            @if (issue.StartDate is { } issued)
+                            {
+                                <span class="uh-meta">@issued.ToString("MMMM d")</span>
+                            }
+                            <VisibilityTag Item="issue" />
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(issue.Summary))
+                        {
+                            <p>@issue.Summary</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(issue.LinkUrl))
+                        {
+                            <a class="uh-link" href="@issue.LinkUrl" target="_blank" rel="noopener noreferrer">@(issue.LinkLabel ?? "Read the newsletter") &rarr;</a>
+                        }
+                    </article>
+                }
+                else
+                {
+                    <article class="uh-card uh-newsletter">
+                        <h3>Welcome!</h3>
+                        <p>
+                            This is @SiteName online: one place for families to see what's happening, what's coming up,
+                            and how to help. Each week the newsletter will be featured right here.
+                        </p>
+                        <a class="uh-link" href="/about">About us &rarr;</a>
+                    </article>
+                }
+            </section>
+
+            @* ---------- Coming up ---------- *@
+            <section class="uh-section" aria-labelledby="uh-coming">
+                <div class="uh-section-head">
+                    <h2 id="uh-coming" class="uh-section-title">Coming up</h2>
+                    <a class="uh-more" href="/calendar">Full calendar &rarr;</a>
+                </div>
+                @if (_content.ComingUp.Count == 0)
+                {
+                    <p class="uh-empty">No upcoming events are posted yet. Check back soon.</p>
+                }
+                else
+                {
+                    <ul class="uh-events">
+                        @foreach (var ev in _content.ComingUp.Take(5))
+                        {
+                            <li class="uh-event">
+                                @if (ev.StartDate is { } day)
+                                {
+                                    <span class="uh-date" aria-hidden="true">
+                                        <span class="uh-date-month">@day.ToString("MMM")</span>
+                                        <span class="uh-date-day">@day.Day</span>
+                                    </span>
+                                }
+                                <div class="uh-event-body">
+                                    <h3>
+                                        @if (!string.IsNullOrWhiteSpace(ev.LinkUrl))
+                                        {
+                                            <a href="@ev.LinkUrl" target="_blank" rel="noopener noreferrer">@ev.Title</a>
+                                        }
+                                        else
+                                        {
+                                            @ev.Title
+                                        }
+                                    </h3>
+                                    <p class="uh-meta">
+                                        @WhenText(ev)
+                                        @if (!string.IsNullOrWhiteSpace(ev.Location))
+                                        {
+                                            <text> &middot; @ev.Location</text>
+                                        }
+                                    </p>
+                                    <span class="uh-source">@SourceText(ev.Source)</span>
+                                    <VisibilityTag Item="ev" />
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+
+        <aside class="uh-side">
+
+            @* ---------- To do ---------- *@
+            <section class="uh-card uh-todo" aria-labelledby="uh-todo">
+                <h2 id="uh-todo" class="uh-side-title">To do</h2>
+                @if (_content.ActionNeeded.Count == 0)
+                {
+                    <p class="uh-empty">Nothing due right now.</p>
+                }
+                else
+                {
+                    <ul class="uh-list">
+                        @foreach (var todo in _content.ActionNeeded.Take(5))
+                        {
+                            <li>
+                                @if (!string.IsNullOrWhiteSpace(todo.LinkUrl))
+                                {
+                                    <a href="@todo.LinkUrl" target="_blank" rel="noopener noreferrer">@todo.Title</a>
+                                }
+                                else
+                                {
+                                    <strong>@todo.Title</strong>
+                                }
+                                @if (todo.EndDate is { } due)
+                                {
+                                    <span class="uh-due">Due @due.ToString("ddd, MMM d")</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            @* ---------- Get involved ---------- *@
+            <section class="uh-card" aria-labelledby="uh-help">
+                <h2 id="uh-help" class="uh-side-title">Get involved</h2>
+                @if (_content.GetInvolved.Count > 0)
+                {
+                    <ul class="uh-list">
+                        @foreach (var ask in _content.GetInvolved.Take(3))
+                        {
+                            <li>
+                                @if (!string.IsNullOrWhiteSpace(ask.LinkUrl))
+                                {
+                                    <a href="@ask.LinkUrl" target="_blank" rel="noopener noreferrer">@ask.Title</a>
+                                }
+                                else
+                                {
+                                    <strong>@ask.Title</strong>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(ask.Summary))
+                                {
+                                    <span class="uh-meta">@ask.Summary</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (!string.IsNullOrWhiteSpace(_info?.MeetingInfo))
+                {
+                    <p class="uh-meta"><strong>Meetings:</strong> @_info.MeetingInfo</p>
+                }
+                @if (_content.GetInvolved.Count == 0 && string.IsNullOrWhiteSpace(_info?.MeetingInfo))
+                {
+                    <p class="uh-empty">Every bit of help counts. See how you can join in.</p>
+                }
+                <a class="uh-link" href="/get-involved">Ways to help &rarr;</a>
+            </section>
+
+            @* ---------- Questions ---------- *@
+            <section class="uh-card" aria-labelledby="uh-ask">
+                <h2 id="uh-ask" class="uh-side-title">Questions?</h2>
+                @if (!string.IsNullOrWhiteSpace(_info?.ContactEmail))
+                {
+                    <p><a href="mailto:@_info.ContactEmail">@_info.ContactEmail</a></p>
+                }
+                <a class="uh-link" href="/contact">Contact us &rarr;</a>
+            </section>
+        </aside>
+    </div>
+
+    @* ---------- Members ---------- *@
+    <section class="uh-members" aria-label="Members">
+        @if (_isMember)
+        {
+            <div>
+                <strong>For members</strong>
+                <span>Minutes, the budget and board contacts.</span>
+            </div>
+            <a class="uh-btn uh-btn-solid" href="/members">Go to Members</a>
+        }
+        else if (_signedIn)
+        {
+            <div>
+                <strong>Not a member yet?</strong>
+                <span>Members see minutes, the budget and board contacts.</span>
+            </div>
+            <a class="uh-btn uh-btn-solid" href="/get-involved">How to join</a>
+        }
+        else
+        {
+            <div>
+                <strong>Already a member?</strong>
+                <span>Log in to see member updates, minutes and board contacts.</span>
+            </div>
+            <a class="uh-btn uh-btn-solid" href="/login">Log in</a>
+        }
+    </section>
+
+    @if (_canEdit && IsEmpty)
+    {
+        <p class="uh-admin-note">
+            You're an admin here. Posting the newsletter, events, to-dos and Good to Know is coming to Site admin soon;
+            until then this page shows what parents will see before anything is posted.
+        </p>
+    }
+</div>
 
 @code {
     [Parameter]
     [EditorRequired]
     public Guid UnitId { get; set; }
+
+    private SiteContentView? _content;
+    private GeneralInfo? _info;
+    private bool _signedIn, _isMember, _canEdit;
+
+    private string SiteName => SiteContext.CurrentSite?.SiteName ?? "our site";
+
+    private bool IsEmpty =>
+        _content is { LatestNewsletter: null, ActionNeeded.Count: 0, ComingUp.Count: 0, GetInvolved.Count: 0 };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        _signedIn = user.Identity?.IsAuthenticated ?? false;
+        var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var role = _signedIn && userId is not null ? await SiteRoleResolver.ResolveAsync(userId, UnitId) : (SiteRole?)null;
+        _isMember = role > SiteRole.Viewer;
+        _canEdit = role >= SiteRole.Officer;
+
+        _content = await SiteContentService.GetCurrentAsync(UnitId, includeMembersOnly: _isMember, SchoolClock.Today());
+        if (await FastInfoService.GetOrganizationIdForSiteAsync(UnitId) is { } orgId)
+            _info = await FastInfoService.GetGeneralInfoAsync(orgId);
+    }
+
+    // "Thu, Dec 11 · 6:00 PM", or a range for multi-day events.
+    private static string WhenText(SiteContentItem item)
+    {
+        if (item.StartDate is not { } start)
+            return string.Empty;
+        var text = start.ToString("ddd, MMM d");
+        if (item.EndDate is { } end && end != start)
+            text += $" – {end:ddd, MMM d}";
+        if (item.StartTime is { } time)
+            text += $" · {time:h:mm tt}";
+        return text;
+    }
+
+    private static string SourceText(ContentSource source) => source switch
+    {
+        ContentSource.PTA => "PTA",
+        ContentSource.District => "District",
+        ContentSource.Community => "Community",
+        _ => "School",
+    };
 }

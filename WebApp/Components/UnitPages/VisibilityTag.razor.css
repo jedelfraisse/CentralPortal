@@ -1,0 +1,11 @@
+.uh-members-tag {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #EEE8FA;
+    color: #6B46C1;
+    font-size: 12px;
+    font-weight: 700;
+    vertical-align: middle;
+}

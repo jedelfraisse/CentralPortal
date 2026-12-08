@@ -39,11 +39,13 @@ else if (IsBlockedNotLive && Site is not null)
 }
 else
 {
-@if (IsPreview && Site is not null)
-{
-    <PreviewBanner Site="Site" />
-}
+@* Banner inside the shell, so the page fits the window and the footer
+   reaches the bottom edge on short pages. *@
 <div class="city-shell" style="@ThemeStyle(Site)">
+    @if (IsPreview && Site is not null)
+    {
+        <PreviewBanner Site="Site" />
+    }
     <div class="theme-topbar"></div>
 
     <header class="masthead" role="banner">

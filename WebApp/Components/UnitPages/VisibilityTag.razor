@@ -1,0 +1,13 @@
+@* Purpose: marks a members-only item ("Members only") wherever unit-site
+   content is listed, so a member can tell what isn't public. Shows nothing
+   for public items. *@
+@using SiteEngine.Enums
+
+@if (Item.Visibility == ContentVisibility.Members)
+{
+    <span class="uh-members-tag">Members only</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public SiteEngine.Entities.SiteContentItem Item { get; set; } = default!;
+}

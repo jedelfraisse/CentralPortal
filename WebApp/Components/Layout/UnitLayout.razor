@@ -89,15 +89,19 @@ else if (IsBlockedNotLive && Site is not null)
 }
 else
 {
-@if (IsPreview && Site is not null)
-{
-    <PreviewBanner Site="Site" />
-}
+@* The banner sits inside the shell so the whole page, banner included,
+   fits the window and the footer reaches its bottom edge on short pages. *@
 <div class="layout-shell local-shell" style="@ThemeStyle(Site)">
     <a class="unit-skip-link" href="#main-content">Skip to content</a>
+    @if (IsPreview && Site is not null)
+    {
+        <PreviewBanner Site="Site" />
+    }
     <div class="theme-topbar"></div>
 
+    @* Three columns: an empty one, the logos centred, Log in on the right. *@
     <header class="page-header" role="banner">
+        <span class="unit-header-spacer" aria-hidden="true"></span>
         <a class="brand-block masthead-logos" href="/" aria-label="@Site?.SiteName home">
             @if (!string.IsNullOrWhiteSpace(Site?.LogoUrl))
             {
@@ -133,11 +137,13 @@ else
             }
         </a>
 
-        <AuthorizeView>
-            <NotAuthorized>
-                <a class="unit-login" href="/login">Log in</a>
-            </NotAuthorized>
-        </AuthorizeView>
+        <div class="unit-header-end">
+            <AuthorizeView>
+                <NotAuthorized>
+                    <a class="unit-login" href="/login">Log in</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
     </header>
 
     @* The one menu. On phones it folds behind a Menu button and opens in place. *@

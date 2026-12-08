@@ -1,0 +1,411 @@
+/* Unit home. Colors come from the site's theme (SiteLayoutBase.ThemeStyle):
+   --accent-color for the welcome band and highlights, --footer-color-1
+   (always dark) for strong text accents. */
+
+.unit-home {
+    gap: 24px;
+    margin-top: 8px;
+}
+
+/* ---------- Welcome ---------- */
+.uh-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 40px 36px;
+    border-radius: 24px;
+    background: var(--accent-color, #2E86AB);
+    color: #fff;
+}
+
+.uh-hero-ring {
+    position: absolute;
+    right: -90px;
+    top: -110px;
+    opacity: .14;
+    pointer-events: none;
+}
+
+.uh-eyebrow {
+    position: relative;
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .85);
+}
+
+.uh-hero h1 {
+    position: relative;
+    margin: 0 0 8px;
+    font-size: clamp(30px, 5vw, 46px);
+    line-height: 1.1;
+    color: #fff;
+}
+
+.uh-lead {
+    position: relative;
+    margin: 0;
+    font-size: 18px;
+    color: rgba(255, 255, 255, .92);
+}
+
+.uh-hero-actions {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.uh-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 10px 20px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    font-weight: 700;
+    font-size: 16px;
+    text-decoration: none;
+    transition: background-color .15s, color .15s;
+}
+
+.uh-btn-light {
+    background: #fff;
+    color: var(--footer-color-1, #1F3A5F);
+}
+
+.uh-btn-light:hover,
+.uh-btn-light:focus-visible {
+    background: rgba(255, 255, 255, .88);
+    color: var(--footer-color-1, #1F3A5F);
+}
+
+.uh-btn-ghost {
+    border-color: rgba(255, 255, 255, .7);
+    color: #fff;
+}
+
+.uh-btn-ghost:hover,
+.uh-btn-ghost:focus-visible {
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+}
+
+.uh-btn-solid {
+    background: var(--footer-color-1, #1F3A5F);
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.uh-btn-solid:hover,
+.uh-btn-solid:focus-visible {
+    background: var(--accent-color, #2E86AB);
+    color: #fff;
+}
+
+/* ---------- Find it fast ---------- */
+.uh-quick {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.uh-quick-tile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid var(--cp-line);
+    background: #fff;
+    color: var(--cp-ink);
+    text-decoration: none;
+    transition: box-shadow .15s, transform .15s, border-color .15s;
+}
+
+.uh-quick-tile:hover,
+.uh-quick-tile:focus-visible {
+    color: var(--cp-ink);
+    border-color: var(--accent-color, #2E86AB);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .08);
+    transform: translateY(-2px);
+}
+
+.uh-quick-icon {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-color, #2E86AB);
+    color: #fff;
+}
+
+.uh-quick-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.uh-quick-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.uh-quick-text strong {
+    font-size: 16px;
+}
+
+.uh-quick-text span {
+    font-size: 14px;
+    color: var(--cp-muted);
+}
+
+/* ---------- Two columns ---------- */
+.uh-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
+    align-items: start;
+}
+
+.uh-main,
+.uh-side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.uh-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.uh-section-title {
+    margin: 0 0 12px;
+    font-size: 24px;
+}
+
+.uh-more,
+.uh-link {
+    font-weight: 700;
+    color: var(--accent-color, #2E86AB);
+    text-decoration: none;
+}
+
+.uh-more:hover,
+.uh-link:hover {
+    text-decoration: underline;
+}
+
+.uh-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px;
+    border-radius: 18px;
+    border: 1px solid var(--cp-line);
+    background: #fff;
+}
+
+.uh-card h3 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.uh-card p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.uh-newsletter {
+    border-left: 6px solid var(--accent-color, #2E86AB);
+}
+
+.uh-newsletter-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.uh-meta {
+    display: block;
+    color: var(--cp-muted);
+    font-size: 14px;
+    margin: 0;
+}
+
+.uh-empty {
+    margin: 0;
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px dashed var(--cp-line);
+    background: #fff;
+    color: var(--cp-muted);
+}
+
+.uh-card .uh-empty {
+    padding: 0;
+    border: none;
+}
+
+/* ---------- Events ---------- */
+.uh-events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.uh-event {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid var(--cp-line);
+    background: #fff;
+}
+
+.uh-date {
+    flex: 0 0 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 0;
+    border-radius: 12px;
+    background: var(--footer-color-1, #1F3A5F);
+    color: #fff;
+    line-height: 1.1;
+}
+
+.uh-date-month {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    opacity: .85;
+}
+
+.uh-date-day {
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.uh-event-body {
+    min-width: 0;
+}
+
+.uh-event-body h3 {
+    margin: 0 0 2px;
+    font-size: 18px;
+}
+
+.uh-event-body h3 a {
+    color: var(--cp-ink);
+}
+
+.uh-source {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--cp-tint);
+    color: var(--cp-navy);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ---------- Side cards ---------- */
+.uh-side-title {
+    margin: 0;
+    font-size: 19px;
+}
+
+.uh-todo {
+    background: #FFF6D6;
+    border-color: #F2E2A6;
+}
+
+.uh-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.uh-list li {
+    display: flex;
+    flex-direction: column;
+}
+
+.uh-list a {
+    font-weight: 700;
+    color: var(--cp-ink);
+}
+
+.uh-due {
+    font-size: 14px;
+    font-weight: 700;
+    color: #8A4B00;
+}
+
+/* ---------- Members ---------- */
+.uh-members {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 18px;
+    background: var(--cp-tint);
+}
+
+.uh-members div {
+    display: flex;
+    flex-direction: column;
+}
+
+.uh-members strong {
+    font-size: 18px;
+}
+
+.uh-members span {
+    color: var(--cp-muted);
+}
+
+.uh-admin-note {
+    margin: 0;
+    font-size: 14px;
+    color: var(--cp-muted);
+    text-align: center;
+}
+
+/* ---------- Phones and tablets ---------- */
+@media (max-width: 899px) {
+    .uh-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .uh-hero {
+        padding: 28px 22px;
+        border-radius: 18px;
+    }
+}
