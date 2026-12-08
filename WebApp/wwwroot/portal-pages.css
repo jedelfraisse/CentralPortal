@@ -339,7 +339,7 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
 .cp-page .alert { border-radius: 14px; border: 0; }
 .cp-page .alert-info { background: var(--cp-tint); color: var(--cp-navy); }
 
-.cp-page a:not(.btn):not(.cp-btn):not(.cp-card):not(.cp-community):not(.list-group-item) { color: var(--cp-navy); font-weight: 600; }
+.cp-page a:not(.btn):not(.cp-btn):not(.cp-card):not(.cp-community):not(.list-group-item):not(.uh-btn):not(.uh-link):not(.uh-more) { color: var(--cp-navy); font-weight: 600; }
 /* Links on the navy band. Same weight of selector as the general link rule
    above, so white wins (the navy link color was invisible on navy). */
 .cp-page .cp-hero a:not(.btn):not(.cp-btn):not(.cp-card):not(.cp-community):not(.list-group-item),
