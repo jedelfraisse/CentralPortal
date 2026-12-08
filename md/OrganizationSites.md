@@ -1,4 +1,4 @@
-# One Group Site at Every Level
+# One Organization Site at Every Level
 
 _Decided 2026-12-07. Plan for the next piece of work: all four steps below._
 
@@ -8,11 +8,11 @@ Central Portal has exactly two kinds of website:
 
 1. **The Portal**: Central Portal's own public pages and the generic admin
    (Global Admin, Dashboard, sign-in).
-2. **Group sites**: one group's own website, **at any level**: a PTA unit, a
-   council, a state PTA, a Scout troop, a league, a team. Every group site uses
-   the same layout and the same pages.
+2. **Organization sites**: one group's own website, **at any level**: a PTA
+   unit, a council, a state PTA, a Scout troop, a league, a team. Every
+   organization site uses the same layout and the same pages.
 
-What a group site shows comes from **its Organization** (its type's words,
+What an organization site shows comes from **its Organization** (its type's words,
 whether it has child groups, which features are switched on), never from a
 fixed level. There is no Division layer any more: no `DivisionLayout`, no
 `DivisionPages/`, no `SiteType.Division`/`LocalUnit`.
@@ -24,14 +24,24 @@ depth would mean another layout and page set each time.
 
 ### Naming (use these everywhere)
 
-| Concept | In words | In code |
-|---|---|---|
-| A group's website | **group site** | `SiteType.Group`, `GroupLayout`, `GroupPages/` |
-| The groups under a group | **child groups**, shown in the type's words ("Our Schools", "Our Troops") | `Terms.ChildLevelPlural` |
-| Central Portal's own site | **the Portal** | `SiteType.Portal`, `PortalLayout`, `PortalPages/` |
+Code and admin say **Organization**, matching the entity and Global Admin →
+Organizations / Organization Types. Pages people read say **group**, or the
+type's own words ("school", "troop"), as they already do ("Your groups",
+"Find your group").
 
-Never "Division" or "Local Unit" in new code or text. (Parents never saw them
-anyway: md/LaunchFocus.md.)
+| Concept | In code and docs | On pages people read |
+|---|---|---|
+| A group's website | **organization site**: `SiteType.Organization`, `OrganizationLayout`, `OrganizationPages/`, `OrganizationHome` | "the group's site", or its name |
+| The groups under a group | **child organizations**: `Terms.ChildLevelPlural` | the type's words: "Our Schools", "Our Troops" |
+| Central Portal's own site | **the Portal**: `SiteType.Portal`, `PortalLayout`, `PortalPages/` | Central Portal |
+
+- **Not "Group" in code names:** CLAUDE.md §2 uses Groups for Permission
+  Groups (bundles like Unit Admins), and §1 says "Group" is never a site type.
+- **Not "Org" abbreviations in type names:** existing classes use the full
+  word (`OrganizationService`, `OrganizationLevel`); `orgId` style is fine
+  for variables.
+- Never "Division" or "Local Unit" in new code or text. (Parents never saw
+  them anyway: md/LaunchFocus.md.)
 
 ## Today (what has to change)
 
@@ -42,7 +52,7 @@ About 50 places in 16 files branch on `SiteType.Division`/`LocalUnit` or
 |---|---|
 | `Layout/SiteLayoutSelector.razor` | Picks `DivisionLayout` or `UnitLayout` |
 | `Layout/DivisionLayout.razor`, `wwwroot/CityWideLayout.css` | The older Division masthead/menu/footer (hardcoded Programs, Awards, Sponsors, State/National PTA links) |
-| `Layout/UnitLayout.razor` | The new group-site frame (menu from `UnitLayout.MenuItems`, pinned menu and footer) |
+| `Layout/UnitLayout.razor` | The new site frame (menu from `UnitLayout.MenuItems`, pinned menu and footer) |
 | `SharedPages/Home.razor` | Picks `DivisionHome` or `UnitHome` |
 | `DivisionPages/` | `DivisionHome` (`/division/overview`), `LocalUnits` (`/localunits`, Division only), `Programs` (`/cityprograms`, block-rendered pages), `Only` |
 | `UnitPages/` | `UnitHome`, the standard pages (News, Calendar, Get Involved, Good to Know, About Us, Contact, Members), `GroupPage`, `VisibilityTag` |
@@ -63,10 +73,11 @@ Roles: `SiteUserRole` (`SiteEngine/Identity/`) holds `SiteId`, `SiteUserId`,
 `CustomRole` and `BoardPosition` are site-scoped too. Global Admin is
 `SuperAdmin` held on the Portal site.
 
-## Step 1: One layout for every group site
+## Step 1: One layout for every organization site
 
-- Rename `UnitLayout` → **`GroupLayout`** (and its CSS); `SiteLayoutSelector`
-  returns `PortalLayout` for the Portal and `GroupLayout` for everything else.
+- Rename `UnitLayout` → **`OrganizationLayout`** (and its CSS);
+  `SiteLayoutSelector` returns `PortalLayout` for the Portal and
+  `OrganizationLayout` for everything else.
 - **Child groups in the menu:** when the site's Organization has listed child
   Organizations, the menu gets **"Our {ChildLevelPlural}"** (e.g. "Our
   Schools") right after Home, linking to the child-groups page (step 2).
@@ -75,26 +86,27 @@ Roles: `SiteUserRole` (`SiteEngine/Identity/`) holds `SiteId`, `SiteUserId`,
   "PTA trademarks are acknowledged" line go: a PTA adds those as its own links
   (CLAUDE.md §0a).
 - **Logos:** every logo field (generated, variant, school crest, district,
-  partner) and the banner are available on every group site; the masthead
-  shows whichever are set. One sizing rule (the current group-site one), so
+  partner) and the banner are available on every organization site; the
+  masthead shows whichever are set. One sizing rule (the current one), so
   `LogoBoxStyle` per-logo sizing can retire unless a real site needs it.
 - **Delete** `DivisionLayout.razor` and `wwwroot/CityWideLayout.css` (check
   for other users of its classes first, e.g. `.unit-home-card`, `.city-*`).
 - **`SiteShellLayout` / `HeaderLayoutStyle`:** fold what's useful (Inline vs
-  Stacked masthead) into `GroupLayout` or retire it; don't keep two generic
+  Stacked masthead) into `OrganizationLayout` or retire it; don't keep two generic
   shells. Update md/Layout.md to match.
 - **Global Admin branding preview** (`SiteDetail.razor`): one preview, the
-  group-site one.
+  organization-site one.
 
 ## Step 2: Pages and home page from data
 
-- Move `UnitPages/` → **`GroupPages/`** (namespace follows). `DivisionPages/`
-  goes away.
+- Move `UnitPages/` → **`OrganizationPages/`** (namespace follows).
+  `DivisionPages/` goes away. `GroupPage.razor` (the shared page frame)
+  becomes `OrganizationPage.razor`.
 - **Child groups page:** `/localunits` becomes **`/our-groups`** (keep
-  `/localunits` as a second route so old links work), shown on any group site
-  whose Organization has child groups, titled in the type's words. Reuses
+  `/localunits` as a second route so old links work), shown on any
+  organization site whose Organization has child organizations, titled in the type's words. Reuses
   `LocalUnits.razor`'s directory cards.
-- **Home page:** `UnitHome` → **`GroupHome`**, for every level. Add an **"Our
+- **Home page:** `UnitHome` → **`OrganizationHome`**, for every level. Add an **"Our
   {ChildLevelPlural}"** section (a few cards plus "See all") when the group has
   child groups. `DivisionHome` goes.
 - **Programs:** `/cityprograms` (block-rendered pages) becomes a feature any
@@ -102,18 +114,18 @@ Roles: `SiteUserRole` (`SiteEngine/Identity/`) holds `SiteId`, `SiteUserId`,
   first; if nothing real uses it, drop it rather than port it.
 - **Awards, Sponsors** (dead `#` links today): drop. They come back later as
   features or Tools if wanted.
-- **Content flowing down:** a group site can also show items its parent
+- **Content flowing down:** an organization site can also show items its parent
   groups posted for their children (walking up `ParentOrganizationId`, any
   depth). Post-launch on its own (LaunchFocus "Not yet"); just don't design
   anything that assumes one hop.
-- `SharedPages/Home.razor`: Portal → `PortalHome`, otherwise `GroupHome`.
+- `SharedPages/Home.razor`: Portal → `PortalHome`, otherwise `OrganizationHome`.
 
 ## Step 3: Roles belong to Organizations
 
 Membership moves from `Site` to `Organization` (CLAUDE.md §1a said this was
 analysis-only; this is it).
 
-- **Group roles:** `SiteUserRole.SiteId` → **`OrganizationId`** (same table, or
+- **Organization roles:** `SiteUserRole.SiteId` → **`OrganizationId`** (same table, or
   a renamed `OrganizationRole`; pick one name and use it everywhere).
   `CustomRole` and `BoardPosition` move to the Organization too. Backfill each
   row from its site's Organization (`Organization.SiteId`). A group without a
@@ -122,7 +134,7 @@ analysis-only; this is it).
   (deliberately, §1a). Global Admin (`SuperAdmin`) and Portal admin move to a
   small **platform role** home (e.g. `PlatformRole`: user, role), backfilled
   from the Portal site's rows. `SiteRoleResolver` keeps "a Global Admin counts
-  as one on every group site".
+  as one on every organization site".
 - **No implicit cascade:** the DivisionAdmin-on-parent cascade in
   `SiteRoleResolver` is replaced by **`ParentAccessGrant`** (Administrative),
   at any depth. To keep today's behavior, the migration **creates an
@@ -148,8 +160,8 @@ analysis-only; this is it).
 
 ## Step 4: Retire the old site types
 
-- `SiteType` becomes **`Portal = 0, Group = 3`**; a migration sets every
-  Division (1) and Local Unit (2) row to Group. (New value rather than reusing
+- `SiteType` becomes **`Portal = 0, Organization = 3`**; a migration sets
+  every Division (1) and Local Unit (2) row to Organization. (New value rather than reusing
   1 or 2, so nothing old silently means the wrong thing.)
 - Remove `SiteContext.IsDivisionContext`/`IsUnitContext`.
 - **`Site.ParentSiteId`** goes: a site's parent is its Organization's parent's
@@ -160,7 +172,7 @@ analysis-only; this is it).
   level may have a site is `OrganizationLevel.IsSiteEligible`.
 - **Directory and counts** (`DashboardService`, `/unit-sites`,
   `UnitSites/Details`): by Organization and level (type's words), not site
-  type. Global Admin stats: "group sites", optionally split by level.
+  type. Global Admin stats: "organization sites", optionally split by level.
 - **SeedData:** the backfill branches on site type; simplify or retire it
   once every site has an Organization (it should already).
 - Rename leftovers (`SiteRow.KindName`, "Local Unit" labels) to the type's
@@ -168,14 +180,14 @@ analysis-only; this is it).
 
 ## Docs to update when done
 
-- **CLAUDE.md:** §1 (only Portal and group sites; drop "Portal → Division →
+- **CLAUDE.md:** §1 (only the Portal and organization sites; drop "Portal → Division →
   Local Unit"), §1a (roles now Organization-scoped; ParentAccessGrant
-  replaces the cascade), §7 (`PortalPages/`, `GroupPages/`, `SharedPages/`),
+  replaces the cascade), §7 (`PortalPages/`, `OrganizationPages/`, `SharedPages/`),
   the `SharedPages/Home.razor` section, and the PortalHome wording about
   "Division → Local Unit structure" (describe groups at any level instead).
 - **PortalHome "How it works"** and `/portal-tools` / directory text that say
   Division or Local Unit.
-- **md/Layout.md:** `GroupLayout` is the shared layout; remove the Division
+- **md/Layout.md:** `OrganizationLayout` is the shared layout; remove the Division
   references.
 - **md/LaunchFocus.md, md/Summary.md:** any Division/Local Unit wording.
 
@@ -183,7 +195,7 @@ analysis-only; this is it).
 
 - Bayside (`baysidemspta`) looks and works the same after step 1, apart from
   any wording.
-- A Division site (e.g. a city council of PTAs) renders with `GroupLayout`,
+- A Division site (e.g. a city council of PTAs) renders with `OrganizationLayout`,
   shows "Our Schools" in its menu and home page, and its old `/localunits`
   link still works.
 - A three-level chain (state → council → school) shows the right child groups

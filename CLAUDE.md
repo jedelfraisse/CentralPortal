@@ -60,7 +60,7 @@ Any organization or person can get a copy of what we hold and have it deleted, w
 
 ## **1. Site Hierarchy**
 
-> **Being replaced (decided 2026-12-07):** only two kinds of website, the **Portal** and **group sites** at any level, with one layout and page set driven by the Organization. The Division layer goes. Plan and steps: [md/GroupSites.md](md/GroupSites.md). Until that work lands, the description below is still how the code works.
+> **Being replaced (decided 2026-12-07):** only two kinds of website, the **Portal** and **organization sites** at any level, with one layout and page set driven by the Organization (`OrganizationLayout`, `OrganizationPages/`). The Division layer goes. Plan, naming and steps: [md/OrganizationSites.md](md/OrganizationSites.md). Until that work lands, the description below is still how the code works.
 
 `SiteType` (SiteEngine/Enums/SiteType.cs) still has exactly two real levels today, unchanged:
 
