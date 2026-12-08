@@ -152,6 +152,8 @@ Framework yet, so its next promotion carries those database migrations too.
   below). Needs research first.
 - **Outreach** to groups we'd like to bring on (see "Future idea: Outreach"
   below). A bare minimum is built.
+- **Demo sites and "View as"** (see "Future idea: Demo sites and seeing
+  each role" below).
 - **Data rights: export and delete** for organizations and people (see
   md/DataRights.md). Design principles are set now; the features come next.
 
@@ -172,6 +174,107 @@ Organizations. Likely a "Manage" area on the Dashboard per group, reusing the
 Organization tabs with the Global-Admin-only parts (Outreach) left out, and
 an Organization-Type admin role scoped through the type (no implicit cascade:
 CLAUDE.md §1a).
+
+## Future idea: Demo sites and seeing each role
+
+_Captured 2026-12-07. Post-launch, not in scope now._
+
+Two needs, one design:
+
+- **Demos.** People should be able to try Central Portal (a group's site,
+  its tools once built, its Organization Type's rules) without touching
+  anything real, and I need sites to demo in front of someone without
+  entering everything by hand first.
+- **Seeing each role.** As roles are created, they need testing; and in a
+  demo, I need to show what each person sees: "this is a confirmed member",
+  "this is the President or VP", "this is the principal", "this is a visitor".
+
+### Demo sites
+
+A demo is an ordinary Organization with a hosted site, made from a template
+and marked **Demo**. Nothing about it is special except that flag.
+
+- **Two lifetimes, same thing underneath:**
+  - **Showcase demos:** a few long-lived ones per Organization Type (a PTA,
+    a troop, a team) that I use in meetings. A **Reset** button restores one
+    to its template, so I can click around freely and put it back.
+  - **Sandboxes:** someone's own demo site for a set time (about 2 hours by
+    default), with a countdown. Then it deletes itself.
+- **Every demo needs approval (decided 2026-12-07).** For now, nobody gets a
+  demo on their own; I approve each one. That needs:
+  - **A request form** for people signed in to Central Portal: who they are,
+    their group and what kind (Organization Type), what they want to see,
+    and how long they need it.
+  - **A requests list** in Global Admin: pending, approved, declined, with
+    the request details. **Approve** (choosing how long it lasts) creates the
+    demo and lets the requester know; **Decline** takes an optional reason.
+  - Later, maybe: approval happens automatically for short demos once the
+    rest has proven itself.
+- **Address:** `demo-<type>-<random>.centralportal.org`, e.g.
+  `demo-pta-4k7q2.centralportal.org`. Wildcard subdomains already work
+  (`*.centralportal.org` with SSL, as `baysidemspta` uses; stage's
+  `*.centralportal.delfraisse.com` works without SSL), so no per-demo DNS
+  or host setup is needed. No custom domains on demos.
+- **Fill once, copy each time:** one rich template per Organization Type:
+  newsletter, events, Good to Know, board roles, sample members. Dates are
+  stored as offsets from today ("in 5 days"), so a demo always looks current.
+  Tools, once built, carry demo data in their templates too.
+- **Kept apart from real things**, all from the Demo flag:
+  - Never in the directory, counts, Outreach or search engines (noindex).
+  - A banner on every page: "Demo site: resets at 3:40 PM".
+  - No email, texting or anything that costs money or reaches real people.
+    Sign-in for demo people goes through Central Portal (below), never codes.
+  - Small upload limits.
+  - Made-up people only, obviously fake names, and no young-member data
+    (md/YoungMembers.md).
+
+  The banner and the email block also stop a demo being used to pass off a
+  fake site as a real group's.
+- **Getting in:** once approved, the requester (signed in to Central Portal
+  as themselves) becomes the demo's admin, sees it under "Your groups" on
+  their Dashboard, and arrives through Sign in once (`/go/{siteId}`).
+  One active sandbox per person; a cap on the total.
+- **Deleting itself:** a small background task checks every few minutes for
+  expired demos, with a check on each request as a backup (IIS can put a
+  quiet app to sleep). Deleting uses the same "delete everything this group
+  owns" path that data rights need (md/DataRights.md), which keeps that path
+  tested.
+
+### "View as": seeing each role
+
+Two tools, because they answer different questions:
+
+1. **View as (any site, admins only):** "show me this page as a Member / an
+   Officer / a visitor / not signed in." It only ever **narrows** what you
+   see: the site treats you as that role for your session, under a banner
+   ("Viewing as: Member. Back to your own view"). It can't widen access, so
+   it's safe on live sites, and it's how new roles get tested as they're
+   built. Global Admins can use it on any site.
+2. **Demo people (demo sites only):** each demo comes with made-up people,
+   one per role the type defines: Jordan Rivera (member), Sam Lee
+   (President), Pat Morgan (VP), Dr. Casey Grant (principal), Alex Kim
+   (visitor). The demo's admin can **switch to** any of them from a menu,
+   and is really signed in as that person, so actions work as that person:
+   an RSVP, a sign-up, reading members-only pages. Switching back returns
+   to their own account. Only on Demo organizations, and only to that
+   demo's own made-up people, never a real account.
+
+**Roles come from the Organization Type.** Today's roles are fixed
+(`SiteRole`: Viewer, Member, Officer, Site admin) plus `CustomRole` and
+`BoardPosition`. "President", "VP" and "principal" are titles a type
+defines, not platform roles, and different types have different ones
+(Scoutmaster, Captain). As roles move to the Organization model and
+Permission Groups (CLAUDE.md §1a, §2), each type lists its roles, and both
+the View as menu and the demo people are generated from that list, so a
+new role is testable and demoable the day it's added.
+
+### Order
+
+1. View as, on any site (useful right away for testing roles).
+2. Showcase demos with Reset, for a PTA first.
+3. The demo request form and requests list, then approved sandboxes with
+   expiry, once the showcase template is solid.
+4. Demo people per role, once roles come from the Organization Type.
 
 ## Future idea: Milestones and organizational memory
 
