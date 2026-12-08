@@ -1,4 +1,4 @@
-﻿using SiteEngine.Entities;
+using SiteEngine.Entities;
 
 namespace SiteEngine.Identity;
 
@@ -9,8 +9,9 @@ public class BoardPosition
 	public Guid SiteUserId { get; set; }
 	public SiteUser SiteUser { get; set; } = null!;
 
-	public Guid SiteId { get; set; }
-	public Site Site { get; set; } = null!;
+	// Board positions belong to the Organization, like its roles.
+	public Guid OrganizationId { get; set; }
+	public Organization Organization { get; set; } = null!;
 
 	public string PositionName { get; set; } = string.Empty;
 

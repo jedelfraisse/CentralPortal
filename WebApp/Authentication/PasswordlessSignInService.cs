@@ -149,8 +149,7 @@ public class PasswordlessSignInService(
 		var requiresProfileCompletion = !ProfileService.IsComplete(siteUser);
 
 		SiteRole? membershipRole = null;
-		if (siteUser is not null && _siteContext.CurrentSite is not null &&
-			(_siteContext.IsDivisionContext || _siteContext.IsUnitContext))
+		if (siteUser is not null && _siteContext.CurrentSite is not null && !_siteContext.IsAdminContext)
 		{
 			var schoolYear = SchoolYear.Current();
 			var membership = await _membershipLookup.FindCurrentMembershipAsync(

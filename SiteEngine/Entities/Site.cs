@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using SiteEngine.Enums;
 
 namespace SiteEngine.Entities;
@@ -11,16 +12,15 @@ public class Site
 	public string Hostname { get; set; } = string.Empty;
 	public string Domain { get; set; } = string.Empty;
 
-	public SiteType SiteType { get; set; } = SiteType.LocalUnit;
+	public SiteType SiteType { get; set; } = SiteType.Organization;
 
-	// Which masthead arrangement SiteShellLayout renders for this site — see
-	// HeaderLayoutStyle. Inline suits most simple sites; Stacked matches the
-	// older Division masthead shape for sites that want a fuller banner.
-	public HeaderLayoutStyle HeaderLayoutStyle { get; set; } = HeaderLayoutStyle.Inline;
-
-	public Guid? ParentSiteId { get; set; }
-	public Site? ParentSite { get; set; }
-	public ICollection<Site> ChildSites { get; set; } = new List<Site>();
+	// The websites of this site's Organization's ancestors, nearest first
+	// (a school's council, then its state). Not stored: a site's parent is
+	// its Organization's parent's site, at any depth. Loaded with the site
+	// (SiteAncestry.LoadAncestorSitesAsync) so colors and images it leaves
+	// unset can come from the nearest ancestor that sets them (SiteTheme.cs).
+	[NotMapped]
+	public List<Site> AncestorSites { get; set; } = [];
 
 	public string SiteName { get; set; } = string.Empty;
 
@@ -39,24 +39,22 @@ public class Site
 
 	// City/school-district partner logo shown alongside this site's own
 	// logo (e.g. a city or school system seal). Optional — sites without one
-	// configured simply don't render a partner logo slot. Local Units
-	// inherit this from their parent Division when unset (see
-	// SiteThemeExtensions.ResolvedPartnerLogoUrl).
+	// configured simply don't render a partner logo slot. Inherited from the
+	// nearest ancestor site that sets one (SiteThemeExtensions).
 	public string? PartnerLogoUrl { get; set; }
 
-	// School district/city logo. Settable directly on a Division or a Local
-	// Unit; a Local Unit with no value of its own falls back to its parent
-	// Division's value (see SiteThemeExtensions.ResolvedDistrictLogoUrl).
+	// School district/city logo. A site with no value of its own uses the
+	// nearest ancestor site's (SiteThemeExtensions.ResolvedDistrictLogoUrl).
 	public string? DistrictLogoUrl { get; set; }
 
-	// Local Unit-only: the individual school's crest/seal shown in the Unit
-	// masthead. Falls back to the parent Division's DistrictLogoUrl when unset.
+	// The individual school's crest/seal shown in the masthead. Falls back to
+	// the nearest ancestor site's DistrictLogoUrl when unset.
 	public string? SchoolCrestUrl { get; set; }
 
 	public string HeaderText { get; set; } = string.Empty;
 
-	// Color theme. Nullable — an unset value falls through to the parent
-	// Division (Local Unit sites only), then to a global default. See
+	// Color theme. Nullable — an unset value falls through to the nearest
+	// ancestor site that sets it, then to a global default. See
 	// SiteThemeExtensions for the resolution chain.
 	public string? PrimaryColor { get; set; }
 	public string? AccentColor { get; set; }
@@ -65,34 +63,6 @@ public class Site
 	public string? FooterColor2 { get; set; }
 	public string? FooterColor3 { get; set; }
 	public string? FooterColor4 { get; set; }
-
-	// Masthead logo sizing (Division only for now — Local Unit masthead logos
-	// stay a fixed size). Each logo slot in the row (the generated PTA logo,
-	// the uploaded variant, the district logo, the partner logo) gets its own
-	// explicit width/height box in pixels; unset falls back to
-	// MastheadLogoDefaultWidth/Height (88x220 if that's unset too — see
-	// SiteLayoutBase.LogoBoxStyle). PreserveAspectRatio picks how the image
-	// fills that box: true = scaled down to fit without distortion (CSS
-	// object-fit:contain — some empty space in the box is possible), false =
-	// stretched to exactly fill it (object-fit:fill — may distort).
-	public int? MastheadLogoDefaultWidth { get; set; }
-	public int? MastheadLogoDefaultHeight { get; set; }
-
-	public int? GeneratedLogoWidth { get; set; }
-	public int? GeneratedLogoHeight { get; set; }
-	public bool GeneratedLogoPreserveAspectRatio { get; set; } = true;
-
-	public int? PtaVariantLogoWidth { get; set; }
-	public int? PtaVariantLogoHeight { get; set; }
-	public bool PtaVariantLogoPreserveAspectRatio { get; set; } = true;
-
-	public int? DistrictLogoWidth { get; set; }
-	public int? DistrictLogoHeight { get; set; }
-	public bool DistrictLogoPreserveAspectRatio { get; set; } = true;
-
-	public int? PartnerLogoWidth { get; set; }
-	public int? PartnerLogoHeight { get; set; }
-	public bool PartnerLogoPreserveAspectRatio { get; set; } = true;
 
 	// Background images. Nullable, same inheritance chain as the theme
 	// colors above but with no global default — unset means no image.

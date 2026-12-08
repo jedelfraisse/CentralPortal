@@ -122,18 +122,22 @@ public static class SeedData
 		// ------------------------------------------------------------
 		if (!db.OrganizationTypes.Any())
 		{
-			db.OrganizationTypes.Add(new OrganizationType
+			var pta = new OrganizationType
 			{
 				Name = "PTA",
 				Description = "Parent Teacher Associations connect families, teachers, and " +
 					"schools — organizing everything from fundraisers and family events to " +
 					"advocacy for students, all built on the National PTA's everychild.onevoice. " +
-					"mission. A PTA is organized as a Division (e.g. a citywide or regional " +
-					"council) made up of Local Units (individual school PTAs), each with its " +
-					"own site on this portal.",
+					"mission. School PTAs belong to councils (citywide or regional), and each " +
+					"can have its own site on this portal.",
 				IconClass = "fa-solid fa-people-roof",
 				SortOrder = 1,
-			});
+			};
+			db.OrganizationTypes.Add(pta);
+			// A starting point an admin can extend (State, National) or rename
+			// under Global Admin → Organization Types → Levels.
+			db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = pta, Name = "Council", Rank = 1, IsSiteEligible = true });
+			db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = pta, Name = "School", Rank = 2, IsSiteEligible = true });
 		}
 
 		// The catch-all type (CLAUDE.md §1a): for a group that doesn't fit a
@@ -161,12 +165,7 @@ public static class SeedData
 		db.SaveChanges();
 
 		// ------------------------------------------------------------
-		// 4. Organization Framework backfill
-		// ------------------------------------------------------------
-		BackfillOrganizations(db);
-
-		// ------------------------------------------------------------
-		// 4b. Move legacy fixed site links into OrganizationLinks
+		// 4. Move legacy fixed site links into OrganizationLinks
 		// ------------------------------------------------------------
 		db.SaveChanges();
 		MoveLegacySiteLinks(db);
@@ -205,31 +204,11 @@ public static class SeedData
 			portal.UpdatedAtUtc = DateTimeOffset.UtcNow;
 	}
 
-	// Phase 1's "Existing Data Backfill": every Division/Local Unit Site
-	// becomes an Organization, so the Organization Framework has something
-	// real to show from day one rather than starting empty next to years of
-	// existing Sites. Idempotent — safe to call on every startup, same as
-	// the rest of EnsureSeedData.
-	//
-	// The Portal site is deliberately excluded. It isn't a PTA (or any other)
-	// community — it's the neutral hub — so it gets no Organization row.
-	//
-	// Backfilled Organizations are placed under "Division" (Rank 1) and
-	// "Local Unit" (Rank 2) — two Levels created here under the "PTA" type,
-	// mirroring exactly what SiteType already enforces today (Portal >
-	// Division > LocalUnit), nothing richer. This deliberately does NOT
-	// invent the fuller National/State/Region/Council/Unit style hierarchy
-	// an admin might configure later through Global Admin > Organizations —
-	// that's a real administrative decision for a real install to make, not
-	// something a backfill should guess at. An admin can insert Levels above
-	// "Division" at any time; existing Organizations don't need to move to
-	// make room, since OrganizationLevel.Rank is just an integer, not a
-	// fixed-size list.
 	// The old fixed Site columns (GiveBacksURL, FaceBookURL, ...) assumed
 	// specific platforms (CLAUDE.md §0a). Copy any values into the site's
 	// Organization as ordinary OrganizationLinks, then clear the columns so
-	// this never copies twice. Sites without an Organization yet keep their
-	// values until BackfillOrganizations gives them one.
+	// this never copies twice. (Every site has an Organization: sites
+	// are only created from one, and the Phase 1 backfill linked the rest.)
 	public static void MoveLegacySiteLinks(AppDbContext db)
 	{
 		var sites = db.Sites
@@ -264,64 +243,5 @@ public static class SeedData
 		}
 
 		db.SaveChanges();
-	}
-
-	private static void BackfillOrganizations(AppDbContext db)
-	{
-		var ptaType = db.OrganizationTypes.FirstOrDefault(t => t.Name == "PTA");
-		if (ptaType is null)
-			return; // Nothing to backfill against — an admin removed/renamed the default type.
-
-		var divisionLevel = db.OrganizationLevels.FirstOrDefault(l => l.OrganizationTypeId == ptaType.Id && l.Name == "Division");
-		if (divisionLevel is null)
-		{
-			divisionLevel = new OrganizationLevel { OrganizationTypeId = ptaType.Id, Name = "Division", Rank = 1, IsSiteEligible = true };
-			db.OrganizationLevels.Add(divisionLevel);
-		}
-
-		var unitLevel = db.OrganizationLevels.FirstOrDefault(l => l.OrganizationTypeId == ptaType.Id && l.Name == "Local Unit");
-		if (unitLevel is null)
-		{
-			unitLevel = new OrganizationLevel { OrganizationTypeId = ptaType.Id, Name = "Local Unit", Rank = 2, IsSiteEligible = true };
-			db.OrganizationLevels.Add(unitLevel);
-		}
-
-		db.SaveChanges(); // Levels need real Ids before Organizations can reference them below.
-
-		var linkedSiteIds = db.Organizations.Where(o => o.SiteId != null).Select(o => o.SiteId!.Value).ToHashSet();
-
-		// Divisions first — a Local Unit's backfilled Organization needs its
-		// parent Division's Organization to already exist (and have an Id) so
-		// ParentOrganizationId can be set correctly below.
-		var divisionsBySiteId = new Dictionary<Guid, Organization>();
-		foreach (var site in db.Sites.Where(s => s.SiteType == SiteType.Division && !linkedSiteIds.Contains(s.Id)))
-		{
-			var org = new Organization { Name = site.SiteName, OrganizationTypeId = ptaType.Id, OrganizationLevelId = divisionLevel.Id, SiteId = site.Id };
-			db.Organizations.Add(org);
-			divisionsBySiteId[site.Id] = org;
-		}
-
-		db.SaveChanges(); // Division Organizations need real Ids before Local Units can reference them as parents.
-
-		foreach (var site in db.Sites.Where(s => s.SiteType == SiteType.LocalUnit && !linkedSiteIds.Contains(s.Id)))
-		{
-			Guid? parentOrgId = null;
-			if (site.ParentSiteId is Guid parentSiteId)
-			{
-				if (divisionsBySiteId.TryGetValue(parentSiteId, out var parentOrg))
-					parentOrgId = parentOrg.Id;
-				else
-					parentOrgId = db.Organizations.FirstOrDefault(o => o.SiteId == parentSiteId)?.Id;
-			}
-
-			db.Organizations.Add(new Organization
-			{
-				Name = site.SiteName,
-				OrganizationTypeId = ptaType.Id,
-				OrganizationLevelId = unitLevel.Id,
-				ParentOrganizationId = parentOrgId,
-				SiteId = site.Id,
-			});
-		}
 	}
 }

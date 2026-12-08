@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SiteEngine.Data;
 using SiteEngine.Entities;
 using SiteEngine.Enums;
@@ -14,7 +14,7 @@ public class SiteContext
 	public bool IsReady { get; private set; }
 
 	// True once InitializeAsync has run against a host that doesn't map to any
-	// Division/Local Unit and isn't the portal's own configured domain — i.e.
+	// organization site and isn't the portal's own configured domain — i.e.
 	// the requested subdomain doesn't exist. CurrentSite still falls back to
 	// the Portal site in this case so callers get the Portal layout/home
 	// either way; this flag is what lets that fallback be distinguished from
@@ -26,8 +26,6 @@ public class SiteContext
 	public string? RequestedHost { get; private set; }
 
 	public bool IsAdminContext => CurrentSite?.SiteType == SiteType.Portal;
-	public bool IsDivisionContext => CurrentSite?.SiteType == SiteType.Division;
-	public bool IsUnitContext => CurrentSite?.SiteType == SiteType.LocalUnit;
 
 	public SiteContext(IDbContextFactory<AppDbContext> dbFactory, SetupStateService setup)
 	{
@@ -59,20 +57,20 @@ public class SiteContext
 		// in full.
 		var subdomain = host.Split('.')[0];
 
-		// ParentSite is included so Local Unit sites can resolve their theme
-		// (colors/background images) by falling back to their parent
-		// Division — see SiteThemeExtensions.
 		CurrentSite =
-			await db.Sites.Include(s => s.ParentSite).FirstOrDefaultAsync(s => s.Domain != "" && s.Domain.ToLower() == host)
-			?? await db.Sites.Include(s => s.ParentSite).FirstOrDefaultAsync(s => s.SiteType != SiteType.Portal && s.Hostname.ToLower() == subdomain)
+			await db.Sites.FirstOrDefaultAsync(s => s.Domain != "" && s.Domain.ToLower() == host)
+			?? await db.Sites.FirstOrDefaultAsync(s => s.SiteType != SiteType.Portal && s.Hostname.ToLower() == subdomain)
 			// PtaId (unique, always set) always works as a fallback access path
 			// - "{PtaId}.{PortalDomain}" - for a site that hasn't had a Hostname
 			// or Domain configured yet. See RuntimeSiteContext.GetCanonicalRedirectUrl,
 			// which redirects away from this once a real Hostname/Domain exists.
-			?? await db.Sites.Include(s => s.ParentSite).FirstOrDefaultAsync(s => s.SiteType != SiteType.Portal && s.PtaId.ToLower() == subdomain);
+			?? await db.Sites.FirstOrDefaultAsync(s => s.SiteType != SiteType.Portal && s.PtaId.ToLower() == subdomain);
 
 		if (CurrentSite is not null)
 		{
+			// Its ancestors' sites, any depth, so colors and images it leaves
+			// unset come from the nearest one that sets them (SiteThemeExtensions).
+			await SiteAncestry.LoadAncestorSitesAsync(db, CurrentSite);
 			SiteNotFound = false;
 			return;
 		}

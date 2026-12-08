@@ -14,46 +14,25 @@
 @inject SiteRoleResolver SiteRoleResolver
 @inject SiteAdminService SiteAdminService
 @inject DashboardService DashboardService
-@inject FileUploadService FileUploadService
 @inject FastInfoService FastInfoService
 @inject SearchIndexingPolicy SearchIndexingPolicy
 @inject OrganizationService OrganizationService
+@inject TerminologyService TerminologyService
 
 <PageTitle>Site Details</PageTitle>
 
 <style>
-    /* Self-contained "as close as we can get" masthead mockup for the
-       Branding card's live preview — deliberately doesn't reuse
-       CityWideLayout.css/UnitLayout.razor.css (the latter is Blazor
-       component-scoped to UnitLayout.razor and can't be borrowed from here),
-       but drives its colors off the exact same --primary-color/--accent-color/
-       etc. custom properties via SiteLayoutBase.ThemeStyle, and mirrors the
-       real masthead/footer structure (see DivisionLayout.razor/UnitLayout.razor +
-       CityWideLayout.css) — a logos-only row, no site name/header text (neither
-       layout renders those today), and a 4-band stacked footer, not a stripe. */
+    /* Self-contained mockup of OrganizationLayout for the Branding card's
+       live preview: OrganizationLayout.razor.css is component-scoped and
+       can't be borrowed here, but the colors come from the same custom
+       properties via SiteLayoutBase.ThemeStyle. Centred logos, then the
+       menu, banner, body and the 4-band footer. */
     .site-preview-shell { border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; }
     .site-preview-topbar { height: 8px; background: var(--top-bar-color); }
-    /* Both site types now render a white masthead band (see CityWideLayout.css
-       .masthead / UnitLayout.razor.css .page-header) — but the two layouts put
-       the nav in different places: Division has its own colored band below
-       the masthead (.primary-nav, background var(--accent-color)); a Local
-       Unit's nav sits inline inside the masthead itself, right of the logos,
-       with --accent-color used for the link text instead (there's no separate
-       band to color). The .division/.local-unit modifiers below reproduce
-       that structural difference, not just a color difference. */
-    .site-preview-masthead { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 16px; background: #fff; border-bottom: 3px solid var(--accent-color); min-height: 30px; }
-    .site-preview-masthead.division { justify-content: center; }
-    .site-preview-masthead.local-unit { justify-content: space-between; }
-    /* Local Unit logos: fixed 48px, not yet admin-configurable, so a plain
-       CSS rule is fine. Division logos are sized per-logo (each can be a
-       different width/height/fit) via an inline style computed by the exact
-       same SiteLayoutBase.LogoBoxStyle() the real masthead uses — see
-       SiteAdminService, so no separate CSS rule for those here. */
-    .site-preview-masthead.local-unit img { height: 40px; max-width: 140px; object-fit: contain; background: #fff; border-radius: 4px; padding: 2px; }
-    .site-preview-masthead.division img { background: #fff; border-radius: 4px; padding: 2px; }
+    .site-preview-masthead { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 12px 16px; background: #fff; min-height: 30px; }
+    .site-preview-masthead img { height: 40px; max-width: 140px; object-fit: contain; background: #fff; border-radius: 4px; padding: 2px; }
     .site-preview-masthead .text-muted.small { width: 100%; text-align: center; }
-    .site-preview-masthead-logos { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .site-preview-unit-nav { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.78rem; font-weight: 600; color: var(--accent-color); }
+    .site-preview-masthead-logos { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
     .site-preview-navbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 8px 16px; background: var(--accent-color); font-size: 0.78rem; font-weight: 600; color: #fff; }
     .site-preview-banner { display: block; width: 100%; max-height: 90px; object-fit: cover; }
     .site-preview-body { padding: 18px 16px; color: #adb5bd; font-size: 0.8rem; min-height: 50px; background: #fff; text-align: center; }
@@ -228,43 +207,6 @@
                 </div>
             </div>
 
-            @* ---------------- Layout ---------------- *@
-            <div class="card shadow-sm mb-4">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h6 class="card-title mb-0">Layout</h6>
-                        @if (!_editingLayout)
-                        {
-                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="EnterEditLayout">Edit</button>
-                        }
-                    </div>
-                    <p class="text-muted small mb-2">Which masthead arrangement SiteShellLayout renders for this site.</p>
-
-                    @if (!string.IsNullOrEmpty(_layoutError))
-                    {
-                        <div class="alert alert-danger mt-2">@_layoutError</div>
-                    }
-
-                    @if (!_editingLayout)
-                    {
-                        <span class="badge text-bg-secondary mt-2">@_site.HeaderLayoutStyle</span>
-                    }
-                    else
-                    {
-                        <div class="d-flex gap-2 align-items-center mt-2">
-                            <select class="form-select" style="max-width: 220px;" @bind="_editHeaderLayoutStyle">
-                                @foreach (var style in Enum.GetValues<HeaderLayoutStyle>())
-                                {
-                                    <option value="@style">@style</option>
-                                }
-                            </select>
-                            <button type="button" class="btn btn-sm btn-primary" disabled="@_savingLayout" @onclick="SaveLayoutAsync">Save</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@_savingLayout" @onclick="() => _editingLayout = false">Cancel</button>
-                        </div>
-                    }
-                </div>
-            </div>
-
             @* ---------------- Site Information ---------------- *@
             <div class="card shadow-sm mb-4">
                 <div class="card-body">
@@ -353,10 +295,10 @@
                             }
                         </dd>
 
-                        @if (_site.ParentSite is not null)
+                        @if (_organization?.ParentOrganizationId is { } parentOrgId)
                         {
-                            <dt class="col-sm-3">Parent Division</dt>
-                            <dd class="col-sm-9"><a href="@($"/globaladmin/sites/{_site.ParentSite.Id}")">@_site.ParentSite.SiteName</a></dd>
+                            <dt class="col-sm-3">Part of</dt>
+                            <dd class="col-sm-9"><a href="@($"/globaladmin/organizations/list/{parentOrgId}")">@_organization.ParentOrganizationName</a></dd>
                         }
 
                         <dt class="col-sm-3">Contact Admin</dt>
@@ -429,10 +371,10 @@
                             <dd class="col-sm-9">@ColorSwatch(_site.TopBarColor) <span class="text-muted small">— the thin strip along the very top of the page</span></dd>
 
                             <dt class="col-sm-3">Navigation Color</dt>
-                            <dd class="col-sm-9">@ColorSwatch(_site.AccentColor) <span class="text-muted small">— the nav bar (Division) or masthead border/nav text (Local Unit)</span></dd>
+                            <dd class="col-sm-9">@ColorSwatch(_site.AccentColor) <span class="text-muted small">— the menu bar and the home page's welcome band</span></dd>
 
                             <dt class="col-sm-3">Highlight Color</dt>
-                            <dd class="col-sm-9">@ColorSwatch(_site.PrimaryColor) <span class="text-muted small">— sub-nav tab highlight (Division only, for now)</span></dd>
+                            <dd class="col-sm-9">@ColorSwatch(_site.PrimaryColor) <span class="text-muted small">— headings and highlights</span></dd>
 
                             <dt class="col-sm-3">Footer Navigation</dt>
                             <dd class="col-sm-9">@ColorSwatch(_site.FooterColor1)</dd>
@@ -452,34 +394,11 @@
                             <dt class="col-sm-3">District Logo</dt>
                             <dd class="col-sm-9">@BrandingThumb(_site.DistrictLogoUrl)</dd>
 
-                            @if (_site.SiteType == SiteType.LocalUnit)
-                            {
-                                <dt class="col-sm-3">School Crest</dt>
-                                <dd class="col-sm-9">@BrandingThumb(_site.SchoolCrestUrl)</dd>
-                            }
+                            <dt class="col-sm-3">School Crest</dt>
+                            <dd class="col-sm-9">@BrandingThumb(_site.SchoolCrestUrl)</dd>
 
                             <dt class="col-sm-3">Partner Logo</dt>
                             <dd class="col-sm-9">@BrandingThumb(_site.PartnerLogoUrl)</dd>
-
-                            @if (_site.SiteType == SiteType.Division)
-                            {
-                                <dt class="col-sm-3">Masthead Logo Size</dt>
-                                <dd class="col-sm-9">
-                                    <div class="table-responsive">
-                                        <table class="table table-sm mb-0">
-                                            <thead><tr><th>Logo</th><th>Width</th><th>Height</th><th>Fit</th></tr></thead>
-                                            <tbody>
-                                                <tr><td>Default (unset logos)</td><td>@(_site.MastheadLogoDefaultWidth?.ToString() ?? "260") px</td><td>@(_site.MastheadLogoDefaultHeight?.ToString() ?? "110") px</td><td>—</td></tr>
-                                                <tr><td>Generated PTA Logo</td><td>@LogoSizeCell(_site.GeneratedLogoWidth, _site.MastheadLogoDefaultWidth, 260)</td><td>@LogoSizeCell(_site.GeneratedLogoHeight, _site.MastheadLogoDefaultHeight, 110)</td><td>@(_site.GeneratedLogoPreserveAspectRatio ? "Keep ratio" : "Stretch")</td></tr>
-                                                <tr><td>PTA Logo Variant</td><td>@LogoSizeCell(_site.PtaVariantLogoWidth, _site.MastheadLogoDefaultWidth, 260)</td><td>@LogoSizeCell(_site.PtaVariantLogoHeight, _site.MastheadLogoDefaultHeight, 110)</td><td>@(_site.PtaVariantLogoPreserveAspectRatio ? "Keep ratio" : "Stretch")</td></tr>
-                                                <tr><td>District Logo</td><td>@LogoSizeCell(_site.DistrictLogoWidth, _site.MastheadLogoDefaultWidth, 260)</td><td>@LogoSizeCell(_site.DistrictLogoHeight, _site.MastheadLogoDefaultHeight, 110)</td><td>@(_site.DistrictLogoPreserveAspectRatio ? "Keep ratio" : "Stretch")</td></tr>
-                                                <tr><td>Partner Logo</td><td>@LogoSizeCell(_site.PartnerLogoWidth, _site.MastheadLogoDefaultWidth, 260)</td><td>@LogoSizeCell(_site.PartnerLogoHeight, _site.MastheadLogoDefaultHeight, 110)</td><td>@(_site.PartnerLogoPreserveAspectRatio ? "Keep ratio" : "Stretch")</td></tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    <p class="text-muted small mb-0">Blank cells use the default box above.</p>
-                                </dd>
-                            }
 
                             <dt class="col-sm-3">Menu Background</dt>
                             <dd class="col-sm-9">@BrandingThumb(_site.MenuBackgroundImageUrl)</dd>
@@ -506,13 +425,13 @@
                             <label class="col-sm-3 col-form-label">Navigation Color</label>
                             <div class="col-sm-9"><input type="color" class="form-control form-control-color" @bind="_editAccentColor" /></div>
                         </div>
-                        <p class="text-muted small mb-3">The nav bar background (Division) or the masthead border and nav link text (Local Unit).</p>
+                        <p class="text-muted small mb-3">The menu bar and the home page's welcome band.</p>
 
                         <div class="row mb-1 align-items-center">
                             <label class="col-sm-3 col-form-label">Highlight Color</label>
                             <div class="col-sm-9"><input type="color" class="form-control form-control-color" @bind="_editPrimaryColor" /></div>
                         </div>
-                        <p class="text-muted small mb-3">Currently only visible as the active sub-nav tab on Division pages.</p>
+                        <p class="text-muted small mb-3">Headings and highlights.</p>
 
                         <div class="row mb-1 align-items-center">
                             <label class="col-sm-3 col-form-label">Footer Navigation</label>
@@ -531,92 +450,11 @@
                             <div class="col-sm-9"><input type="color" class="form-control form-control-color" @bind="_editFooterColor4" /></div>
                         </div>
 
-                        @if (_site.SiteType == SiteType.Division)
-                        {
-                            <label class="form-label fw-semibold mt-2">Masthead Logos</label>
-                            <p class="text-muted small">
-                                Upload each logo and size it right here. Width/Height default to the image's own
-                                pixel size the first time you upload it (or open this form) — adjust from there.
-                                Leave a logo's boxes blank to fall back to the default box below. "Keep ratio"
-                                scales the logo down to fit without distorting it (it may not fill the whole box);
-                                unchecked stretches it to fill the box exactly.
-                            </p>
-                            @if (_logoSizeResetError is not null)
-                            {
-                                <div class="alert alert-warning py-1 px-2 small">@_logoSizeResetError</div>
-                            }
-                            <div class="table-responsive mb-3">
-                                <table class="table table-sm align-middle">
-                                    <thead><tr><th>Logo</th><th>Width (px)</th><th>Height (px)</th><th>Keep ratio</th><th></th></tr></thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>Default box<br /><span class="text-muted small">(unset logos)</span></td>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" placeholder="260" @bind="_editMastheadLogoDefaultWidth" /></td>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" placeholder="110" @bind="_editMastheadLogoDefaultHeight" /></td>
-                                            <td>—</td>
-                                            <td></td>
-                                        </tr>
-
-                                        <tr>
-                                            <td rowspan="2">Generated<br />PTA Logo</td>
-                                            <td colspan="4">
-                                                @if (!string.IsNullOrWhiteSpace(_site.LogoUrl))
-                                                {
-                                                    <img src="@_site.LogoUrl" alt="" class="img-thumbnail" style="max-height:48px;max-width:160px;object-fit:contain;" />
-                                                }
-                                                <span class="text-muted small">Generated above — not uploaded here.</span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" @bind:get="_editGeneratedLogoWidth" @bind:set="OnGeneratedLogoWidthChanged" /></td>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" @bind:get="_editGeneratedLogoHeight" @bind:set="OnGeneratedLogoHeightChanged" /></td>
-                                            <td><input type="checkbox" class="form-check-input" @bind="_editGeneratedLogoPreserveAspectRatio" /></td>
-                                            <td><button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetGeneratedLogoSize">Use Original Size</button></td>
-                                        </tr>
-
-                                        <tr>
-                                            <td rowspan="2">PTA Logo<br />Variant</td>
-                                            <td colspan="4"><ImageUploadField Label="" CurrentUrl="@_editPtaLogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="OnPtaVariantLogoUploaded" /></td>
-                                        </tr>
-                                        <tr>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" @bind:get="_editPtaVariantLogoWidth" @bind:set="OnPtaVariantLogoWidthChanged" /></td>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" @bind:get="_editPtaVariantLogoHeight" @bind:set="OnPtaVariantLogoHeightChanged" /></td>
-                                            <td><input type="checkbox" class="form-check-input" @bind="_editPtaVariantLogoPreserveAspectRatio" /></td>
-                                            <td><button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetPtaVariantLogoSize">Use Original Size</button></td>
-                                        </tr>
-
-                                        <tr>
-                                            <td rowspan="2">District<br />Logo</td>
-                                            <td colspan="4"><ImageUploadField Label="" CurrentUrl="@_editDistrictLogoUrl" UploadFolder="district-logos" OnUploaded="OnDistrictLogoUploaded" /></td>
-                                        </tr>
-                                        <tr>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" @bind:get="_editDistrictLogoWidth" @bind:set="OnDistrictLogoWidthChanged" /></td>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" @bind:get="_editDistrictLogoHeight" @bind:set="OnDistrictLogoHeightChanged" /></td>
-                                            <td><input type="checkbox" class="form-check-input" @bind="_editDistrictLogoPreserveAspectRatio" /></td>
-                                            <td><button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetDistrictLogoSize">Use Original Size</button></td>
-                                        </tr>
-
-                                        <tr>
-                                            <td rowspan="2">Partner<br />Logo</td>
-                                            <td colspan="4"><ImageUploadField Label="" CurrentUrl="@_editPartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="OnPartnerLogoUploaded" /></td>
-                                        </tr>
-                                        <tr>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" @bind:get="_editPartnerLogoWidth" @bind:set="OnPartnerLogoWidthChanged" /></td>
-                                            <td><input type="number" min="20" max="400" class="form-control form-control-sm" @bind:get="_editPartnerLogoHeight" @bind:set="OnPartnerLogoHeightChanged" /></td>
-                                            <td><input type="checkbox" class="form-check-input" @bind="_editPartnerLogoPreserveAspectRatio" /></td>
-                                            <td><button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetPartnerLogoSize">Use Original Size</button></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        }
-                        else
-                        {
-                            <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="@_editPtaLogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="@(url => _editPtaLogoVariantUrl = url)" />
-                            <ImageUploadField Label="District Logo" CurrentUrl="@_editDistrictLogoUrl" UploadFolder="district-logos" OnUploaded="@(url => _editDistrictLogoUrl = url)" />
-                            <ImageUploadField Label="School Crest" CurrentUrl="@_editSchoolCrestUrl" UploadFolder="school-crests" OnUploaded="@(url => _editSchoolCrestUrl = url)" />
-                            <ImageUploadField Label="Partner Logo" CurrentUrl="@_editPartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="@(url => _editPartnerLogoUrl = url)" />
-                        }
+                        <p class="text-muted small mb-1">Every logo that's set shows in the masthead, centred, at one size.</p>
+                        <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="@_editPtaLogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="@(url => _editPtaLogoVariantUrl = url)" />
+                        <ImageUploadField Label="District Logo" CurrentUrl="@_editDistrictLogoUrl" UploadFolder="district-logos" OnUploaded="@(url => _editDistrictLogoUrl = url)" />
+                        <ImageUploadField Label="School Crest" CurrentUrl="@_editSchoolCrestUrl" UploadFolder="school-crests" OnUploaded="@(url => _editSchoolCrestUrl = url)" />
+                        <ImageUploadField Label="Partner Logo" CurrentUrl="@_editPartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="@(url => _editPartnerLogoUrl = url)" />
 
                         <ImageUploadField Label="Menu Background" CurrentUrl="@_editMenuBackgroundImageUrl" UploadFolder="menu-backgrounds" OnUploaded="@(url => _editMenuBackgroundImageUrl = url)" />
                         <ImageUploadField Label="Page Background" CurrentUrl="@_editPageBackgroundImageUrl" UploadFolder="page-backgrounds" OnUploaded="@(url => _editPageBackgroundImageUrl = url)" />
@@ -631,59 +469,32 @@
 
                     <label class="form-label fw-semibold d-block">Website Preview</label>
                     <p class="text-muted small">
-                        A mockup of the real masthead/footer structure — logos, colors, and (for a Local Unit) the
-                        banner image all match what @(_site.SiteType == SiteType.Division ? "DivisionLayout.razor" : "UnitLayout.razor")
-                        actually renders. @(_editingBranding ? "Updates as you edit." : "")
-                        Header Text, Menu Background, and Page Background aren't wired into either live layout yet,
-                        so they're saved here but won't appear below or on the real site.
+                        A mockup of what OrganizationLayout renders: logos, menu, banner and footer colors.
+                        @(_editingBranding ? "Updates as you edit." : "")
+                        Header Text, Menu Background and Page Background are saved but not shown on the site yet.
                     </p>
                     @{ var previewSite = BuildPreviewSite(); }
                     <div class="site-preview-shell" style="@SiteLayoutBase.ThemeStyle(previewSite)">
                         <div class="site-preview-topbar"></div>
-                        <div class="site-preview-masthead @(_site.SiteType == SiteType.Division ? "division" : "local-unit")">
+                        <div class="site-preview-masthead">
                             <div class="site-preview-masthead-logos">
-                                @if (!string.IsNullOrWhiteSpace(previewSite.LogoUrl))
+                                @foreach (var (url, alt) in PreviewLogos(previewSite))
                                 {
-                                    <img src="@previewSite.LogoUrl" alt="Generated PTA logo"
-                                         style="@(_site.SiteType == SiteType.Division ? SiteLayoutBase.LogoBoxStyle(previewSite, previewSite.GeneratedLogoWidth, previewSite.GeneratedLogoHeight, previewSite.GeneratedLogoPreserveAspectRatio) : "")" />
+                                    <img src="@url" alt="@alt" />
                                 }
-                                @if (!string.IsNullOrWhiteSpace(previewSite.PTALogoVariantUrl))
+                                @if (!PreviewLogos(previewSite).Any())
                                 {
-                                    <img src="@previewSite.PTALogoVariantUrl" alt="PTA logo variant"
-                                         style="@(_site.SiteType == SiteType.Division ? SiteLayoutBase.LogoBoxStyle(previewSite, previewSite.PtaVariantLogoWidth, previewSite.PtaVariantLogoHeight, previewSite.PtaVariantLogoPreserveAspectRatio) : "")" />
-                                }
-                                @if (_site.SiteType == SiteType.LocalUnit && !string.IsNullOrWhiteSpace(previewSite.ResolvedSchoolCrestUrl()))
-                                {
-                                    <img src="@previewSite.ResolvedSchoolCrestUrl()" alt="School crest" />
-                                }
-                                @if (!string.IsNullOrWhiteSpace(previewSite.ResolvedDistrictLogoUrl()))
-                                {
-                                    <img src="@previewSite.ResolvedDistrictLogoUrl()" alt="District logo"
-                                         style="@(_site.SiteType == SiteType.Division ? SiteLayoutBase.LogoBoxStyle(previewSite, previewSite.DistrictLogoWidth, previewSite.DistrictLogoHeight, previewSite.DistrictLogoPreserveAspectRatio) : "")" />
-                                }
-                                @if (!string.IsNullOrWhiteSpace(previewSite.ResolvedPartnerLogoUrl()))
-                                {
-                                    <img src="@previewSite.ResolvedPartnerLogoUrl()" alt="Partner logo"
-                                         style="@(_site.SiteType == SiteType.Division ? SiteLayoutBase.LogoBoxStyle(previewSite, previewSite.PartnerLogoWidth, previewSite.PartnerLogoHeight, previewSite.PartnerLogoPreserveAspectRatio) : "")" />
-                                }
-                                @if (string.IsNullOrWhiteSpace(previewSite.LogoUrl) && string.IsNullOrWhiteSpace(previewSite.PTALogoVariantUrl)
-                                    && string.IsNullOrWhiteSpace(previewSite.ResolvedDistrictLogoUrl()) && string.IsNullOrWhiteSpace(previewSite.ResolvedPartnerLogoUrl()))
-                                {
-                                    <span class="text-muted small">No logos yet — this row is empty on the real site too.</span>
+                                    <span class="text-muted small">No logos yet: the site shows its name instead.</span>
                                 }
                             </div>
-                            @if (_site.SiteType == SiteType.LocalUnit)
+                        </div>
+                        <div class="site-preview-navbar">
+                            @foreach (var item in FooterMenu())
                             {
-                                <nav class="site-preview-unit-nav"><span>Home</span><span>Announcements</span></nav>
+                                <span>@item</span>
                             }
                         </div>
-                        @if (_site.SiteType == SiteType.Division)
-                        {
-                            <div class="site-preview-navbar">
-                                <span>Home</span><span>Our Local Units</span><span>Programs</span><span>Events</span><span>News/Announcements</span>
-                            </div>
-                        }
-                        @if (_site.SiteType == SiteType.LocalUnit && !string.IsNullOrWhiteSpace(previewSite.BannerUrl))
+                        @if (!string.IsNullOrWhiteSpace(previewSite.BannerUrl))
                         {
                             <img class="site-preview-banner" src="@previewSite.BannerUrl" alt="Banner" />
                         }
@@ -727,52 +538,6 @@
                 </div>
             </div>
 
-            @if (_site.SiteType == SiteType.Division)
-            {
-                <div class="card shadow-sm mb-4">
-                    <div class="card-body">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                            <h6 class="card-title mb-0">Local Units</h6>
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="dropdown">
-                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
-                                            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-                                        Status (@_selectedUnitStatuses.Count)
-                                    </button>
-                                    <ul class="dropdown-menu p-2">
-                                        @foreach (var status in _statusOptions)
-                                        {
-                                            <li>
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" id="@($"unit-status-filter-{status}")"
-                                                           checked="@_selectedUnitStatuses.Contains(status)"
-                                                           @onchange="e => ToggleUnitStatus(status, e.Value)" />
-                                                    <label class="form-check-label" for="@($"unit-status-filter-{status}")">@status</label>
-                                                </div>
-                                            </li>
-                                        }
-                                    </ul>
-                                </div>
-                                <a class="btn btn-sm btn-outline-primary" href="/globaladmin/sites/new">+ Site</a>
-                            </div>
-                        </div>
-                        @{ var visibleChildUnits = FilteredChildUnits().ToList(); }
-                        <ul class="list-group list-group-flush">
-                            @foreach (var unit in visibleChildUnits)
-                            {
-                                <li class="list-group-item">
-                                    <LocalUnitRow Unit="unit" PortalDomain="@_portalDomain" SiteActivity="_siteActivity.GetValueOrDefault(unit.Id)" />
-                                </li>
-                            }
-                            @if (visibleChildUnits.Count == 0)
-                            {
-                                <li class="list-group-item text-muted">No Local Units yet.</li>
-                            }
-                        </ul>
-                    </div>
-                </div>
-
-            }
         </div>
     }
 }
@@ -800,12 +565,6 @@
     private SiteStatus _editStatus;
     private bool _savingStatus;
     private string? _statusError;
-
-    // ---- Layout ----
-    private bool _editingLayout;
-    private HeaderLayoutStyle _editHeaderLayoutStyle;
-    private bool _savingLayout;
-    private string? _layoutError;
 
     // ---- Site Information ----
     private bool _editingInfo;
@@ -835,20 +594,6 @@
     private string _editPartnerLogoUrl = string.Empty;
     private string _editMenuBackgroundImageUrl = string.Empty;
     private string _editPageBackgroundImageUrl = string.Empty;
-    private int? _editMastheadLogoDefaultWidth;
-    private int? _editMastheadLogoDefaultHeight;
-    private int? _editGeneratedLogoWidth;
-    private int? _editGeneratedLogoHeight;
-    private bool _editGeneratedLogoPreserveAspectRatio = true;
-    private int? _editPtaVariantLogoWidth;
-    private int? _editPtaVariantLogoHeight;
-    private bool _editPtaVariantLogoPreserveAspectRatio = true;
-    private int? _editDistrictLogoWidth;
-    private int? _editDistrictLogoHeight;
-    private bool _editDistrictLogoPreserveAspectRatio = true;
-    private int? _editPartnerLogoWidth;
-    private int? _editPartnerLogoHeight;
-    private bool _editPartnerLogoPreserveAspectRatio = true;
     private bool _savingBranding;
     private string? _brandingError;
 
@@ -860,13 +605,9 @@
     private Guid? _organizationId;
     private OrganizationSummary? _organization;
 
-    private static readonly SiteStatus[] _statusOptions = Enum.GetValues<SiteStatus>();
-
-    // Same automatic exclusion as the Sites tab — Inactive/Archived Local
-    // Units start hidden, opt back in via the checkboxes.
-    private HashSet<SiteStatus> _selectedUnitStatuses = new(
-        _statusOptions.Where(s => s != SiteStatus.Inactive && s != SiteStatus.Archived));
-
+    // Child organizations ("Our Schools") show on the site's own menu and
+    // home page; this site's menu preview needs the same words.
+    private SiteTerms? _terms;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -910,21 +651,9 @@
         _summary = await SiteAdminService.GetSiteSummaryAsync(_site.Id);
         _wholeInstallationHidden = await SearchIndexingPolicy.IsWholeInstallationHiddenAsync();
 
-        var activitySiteIds = _site.ChildSites.Select(c => c.Id).Append(_site.Id).ToList();
-        _siteActivity = await SiteAdminService.GetSiteActivityAsync(activitySiteIds);
+        _siteActivity = await SiteAdminService.GetSiteActivityAsync([_site.Id]);
+        _terms = await TerminologyService.GetSiteTermsAsync(_site.Id);
     }
-
-    private void ToggleUnitStatus(SiteStatus status, object? value)
-    {
-        if (value is true)
-            _selectedUnitStatuses.Add(status);
-        else
-            _selectedUnitStatuses.Remove(status);
-    }
-
-    private IEnumerable<Site> FilteredChildUnits() => _site!.ChildSites
-        .Where(u => _selectedUnitStatuses.Contains(u.SiteStatus))
-        .OrderBy(u => u.SiteName, StringComparer.OrdinalIgnoreCase);
 
     // ---- Status ----
     private void EnterEditStatus()
@@ -973,36 +702,6 @@
         else
             _searchError = "Site not found.";
         _savingSearch = false;
-    }
-
-    // ---- Layout ----
-    private void EnterEditLayout()
-    {
-        _editHeaderLayoutStyle = _site!.HeaderLayoutStyle;
-        _layoutError = null;
-        _editingLayout = true;
-    }
-
-    private async Task SaveLayoutAsync()
-    {
-        if (_site is null)
-            return;
-
-        _savingLayout = true;
-        _layoutError = null;
-
-        var result = await SiteAdminService.UpdateHeaderLayoutStyleAsync(_site.Id, _editHeaderLayoutStyle);
-
-        _savingLayout = false;
-
-        if (!result.Success)
-        {
-            _layoutError = result.Error;
-            return;
-        }
-
-        _site.HeaderLayoutStyle = result.Site!.HeaderLayoutStyle;
-        _editingLayout = false;
     }
 
     // ---- Site Information ----
@@ -1073,134 +772,8 @@
         _editPartnerLogoUrl = _site.PartnerLogoUrl ?? string.Empty;
         _editMenuBackgroundImageUrl = _site.MenuBackgroundImageUrl ?? string.Empty;
         _editPageBackgroundImageUrl = _site.PageBackgroundImageUrl ?? string.Empty;
-        _editMastheadLogoDefaultWidth = _site.MastheadLogoDefaultWidth;
-        _editMastheadLogoDefaultHeight = _site.MastheadLogoDefaultHeight;
-        _editGeneratedLogoWidth = _site.GeneratedLogoWidth;
-        _editGeneratedLogoHeight = _site.GeneratedLogoHeight;
-        _editGeneratedLogoPreserveAspectRatio = _site.GeneratedLogoPreserveAspectRatio;
-        _editPtaVariantLogoWidth = _site.PtaVariantLogoWidth;
-        _editPtaVariantLogoHeight = _site.PtaVariantLogoHeight;
-        _editPtaVariantLogoPreserveAspectRatio = _site.PtaVariantLogoPreserveAspectRatio;
-        _editDistrictLogoWidth = _site.DistrictLogoWidth;
-        _editDistrictLogoHeight = _site.DistrictLogoHeight;
-        _editDistrictLogoPreserveAspectRatio = _site.DistrictLogoPreserveAspectRatio;
-        _editPartnerLogoWidth = _site.PartnerLogoWidth;
-        _editPartnerLogoHeight = _site.PartnerLogoHeight;
-        _editPartnerLogoPreserveAspectRatio = _site.PartnerLogoPreserveAspectRatio;
-
-        // A logo that's never had a size saved gets one now — its own actual
-        // pixel dimensions, not the generic default box — so the fields open
-        // with a real, meaningful starting point instead of blank inputs.
-        // Only when BOTH are unset: don't clobber a deliberate partial
-        // choice (e.g. an admin who set Width and left Height to inherit).
-        if (_editGeneratedLogoWidth is null && _editGeneratedLogoHeight is null)
-            ApplyNaturalSize(_site.LogoUrl, ref _editGeneratedLogoWidth, ref _editGeneratedLogoHeight);
-        if (_editPtaVariantLogoWidth is null && _editPtaVariantLogoHeight is null)
-            ApplyNaturalSize(_site.PTALogoVariantUrl, ref _editPtaVariantLogoWidth, ref _editPtaVariantLogoHeight);
-        if (_editDistrictLogoWidth is null && _editDistrictLogoHeight is null)
-            ApplyNaturalSize(_site.DistrictLogoUrl, ref _editDistrictLogoWidth, ref _editDistrictLogoHeight);
-        if (_editPartnerLogoWidth is null && _editPartnerLogoHeight is null)
-            ApplyNaturalSize(_site.PartnerLogoUrl, ref _editPartnerLogoWidth, ref _editPartnerLogoHeight);
-
         _brandingError = null;
-        _logoSizeResetError = null;
         _editingBranding = true;
-    }
-
-    // Backs the Width/Height inputs' @bind:set — when Keep Ratio is on,
-    // changing one recomputes the other off the CURRENT pair (whatever's in
-    // the boxes right now, whether that's the image's natural size or an
-    // earlier custom value) rather than some separately-remembered "original"
-    // ratio, matching how a typical image-size dialog's aspect lock behaves.
-    // With Keep Ratio off, or when the current pair has nothing to compute a
-    // ratio from yet (either box empty/zero), the two fields are simply
-    // independent — the new value is stored as-is, the other untouched.
-    private static void LinkedWidthChanged(int? newWidth, ref int? width, ref int? height, bool preserveAspectRatio)
-    {
-        if (preserveAspectRatio && width is > 0 && height is > 0 && newWidth is > 0)
-            height = (int)Math.Round(newWidth.Value * (double)height.Value / width.Value);
-
-        width = newWidth;
-    }
-
-    private static void LinkedHeightChanged(int? newHeight, ref int? width, ref int? height, bool preserveAspectRatio)
-    {
-        if (preserveAspectRatio && width is > 0 && height is > 0 && newHeight is > 0)
-            width = (int)Math.Round(newHeight.Value * (double)width.Value / height.Value);
-
-        height = newHeight;
-    }
-
-    private void OnGeneratedLogoWidthChanged(int? v) => LinkedWidthChanged(v, ref _editGeneratedLogoWidth, ref _editGeneratedLogoHeight, _editGeneratedLogoPreserveAspectRatio);
-    private void OnGeneratedLogoHeightChanged(int? v) => LinkedHeightChanged(v, ref _editGeneratedLogoWidth, ref _editGeneratedLogoHeight, _editGeneratedLogoPreserveAspectRatio);
-
-    private void OnPtaVariantLogoWidthChanged(int? v) => LinkedWidthChanged(v, ref _editPtaVariantLogoWidth, ref _editPtaVariantLogoHeight, _editPtaVariantLogoPreserveAspectRatio);
-    private void OnPtaVariantLogoHeightChanged(int? v) => LinkedHeightChanged(v, ref _editPtaVariantLogoWidth, ref _editPtaVariantLogoHeight, _editPtaVariantLogoPreserveAspectRatio);
-
-    private void OnDistrictLogoWidthChanged(int? v) => LinkedWidthChanged(v, ref _editDistrictLogoWidth, ref _editDistrictLogoHeight, _editDistrictLogoPreserveAspectRatio);
-    private void OnDistrictLogoHeightChanged(int? v) => LinkedHeightChanged(v, ref _editDistrictLogoWidth, ref _editDistrictLogoHeight, _editDistrictLogoPreserveAspectRatio);
-
-    private void OnPartnerLogoWidthChanged(int? v) => LinkedWidthChanged(v, ref _editPartnerLogoWidth, ref _editPartnerLogoHeight, _editPartnerLogoPreserveAspectRatio);
-    private void OnPartnerLogoHeightChanged(int? v) => LinkedHeightChanged(v, ref _editPartnerLogoWidth, ref _editPartnerLogoHeight, _editPartnerLogoPreserveAspectRatio);
-
-    private bool ApplyNaturalSize(string? url, ref int? width, ref int? height)
-    {
-        var dimensions = FileUploadService.TryGetImageDimensions(url);
-        if (dimensions is null)
-            return false;
-
-        width = dimensions.Value.Width;
-        height = dimensions.Value.Height;
-        return true;
-    }
-
-    // Backs each logo row's "Use Original Size" button — re-reads the
-    // CURRENT image (whatever's in the edit field right now, which may be a
-    // file just uploaded this session and not yet saved) and overwrites
-    // Width/Height with its real pixels, same as a fresh upload does
-    // automatically. Uses _site.LogoUrl for the generated logo since that
-    // one has no edit-field counterpart (it's never hand-uploaded here).
-    private string? _logoSizeResetError;
-
-    private void ResetLogoSize(string logoName, string? url, ref int? width, ref int? height)
-    {
-        _logoSizeResetError = ApplyNaturalSize(url, ref width, ref height)
-            ? null
-            : $"Couldn't read {logoName}'s size — is there an image uploaded, and is it a format with a fixed pixel size (not SVG)?";
-    }
-
-    private void ResetGeneratedLogoSize() =>
-        ResetLogoSize("Generated PTA Logo", _site?.LogoUrl, ref _editGeneratedLogoWidth, ref _editGeneratedLogoHeight);
-
-    private void ResetPtaVariantLogoSize() =>
-        ResetLogoSize("PTA Logo Variant", _editPtaLogoVariantUrl, ref _editPtaVariantLogoWidth, ref _editPtaVariantLogoHeight);
-
-    private void ResetDistrictLogoSize() =>
-        ResetLogoSize("District Logo", _editDistrictLogoUrl, ref _editDistrictLogoWidth, ref _editDistrictLogoHeight);
-
-    private void ResetPartnerLogoSize() =>
-        ResetLogoSize("Partner Logo", _editPartnerLogoUrl, ref _editPartnerLogoWidth, ref _editPartnerLogoHeight);
-
-    // A freshly uploaded image is a different file — its old size (if any)
-    // no longer describes it, so this always overwrites Width/Height with
-    // the new file's own pixels rather than only filling blanks like
-    // EnterEditBranding's initial seeding does.
-    private void OnPtaVariantLogoUploaded(string url)
-    {
-        _editPtaLogoVariantUrl = url;
-        ApplyNaturalSize(url, ref _editPtaVariantLogoWidth, ref _editPtaVariantLogoHeight);
-    }
-
-    private void OnDistrictLogoUploaded(string url)
-    {
-        _editDistrictLogoUrl = url;
-        ApplyNaturalSize(url, ref _editDistrictLogoWidth, ref _editDistrictLogoHeight);
-    }
-
-    private void OnPartnerLogoUploaded(string url)
-    {
-        _editPartnerLogoUrl = url;
-        ApplyNaturalSize(url, ref _editPartnerLogoWidth, ref _editPartnerLogoHeight);
     }
 
     private async Task SaveBrandingAsync()
@@ -1228,20 +801,6 @@
             DistrictLogoUrl = _editDistrictLogoUrl,
             SchoolCrestUrl = _editSchoolCrestUrl,
             PartnerLogoUrl = _editPartnerLogoUrl,
-            MastheadLogoDefaultWidth = _editMastheadLogoDefaultWidth,
-            MastheadLogoDefaultHeight = _editMastheadLogoDefaultHeight,
-            GeneratedLogoWidth = _editGeneratedLogoWidth,
-            GeneratedLogoHeight = _editGeneratedLogoHeight,
-            GeneratedLogoPreserveAspectRatio = _editGeneratedLogoPreserveAspectRatio,
-            PtaVariantLogoWidth = _editPtaVariantLogoWidth,
-            PtaVariantLogoHeight = _editPtaVariantLogoHeight,
-            PtaVariantLogoPreserveAspectRatio = _editPtaVariantLogoPreserveAspectRatio,
-            DistrictLogoWidth = _editDistrictLogoWidth,
-            DistrictLogoHeight = _editDistrictLogoHeight,
-            DistrictLogoPreserveAspectRatio = _editDistrictLogoPreserveAspectRatio,
-            PartnerLogoWidth = _editPartnerLogoWidth,
-            PartnerLogoHeight = _editPartnerLogoHeight,
-            PartnerLogoPreserveAspectRatio = _editPartnerLogoPreserveAspectRatio,
         };
 
         var result = await SiteAdminService.UpdateBrandingAsync(_site.Id, branding);
@@ -1259,43 +818,39 @@
     }
 
     // Live preview source: the in-progress edit fields while the Branding
-    // card is open, otherwise whatever's actually saved. ParentSite/SiteType/
-    // LogoUrl always come from the real site — only the fields this card
-    // edits are swapped, so Resolved*Color()'s parent-Division fallback still
-    // works correctly for a Local Unit with nothing of its own set.
-    // The 3 footer text helpers below mirror DivisionLayout.razor's
-    // footer-nav/footer-links/footer-legal and UnitLayout.razor's
-    // unit-footer-nav/unit-footer-links/unit-footer-legal exactly (including
-    // the two static National/State PTA links Division has that Local Unit
-    // doesn't, and the trademark line Division has that Local Unit doesn't)
-    // — read from _site and its Organization's links directly, not previewSite,
-    // since links are edited on the Organization, not live here.
-    private string FooterNavText() => _site!.SiteType == SiteType.Division
-        ? "Home | Our Local Units | Programs | Get Involved | Events | Sponsors | News/Announcements | Awards | Admin"
-        : "Home | Announcements | Admin";
+    // card is open, otherwise whatever's actually saved. LogoUrl always comes
+    // from the real site. The menu and footer text mirror OrganizationLayout:
+    // the standard pages, "Our {children}" when the Organization has child
+    // organizations listed, and quick links only from the Organization's own
+    // links (edited on the Organization, not here).
+    private IEnumerable<string> FooterMenu() =>
+        WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(_terms).Select(i => i.Text);
 
-    private string FooterQuickLinksText()
-    {
-        var links = new List<string>();
-        links.AddRange(_links.Select(l => l.Label));
+    private string FooterNavText() => string.Join(" | ", FooterMenu());
 
-        if (_site!.SiteType == SiteType.Division)
-        {
-            links.Add("State PTA");
-            links.Add("National PTA");
-        }
-
-        return links.Count == 0 ? "Quick Links:" : $"Quick Links: {string.Join(" | ", links)}";
-    }
+    private string FooterQuickLinksText() =>
+        _links.Count == 0 ? "Quick links: none yet" : $"Quick links: {string.Join(" | ", _links.Select(l => l.Label))}";
 
     private string FooterLegalText()
     {
-        var text = $"© {_site!.SiteName}";
-        if (!string.IsNullOrWhiteSpace(_site.PtaId) && _site.PtaId != "00000000")
-            text += $". PTA ID# {_site.PtaId}";
-        if (_site.SiteType == SiteType.Division)
-            text += " - PTA trademarks are acknowledged and respected.";
+        var text = $"© {DateTime.UtcNow.Year} {_site!.SiteName}";
+        if (_terms?.IdentifierValue is { } id)
+            text += $" · {_terms.IdentifierLabel} {id}";
         return text;
+    }
+
+    // Same order as OrganizationLayout's masthead.
+    private static IEnumerable<(string Url, string Alt)> PreviewLogos(Site site)
+    {
+        (string? Url, string Alt)[] logos =
+        [
+            (site.LogoUrl, "Generated logo"),
+            (site.PTALogoVariantUrl, "Logo variant"),
+            (site.ResolvedSchoolCrestUrl(), "School crest"),
+            (site.ResolvedDistrictLogoUrl(), "District logo"),
+            (site.ResolvedPartnerLogoUrl(), "Partner logo"),
+        ];
+        return logos.Where(l => !string.IsNullOrWhiteSpace(l.Url)).Select(l => (l.Url!, l.Alt));
     }
 
     private Site BuildPreviewSite()
@@ -1306,7 +861,7 @@
         return new Site
         {
             SiteType = _site.SiteType,
-            ParentSite = _site.ParentSite,
+            AncestorSites = _site.AncestorSites,
             SiteName = _site.SiteName,
             LogoUrl = _site.LogoUrl,
             PTALogoVariantUrl = _editPtaLogoVariantUrl,
@@ -1322,29 +877,8 @@
             FooterColor2 = _editFooterColor2,
             FooterColor3 = _editFooterColor3,
             FooterColor4 = _editFooterColor4,
-            MastheadLogoDefaultWidth = _editMastheadLogoDefaultWidth,
-            MastheadLogoDefaultHeight = _editMastheadLogoDefaultHeight,
-            GeneratedLogoWidth = _editGeneratedLogoWidth,
-            GeneratedLogoHeight = _editGeneratedLogoHeight,
-            GeneratedLogoPreserveAspectRatio = _editGeneratedLogoPreserveAspectRatio,
-            PtaVariantLogoWidth = _editPtaVariantLogoWidth,
-            PtaVariantLogoHeight = _editPtaVariantLogoHeight,
-            PtaVariantLogoPreserveAspectRatio = _editPtaVariantLogoPreserveAspectRatio,
-            DistrictLogoWidth = _editDistrictLogoWidth,
-            DistrictLogoHeight = _editDistrictLogoHeight,
-            DistrictLogoPreserveAspectRatio = _editDistrictLogoPreserveAspectRatio,
-            PartnerLogoWidth = _editPartnerLogoWidth,
-            PartnerLogoHeight = _editPartnerLogoHeight,
-            PartnerLogoPreserveAspectRatio = _editPartnerLogoPreserveAspectRatio,
         };
     }
-
-    // View-mode table cell: shows the per-logo override if set, otherwise
-    // the site's own default box, otherwise the hardcoded fallback —
-    // mirrors the same 3-level fallback SiteLayoutBase.LogoBoxStyle applies
-    // on the real page, so this always describes what's actually rendered.
-    private static string LogoSizeCell(int? logoValue, int? siteDefault, int hardcodedFallback) =>
-        logoValue?.ToString() ?? (siteDefault?.ToString() ?? $"({hardcodedFallback})");
 
     private static string NormalizeColor(string? hex) =>
         !string.IsNullOrWhiteSpace(hex) && hex.Length == 7 && hex[0] == '#' ? hex : "#000000";

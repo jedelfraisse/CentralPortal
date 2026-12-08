@@ -1,0 +1,40 @@
+using SiteEngine.Entities;
+using SiteEngine.Enums;
+
+namespace SiteEngine.Identity;
+
+// A person's role in one Organization (member, officer, admin, or a custom
+// role like "Treasurer"). Roles belong to the Organization, not its website:
+// a group without a hosted site can still have members and admins, and a
+// site's roles are its Organization's (SiteRoleResolver). Access to another
+// Organization comes only from a ParentAccessGrant, never by cascade.
+//
+// SiteUserId will become PersonId when Person splits from Account
+// (CLAUDE.md §0c); nothing else here needs re-keying for that.
+// Global Admin and Portal admin are PlatformRole rows, not these.
+public class OrganizationRole
+{
+	public Guid Id { get; set; } = Guid.NewGuid();
+
+	public Guid OrganizationId { get; set; }
+	public Organization Organization { get; set; } = null!;
+
+	public Guid SiteUserId { get; set; }
+	public SiteUser SiteUser { get; set; } = null!;
+
+	// Built-in role OR custom role
+	public SiteRole? Role { get; set; }
+
+	public Guid? CustomRoleId { get; set; }
+	public CustomRole? CustomRole { get; set; }
+
+	// School year scoping (becomes an Operational Cycle later). Roles do not
+	// lapse at a year boundary: see md/LaunchFocus.md "Membership expiry".
+	public string SchoolYear { get; set; } = string.Empty;
+
+	// Partial-year terms
+	public DateTimeOffset? StartUtc { get; set; }
+	public DateTimeOffset? EndUtc { get; set; }
+
+	public bool IsPrimaryContact { get; set; }
+}

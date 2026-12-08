@@ -21,13 +21,24 @@ public record TypeTerminology(
 }
 
 // What a hosted site's community calls things, for its layout and footer.
-public record SiteTerms(string LevelName, string? IdentifierLabel, string? IdentifierValue, string? ChildLevelPlural);
+// ChildCount is how many child organizations are publicly listed under it:
+// an organization site with any gets "Our {ChildLevelPlural}" in its menu
+// and on its home page, at any level.
+public record SiteTerms(
+	string LevelName, string? IdentifierLabel, string? IdentifierValue, string? ChildLevelPlural,
+	Guid OrganizationId = default, int ChildCount = 0)
+{
+	public bool HasChildren => ChildCount > 0;
+
+	// "Schools", "Troops"; plain "Groups" when the type has no lower level.
+	public string ChildrenName => ChildLevelPlural ?? "Groups";
+}
 
 // Each Organization Type's own words: what a group at each level is called
 // (singular and plural), what its ID is called, and what a member's ID is
 // called. The portal shows these instead of its internal names ("Local
 // Unit", "Division", "PTA ID") so a Scout troop sees "Troop" and "Troop
-// Number" and a PTA sees "Local Unit" and "PTA ID". See CLAUDE.md §0a.
+// Number" and a PTA sees "School" and "PTA ID". See CLAUDE.md §0a.
 public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 {
 	private readonly IDbContextFactory<AppDbContext> _dbFactory = dbFactory;
@@ -114,6 +125,7 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 			.Where(o => o.SiteId == siteId)
 			.Select(o => new
 			{
+				o.Id,
 				o.IdentifierValue,
 				o.OrganizationTypeId,
 				LevelName = o.OrganizationLevel.Name,
@@ -126,22 +138,31 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 		if (org is null)
 			return null;
 
-		// The level directly below this one, e.g. a Division's Local Units or a Council's Troops.
-		var child = await db.OrganizationLevels
-			.Where(l => l.OrganizationTypeId == org.OrganizationTypeId && l.Rank > org.LevelRank)
-			.OrderBy(l => l.Rank)
-			.Select(l => new { l.Name, l.PluralName })
-			.FirstOrDefaultAsync(cancellationToken);
+		// What its children are called: the level its listed child
+		// organizations actually sit at (a state PTA's councils, a council's
+		// schools), else the type's next level down.
+		var children = db.Organizations.Where(c => c.ParentOrganizationId == org.Id && c.Visibility == OrganizationVisibility.Public);
+		var childCount = await children.CountAsync(cancellationToken);
+		var child = await children
+			.OrderBy(c => c.OrganizationLevel.Rank)
+			.Select(c => new { c.OrganizationLevel.Name, c.OrganizationLevel.PluralName })
+			.FirstOrDefaultAsync(cancellationToken)
+			?? await db.OrganizationLevels
+				.Where(l => l.OrganizationTypeId == org.OrganizationTypeId && l.Rank > org.LevelRank)
+				.OrderBy(l => l.Rank)
+				.Select(l => new { l.Name, l.PluralName })
+				.FirstOrDefaultAsync(cancellationToken);
 
 		var usesId = org.IdentifierRequirement != IdentifierRequirement.NotUsed && !string.IsNullOrWhiteSpace(org.IdentifierValue);
 		return new SiteTerms(
 			org.LevelName,
 			usesId ? IdentifierLabel(org.LevelIdLabel, org.TypeIdLabel) : null,
 			usesId ? org.IdentifierValue : null,
-			child is null ? null : Plural(child.Name, child.PluralName));
+			child is null ? null : Plural(child.Name, child.PluralName),
+			org.Id, childCount);
 	}
 
-	// The level name each site's community uses ("Local Unit", "Troop"), for
+	// The level name each site's community uses ("School", "Troop"), for
 	// lists that mix sites, like the Dashboard's memberships.
 	public async Task<Dictionary<Guid, string>> GetLevelNamesForSitesAsync(IEnumerable<Guid> siteIds, CancellationToken cancellationToken = default)
 	{

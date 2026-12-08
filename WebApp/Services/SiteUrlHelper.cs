@@ -2,7 +2,7 @@ using SiteEngine.Entities;
 
 namespace WebApp.Services;
 
-// Every existing site-relative link (DivisionLayout, UnitLayout) assumes it's
+// Every site-relative link (OrganizationLayout) assumes it's
 // already rendering on that site's own host, so there was no prior helper for
 // building an absolute URL to a *different* site from Global Admin.
 public static class SiteUrlHelper

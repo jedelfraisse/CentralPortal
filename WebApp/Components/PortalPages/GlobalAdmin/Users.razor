@@ -114,7 +114,7 @@
             <h6>Roles &amp; Memberships</h6>
             @if (_selectedUserMemberships.Count == 0)
             {
-                <p class="text-muted small">Not a member of any Division or Local Unit.</p>
+                <p class="text-muted small">Not a member of any group.</p>
             }
             else
             {
@@ -123,8 +123,8 @@
                     {
                         <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                             <div>
-                                <span class="fw-semibold">@m.SiteName</span>
-                                <span class="badge text-bg-secondary">@m.SiteType</span>
+                                <span class="fw-semibold">@m.Name</span>
+                                <span class="badge text-bg-secondary">@m.LevelName</span>
                                 <span class="text-muted small">@m.SchoolYear</span>
                             </div>
                             <div class="d-flex gap-1">

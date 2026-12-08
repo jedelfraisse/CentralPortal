@@ -13,17 +13,17 @@ This document defines the **branding inheritance model**, the **brand‑kit fiel
 Branding flows through five tiers plus a global safety net:
 
 Site override
-→ ParentSite override (existing)
+→ Ancestor sites (existing)
 → Organization override (future)
 → OrganizationLevel defaults (future)
 → OrganizationType defaults
 → Global safety net
 
-**ParentSite** is the inheritance that already exists in code today: a Local Unit
-Site with an unset value falls back to its parent Division Site
-(`SiteThemeExtensions.ResolveOwnOrParent`). It acts as the Organization-level tier
-until Organizations themselves carry branding — at which point the "Organization
-override (future)" tier takes over this role and the ParentSite step is retired.
+**Ancestor sites** are the inheritance that exists in code today: a site with an
+unset value falls back to the nearest ancestor Organization that has a site and
+sets it, any depth (`SiteAncestry`, `SiteThemeExtensions`). It acts as the
+Organization-level tier until Organizations themselves carry branding — at which
+point the "Organization override (future)" tier takes over this role.
 
 
 ### Why this model?
@@ -60,8 +60,8 @@ Layout configuration fields are defined in [Layout.md](Layout.md).
 
 ### Secondary Logos
 These already exist on `Site` today and stay as Site overrides; their **defaults**
-move to OrganizationLevel in the future (Phase 2), with the ParentSite fallback
-covering the Division → Local Unit case until then.
+move to OrganizationLevel in the future (Phase 2), with the ancestor-site fallback
+covering a school under its council (or state) until then.
 - DistrictLogoUrl  
 - SchoolCrestUrl  
 - PartnerLogoUrl  
@@ -124,7 +124,7 @@ that level, so it can only hold values common to all of them — never a single
 community's colors. For many levels the useful default is simply "defer to Site".
 
 Examples:
-- PTA Local Unit → "no palette; defer to Site (school branding expected)"  
+- PTA school → "no palette; defer to Site (school branding expected)"  
 - PTA State → PTA palette  
 - Scouts Pack → Cub Scouts palette  
 - Booster Club → "no palette; defer to Site"  
@@ -197,5 +197,5 @@ Concrete work for the "move brand kit defaults to OrganizationType" step:
 - **Add a Branding tab to `OrganizationTypeDetail.razor`** (alongside Description / Levels / Operational Cycles) carrying the logo-template editor, palette pickers, font-stack inputs, affiliation fields, and brand-guidelines link.
 - **Retire `/globaladmin/branding`** — redirect it to the Organization Types page (or the PTA type's Branding tab). Drop the `PortalConfig.LogoTemplate*` columns once nothing reads them.
 - **Recolor `SiteThemeDefaults` to a neutral palette** (e.g. slate grey) so a type with no palette set still looks deliberate rather than PTA-navy.
-- **Ensure Site creation always creates/links an `Organization`.** Branding resolution needs `Site → Organization → OrganizationType`; backfill only covered pre-existing sites. Either make Site creation create an Organization, or have the resolver fall straight to the safety net when none is found (prefer the former).
-- **Keep the ParentSite fallback** in `SiteThemeExtensions` until Organization-level branding exists — it is the only thing giving Local Units their Division's colors today.
+- ~~**Ensure Site creation always creates/links an `Organization`.**~~ Done: sites are only created from an Organization, and the Organization-sites migration refuses to run while any site lacks one.
+- **Keep the ancestor-site fallback** in `SiteThemeExtensions` until Organization-level branding exists — it is the only thing giving a school its council's colors today.

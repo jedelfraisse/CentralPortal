@@ -1,12 +1,15 @@
 ﻿@* Questions this page answers (a parent on a phone, in about 10 seconds):
    - What's happening at this school or group this week?
+   - (A group with groups under it) Which schools / troops belong to it?
    - What do I need to do (forms, deadlines, sign-ups)?
    - What's coming up, and how can I get involved?
    - Where do I find the standing info, and who do I contact?
    - What's public, and what's for members only?
    Content comes from SiteContentService (already filtered for visibility and
    expiry) and the group's General information (FastInfoService). Each section
-   has a plain empty state until a volunteer posts something. *@
+   has a plain empty state until a volunteer posts something. The same page
+   serves every organization site, at any level: "Our {children}" appears
+   only when its Organization has child organizations listed. *@
 @using System.Security.Claims
 @using SiteEngine.Entities
 @using SiteEngine.Enums
@@ -16,6 +19,9 @@
 @inject FastInfoService FastInfoService
 @inject SiteRoleResolver SiteRoleResolver
 @inject AuthenticationStateProvider AuthenticationStateProvider
+@inject TerminologyService TerminologyService
+@inject OrganizationService OrganizationService
+@inject DashboardService DashboardService
 
 @if (_content is null)
 {
@@ -251,6 +257,18 @@
         </aside>
     </div>
 
+    @* ---------- Our children (a council's schools, a state's councils) ---------- *@
+    @if (_terms is { HasChildren: true } terms && _children.Count > 0)
+    {
+        <section class="uh-section" aria-labelledby="uh-children">
+            <div class="uh-section-head">
+                <h2 id="uh-children" class="uh-section-title">Our @terms.ChildrenName</h2>
+                <a class="uh-more" href="/our-groups">See all @terms.ChildCount &rarr;</a>
+            </div>
+            <ChildOrganizationCards Organizations="_children" CardItems="_childCardItems" PortalDomain="@_portalDomain" />
+        </section>
+    }
+
     @* ---------- Members ---------- *@
     <section class="uh-members" aria-label="Members">
         @if (_isMember)
@@ -291,9 +309,16 @@
 @code {
     [Parameter]
     [EditorRequired]
-    public Guid UnitId { get; set; }
+    public Guid SiteId { get; set; }
+
+    // How many child organizations the home page previews before "See all".
+    private const int ChildPreviewCount = 6;
 
     private SiteContentView? _content;
+    private SiteTerms? _terms;
+    private List<OrganizationSummary> _children = [];
+    private Dictionary<Guid, List<FastInfoItem>> _childCardItems = [];
+    private string? _portalDomain;
     private GeneralInfo? _info;
     private bool _signedIn, _isMember, _canEdit;
 
@@ -307,13 +332,23 @@
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
         _signedIn = user.Identity?.IsAuthenticated ?? false;
         var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        var role = _signedIn && userId is not null ? await SiteRoleResolver.ResolveAsync(userId, UnitId) : (SiteRole?)null;
+        var role = _signedIn && userId is not null ? await SiteRoleResolver.ResolveAsync(userId, SiteId) : (SiteRole?)null;
         _isMember = role > SiteRole.Viewer;
         _canEdit = role >= SiteRole.Officer;
 
-        _content = await SiteContentService.GetCurrentAsync(UnitId, includeMembersOnly: _isMember, SchoolClock.Today());
-        if (await FastInfoService.GetOrganizationIdForSiteAsync(UnitId) is { } orgId)
-            _info = await FastInfoService.GetGeneralInfoAsync(orgId);
+        _content = await SiteContentService.GetCurrentAsync(SiteId, includeMembersOnly: _isMember, SchoolClock.Today());
+        _terms = await TerminologyService.GetSiteTermsAsync(SiteId);
+        if (_terms is not null)
+        {
+            _info = await FastInfoService.GetGeneralInfoAsync(_terms.OrganizationId);
+            if (_terms.HasChildren)
+            {
+                _children = (await OrganizationService.GetDirectoryOrganizationsAsync(parentOrganizationId: _terms.OrganizationId))
+                    .Take(ChildPreviewCount).ToList();
+                _childCardItems = await FastInfoService.GetCardItemsAsync(_children, DateTimeOffset.UtcNow);
+                _portalDomain = (await DashboardService.GetPortalConfigAsync())?.PortalDomain;
+            }
+        }
     }
 
     // "Thu, Dec 11 · 6:00 PM", or a range for multi-day events.

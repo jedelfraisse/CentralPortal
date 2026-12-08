@@ -24,7 +24,7 @@ public class LoginTrackingService(IDbContextFactory<AppDbContext> dbFactory, Sit
 		string? referrer = null,
 		CancellationToken cancellationToken = default)
 	{
-		// Global Admins (SuperAdmin on the Portal) sign into Divisions/Units for
+		// Global Admins (SuperAdmin on the Portal) sign into organization sites for
 		// maintenance and support, not as members — none of that should count as
 		// site activity, so it's excluded here before anything is recorded.
 		var portalRole = await _siteRoleResolver.ResolveAsync(userId, SeedData.DefaultPortalSiteId, cancellationToken);

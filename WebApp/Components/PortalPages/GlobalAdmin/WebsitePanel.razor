@@ -128,13 +128,6 @@
                             Letters, numbers and hyphens.
                         </div>
                     </div>
-                    <div class="col-md-5">
-                        <label class="form-label" for="site-kind">Kind of site</label>
-                        <select id="site-kind" class="form-select" @bind="_siteType">
-                            <option value="@SiteType.Division">Division (has groups under it)</option>
-                            <option value="@SiteType.LocalUnit">Local Unit</option>
-                        </select>
-                    </div>
                 </div>
                 <button type="button" class="btn btn-primary btn-sm mt-3" disabled="@_saving" @onclick="CreateAsync">Create website</button>
             </div>
@@ -161,7 +154,6 @@
     private string _hostname = "";
     private string _suggestedHostname = "";
     private string? _takenFirstChoice;
-    private SiteType _siteType = SiteType.LocalUnit;
 
     private bool LevelAllowsSite => Levels.FirstOrDefault(l => l.Id == Organization.OrganizationLevelId)?.IsSiteEligible ?? true;
 
@@ -177,9 +169,6 @@
                 Organization.Name, Organization.IdentifierValue, Organization.OrganizationTypeName);
             if (_hostname == "")
                 _hostname = _suggestedHostname;
-            // The type's lowest level is a Local Unit; anything above it a Division.
-            var lowest = Levels.Count == 0 ? (int?)null : Levels.Max(l => l.Rank);
-            _siteType = lowest is null || Organization.LevelRank >= lowest ? SiteType.LocalUnit : SiteType.Division;
         }
         _loaded = true;
     }
@@ -207,7 +196,7 @@
     {
         _saving = true;
         _error = null;
-        var result = await SiteAdminService.CreateSiteForOrganizationAsync(Organization.Id, _hostname, _siteType);
+        var result = await SiteAdminService.CreateSiteForOrganizationAsync(Organization.Id, _hostname);
         _saving = false;
 
         if (!result.Success)

@@ -70,13 +70,8 @@
         if (site is null)
             return typeof(PortalLayout);
 
-        return site.SiteType switch
-        {
-            SiteType.Portal => typeof(PortalLayout),
-            SiteType.Division => typeof(DivisionLayout),
-            SiteType.LocalUnit => typeof(UnitLayout),
-            _ => typeof(PortalLayout)
-        };
+        // Two kinds of website: the Portal, and organization sites at any level.
+        return site.SiteType == SiteType.Portal ? typeof(PortalLayout) : typeof(OrganizationLayout);
     }
 }
 

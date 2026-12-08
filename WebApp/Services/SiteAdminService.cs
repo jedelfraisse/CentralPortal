@@ -13,14 +13,17 @@ public record SiteAdminResult(bool Success, string? Error, Site? Site = null);
 public record SiteSummary(int UserCount, int ChildSiteCount);
 
 // Contact/login data for a single site, as shown alongside its computed
-// URLs in the Global Admin Sites list and Site Detail's Local Units section.
-// ContactAdminName/Email come from whichever current-school-year SiteUserRole
-// is flagged IsPrimaryContact — not a separate field on Site, so there's only
+// URLs in the Global Admin Sites list and Site Detail.
+// ContactAdminName/Email come from whichever current-school-year
+// OrganizationRole (in the site's Organization) is flagged IsPrimaryContact — not a separate field on Site, so there's only
 // one place a "who do we contact for this site" answer can come from.
 // One row of the Sites list (GetSiteListAsync).
+// ParentName is the Organization's parent; LevelName the type's word for its
+// level ("Council", "School"); ChildSiteCount how many of its child
+// Organizations have a website.
 public record SiteListItem(
 	Site Site, Guid? OrganizationId, string? OrganizationName, bool OrganizationRetired,
-	string? ParentSiteName, int ChildSiteCount);
+	string? ParentName, int ChildSiteCount, string? LevelName = null);
 public record SiteActivity(string? ContactAdminName, string? ContactAdminEmail, DateTimeOffset? LastLogin, DateTimeOffset? LastAdminLogin);
 
 // Backs the Site Detail page's Branding edit card. Property-initializer
@@ -28,9 +31,8 @@ public record SiteActivity(string? ContactAdminName, string? ContactAdminEmail, 
 // positionally (27 fields, several same-typed int?s back to back) — see
 // SaveBrandingAsync's object-initializer construction. Blank strings are
 // normalized to null by UpdateBrandingAsync (an unset color/image falls
-// through to the parent Division or the global default — see SiteTheme.cs —
-// rather than pinning an explicit value); the per-logo width/height/aspect
-// fields have no such inheritance, just the site's own masthead default box.
+// through to the nearest ancestor site or the global default — see
+// SiteTheme.cs — rather than pinning an explicit value).
 public record BrandingUpdate
 {
 	public string? BannerUrl { get; init; }
@@ -49,28 +51,9 @@ public record BrandingUpdate
 	public string? SchoolCrestUrl { get; init; }
 	public string? PartnerLogoUrl { get; init; }
 
-	public int? MastheadLogoDefaultWidth { get; init; }
-	public int? MastheadLogoDefaultHeight { get; init; }
-
-	public int? GeneratedLogoWidth { get; init; }
-	public int? GeneratedLogoHeight { get; init; }
-	public bool GeneratedLogoPreserveAspectRatio { get; init; } = true;
-
-	public int? PtaVariantLogoWidth { get; init; }
-	public int? PtaVariantLogoHeight { get; init; }
-	public bool PtaVariantLogoPreserveAspectRatio { get; init; } = true;
-
-	public int? DistrictLogoWidth { get; init; }
-	public int? DistrictLogoHeight { get; init; }
-	public bool DistrictLogoPreserveAspectRatio { get; init; } = true;
-
-	public int? PartnerLogoWidth { get; init; }
-	public int? PartnerLogoHeight { get; init; }
-	public bool PartnerLogoPreserveAspectRatio { get; init; } = true;
 }
 
-// Admin-editable logo fields shared by Division and Local Unit sites (every
-// value but SchoolCrest applies to both site types — see UpdateSiteLogoAsync).
+// Admin-editable logo fields; every organization site can have each one.
 // Deliberately excludes LogoUrl, which is never hand-uploaded — see
 // GeneratePtaLogoAsync/EnsureGeneratedLogoAsync.
 public enum SiteLogoField
@@ -81,67 +64,57 @@ public enum SiteLogoField
 	PartnerLogo,
 }
 
-// Backs the Global Admin "Sites" tab: hierarchical Division/Local Unit listing,
+// Backs the Global Admin "Sites" tab: the flat list of organization sites,
 // creation, and Hostname/Domain edits. Read-only site queries that predate this
-// (GetSitesByTypeAsync, GetSiteStatusAsync/SetSiteStatusAsync) stay on
+// (GetSiteStatusAsync/SetSiteStatusAsync) stay on
 // DashboardService; this service owns everything new for site administration.
 public class SiteAdminService(
 	IDbContextFactory<AppDbContext> dbFactory, PtaLogoGenerationService logoGenerator, UserManager<ApplicationUser> userManager)
 {
 	private readonly IDbContextFactory<AppDbContext> _dbFactory = dbFactory;
 	private readonly PtaLogoGenerationService _logoGenerator = logoGenerator;
-	private readonly UserManager<ApplicationUser> _userManager = userManager;
 
 	public async Task<Site?> GetSiteDetailAsync(Guid id, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
-		var site = await db.Sites
-			.Include(s => s.ParentSite)
-			.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
-
-		if (site is null)
-			return null;
-
-		if (site.SiteType == SiteType.Division)
-		{
-			// ChildSites has to be built from ParentSiteId by hand; it can't be Include()d.
-			site.ChildSites = await db.Sites
-				.Where(s => s.ParentSiteId == site.Id)
-				.OrderBy(s => s.SiteName)
-				.ToListAsync(cancellationToken);
-		}
-
+		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+		if (site is not null)
+			await SiteAncestry.LoadAncestorSitesAsync(db, site, cancellationToken);
 		return site;
 	}
 
 	// The Sites list: every hosted website (not the Portal), with the
-	// Organization it belongs to (CLAUDE.md §1a: every site has one) and its
-	// parent site, if any. A standalone group is simply a row with no parent.
+	// Organization it belongs to (CLAUDE.md §1a: every site has one), that
+	// Organization's parent and level. A standalone group has no parent.
 	public async Task<List<SiteListItem>> GetSiteListAsync(CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 		var sites = await db.Sites
-			.Include(s => s.ParentSite)
 			.Where(s => s.SiteType != SiteType.Portal)
 			.ToListAsync(cancellationToken);
 		var orgs = await db.Organizations
 			.Where(o => o.SiteId != null)
-			.Select(o => new { SiteId = o.SiteId!.Value, o.Id, o.Name, o.RetiredAtUtc })
+			.Select(o => new
+			{
+				SiteId = o.SiteId!.Value, o.Id, o.Name, o.RetiredAtUtc,
+				ParentName = o.ParentOrganization != null ? o.ParentOrganization.Name : null,
+				LevelName = o.OrganizationLevel.Name,
+				ChildSites = db.Organizations.Count(c => c.ParentOrganizationId == o.Id && c.SiteId != null),
+			})
 			.ToListAsync(cancellationToken);
 		var bySite = orgs.GroupBy(o => o.SiteId).ToDictionary(g => g.Key, g => g.First());
-		var childSites = sites.Where(s => s.ParentSiteId != null).GroupBy(s => s.ParentSiteId!.Value).ToDictionary(g => g.Key, g => g.Count());
 
 		return sites.Select(s =>
 		{
 			var org = bySite.GetValueOrDefault(s.Id);
-			return new SiteListItem(s, org?.Id, org?.Name, org?.RetiredAtUtc is not null, s.ParentSite?.SiteName,
-				childSites.GetValueOrDefault(s.Id));
+			return new SiteListItem(s, org?.Id, org?.Name, org?.RetiredAtUtc is not null, org?.ParentName,
+				org?.ChildSites ?? 0, org?.LevelName);
 		}).ToList();
 	}
 
-	// For each Division site: how many communities belong to it (children of
-	// its Organization, websites or not). The Sites list shows this beside how
+	// For each site: how many communities belong to it (children of its
+	// Organization, websites or not). The Sites list shows this beside how
 	// many of them have a site of their own.
 	public async Task<Dictionary<Guid, int>> GetMemberCountsAsync(CancellationToken cancellationToken = default)
 	{
@@ -179,20 +152,20 @@ public class SiteAdminService(
 	}
 
 	// Global Admin → Organizations → a community → Website: makes its hosted
-	// site and links it in one step, so there's no gap in which startup's
-	// BackfillOrganizations would see an unlinked Site and make a duplicate
-	// Organization. The site starts Pending and hidden from search; launching
-	// is a separate, deliberate step on the site's own page. Its parent is the
-	// parent Organization's site (if that's a Division); its PTA ID is the
-	// Organization's identifier when that fits, else a generated placeholder.
+	// site and links it in one step. Every Site belongs to exactly one
+	// Organization (CLAUDE.md §1a), at any level; whether a level may have a
+	// site is OrganizationLevel.IsSiteEligible. The site starts Pending and
+	// hidden from search; launching is a separate, deliberate step on the
+	// site's own page. Its parent is never stored: it's the parent
+	// Organization's site (SiteAncestry). Its PTA ID is the Organization's
+	// identifier when that fits, else a generated placeholder.
 	public async Task<SiteAdminResult> CreateSiteForOrganizationAsync(
-		Guid organizationId, string hostname, SiteType siteType, CancellationToken cancellationToken = default)
+		Guid organizationId, string hostname, CancellationToken cancellationToken = default)
 	{
 		hostname = hostname.Trim().ToLowerInvariant();
 		if (!System.Text.RegularExpressions.Regex.IsMatch(hostname, "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"))
 			return new SiteAdminResult(false, "The address can use letters, numbers and hyphens (not at the start or end).");
 
-		Guid? parentSiteId;
 		string name;
 		string ptaId;
 		await using (var db = await _dbFactory.CreateDbContextAsync(cancellationToken))
@@ -209,10 +182,6 @@ public class SiteAdminService(
 				return new SiteAdminResult(false, $"{org.OrganizationLevel.Name} communities don't have websites (Organization Types → Levels).");
 
 			name = org.Name;
-			parentSiteId = null;
-			if (siteType == SiteType.LocalUnit && org.ParentOrganization?.SiteId is { } parentSite
-				&& await db.Sites.AnyAsync(s => s.Id == parentSite && s.SiteType == SiteType.Division, cancellationToken))
-				parentSiteId = parentSite;
 
 			var id = org.IdentifierValue?.Trim();
 			ptaId = !string.IsNullOrEmpty(id) && id.Length <= 8 && !await db.Sites.AnyAsync(s => s.PtaId == id, cancellationToken)
@@ -220,7 +189,7 @@ public class SiteAdminService(
 				: await UnusedPlaceholderPtaIdAsync(db, cancellationToken);
 		}
 
-		var created = await CreateSiteAsync(name, ptaId, hostname, domain: "", SiteStatus.Pending, siteType, parentSiteId, firstContactEmail: null, cancellationToken);
+		var created = await CreateSiteAsync(name, ptaId, hostname, domain: "", SiteStatus.Pending, cancellationToken);
 		if (!created.Success || created.Site is null)
 			return created;
 
@@ -247,16 +216,12 @@ public class SiteAdminService(
 	}
 
 	private async Task<SiteAdminResult> CreateSiteAsync(
-		string siteName, string ptaId, string hostname, string domain, SiteStatus status,
-		SiteType siteType, Guid? parentSiteId, string? firstContactEmail, CancellationToken cancellationToken)
+		string siteName, string ptaId, string hostname, string domain, SiteStatus status, CancellationToken cancellationToken)
 	{
 		siteName = siteName.Trim();
 		ptaId = ptaId.Trim();
 		hostname = hostname.Trim().ToLowerInvariant();
 		domain = domain.Trim().ToLowerInvariant();
-		var normalizedContactEmail = string.IsNullOrWhiteSpace(firstContactEmail)
-			? null
-			: firstContactEmail.Trim().ToLowerInvariant();
 
 		if (string.IsNullOrWhiteSpace(siteName))
 			return new SiteAdminResult(false, "Site name is required.");
@@ -268,14 +233,6 @@ public class SiteAdminService(
 			return new SiteAdminResult(false, "Hostname is required.");
 
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-
-		if (parentSiteId is not null)
-		{
-			var parentIsDivision = await db.Sites.AnyAsync(
-				s => s.Id == parentSiteId && s.SiteType == SiteType.Division, cancellationToken);
-			if (!parentIsDivision)
-				return new SiteAdminResult(false, "Selected parent Division was not found.");
-		}
 
 		if (await db.Sites.AnyAsync(s => s.PtaId == ptaId, cancellationToken))
 			return new SiteAdminResult(false, $"PTA ID \"{ptaId}\" is already in use.");
@@ -289,8 +246,7 @@ public class SiteAdminService(
 		var site = new Site
 		{
 			PtaId = ptaId,
-			SiteType = siteType,
-			ParentSiteId = parentSiteId,
+			SiteType = SiteType.Organization,
 			SiteName = siteName,
 			Hostname = hostname,
 			Domain = domain,
@@ -317,64 +273,7 @@ public class SiteAdminService(
 			return new SiteAdminResult(false, "Could not save the site — its PTA ID, hostname, or domain may already be in use.");
 		}
 
-		if (normalizedContactEmail is not null)
-		{
-			var contactResult = await AssignFirstContactAsync(db, site, normalizedContactEmail, cancellationToken);
-			if (!contactResult.Success)
-				return new SiteAdminResult(true, $"Site created, but the first contact could not be set up: {contactResult.Error}", site);
-		}
-
 		return new SiteAdminResult(true, null, site);
-	}
-
-	// Ties the "First Contact Email" collected on the Add Division/Local Unit
-	// forms to a SiteAdmin SiteUserRole for the new site, reusing the same
-	// find-or-create-ApplicationUser flow as passwordless sign-in (see
-	// PasswordlessSignInService.RequestCodeAsync) so a contact who has never
-	// logged in yet still ends up with a normal, sign-in-able account.
-	private async Task<SiteAdminResult> AssignFirstContactAsync(
-		AppDbContext db, Site site, string normalizedEmail, CancellationToken cancellationToken)
-	{
-		var identityUser = await _userManager.FindByEmailAsync(normalizedEmail);
-		if (identityUser is null)
-		{
-			identityUser = new ApplicationUser
-			{
-				UserName = normalizedEmail,
-				Email = normalizedEmail,
-				EmailConfirmed = false,
-				IsFirstLogin = true,
-			};
-
-			var createResult = await _userManager.CreateAsync(identityUser);
-			if (!createResult.Succeeded)
-				return new SiteAdminResult(false, string.Join(" ", createResult.Errors.Select(e => e.Description)));
-		}
-
-		var siteUser = await db.SiteUsers.FirstOrDefaultAsync(u => u.IdentityUserId == identityUser.Id, cancellationToken);
-		if (siteUser is null)
-		{
-			siteUser = new SiteUser
-			{
-				IdentityUserId = identityUser.Id,
-				PreferredEmail = normalizedEmail,
-			};
-			db.SiteUsers.Add(siteUser);
-			await db.SaveChangesAsync(cancellationToken);
-		}
-
-		db.SiteUserRoles.Add(new SiteUserRole
-		{
-			SiteId = site.Id,
-			SiteUserId = siteUser.Id,
-			Role = SiteRole.SiteAdmin,
-			SchoolYear = SchoolYear.Current(),
-			StartUtc = DateTimeOffset.UtcNow,
-			IsPrimaryContact = true,
-		});
-		await db.SaveChangesAsync(cancellationToken);
-
-		return new SiteAdminResult(true, null);
 	}
 
 	public async Task<SiteAdminResult> UpdateSiteStatusAsync(
@@ -393,42 +292,23 @@ public class SiteAdminService(
 		return new SiteAdminResult(true, null, site);
 	}
 
-	// Which masthead arrangement SiteShellLayout renders for this site — a
-	// layout choice, not a branding one, so it's kept out of the
-	// Branding/SaveBrandingAsync surface entirely (see md/Layout.md).
-	public async Task<SiteAdminResult> UpdateHeaderLayoutStyleAsync(
-		Guid siteId, HeaderLayoutStyle style, CancellationToken cancellationToken = default)
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-
-		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
-		if (site is null)
-			return new SiteAdminResult(false, "Site not found.");
-
-		site.HeaderLayoutStyle = style;
-		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
-		await db.SaveChangesAsync(cancellationToken);
-
-		return new SiteAdminResult(true, null, site);
-	}
-
 	public async Task<SiteSummary> GetSiteSummaryAsync(Guid siteId, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
-		var userCount = await db.SiteUserRoles
-			.Where(r => r.SiteId == siteId)
+		var userCount = await db.OrganizationRoles
+			.Where(r => r.Organization.SiteId == siteId)
 			.Select(r => r.SiteUserId)
 			.Distinct()
 			.CountAsync(cancellationToken);
 
-		var childSiteCount = await db.Sites.CountAsync(s => s.ParentSiteId == siteId, cancellationToken);
+		var childSiteCount = await db.Organizations.CountAsync(
+			o => o.SiteId != null && o.ParentOrganization != null && o.ParentOrganization.SiteId == siteId, cancellationToken);
 
 		return new SiteSummary(userCount, childSiteCount);
 	}
 
-	// Batched so a page rendering a whole list of sites (Sites tab, a
-	// Division's Local Units section) issues one round of queries instead of
+	// Batched so a page rendering a whole list of sites (the Sites tab) issues one round of queries instead of
 	// N+1 per row. LastAdminLogin is the most recent LoginHistory row whose
 	// user held SiteAdmin+ on that site at all (not scoped to the login's
 	// school year — role history isn't tracked at that granularity).
@@ -442,9 +322,10 @@ public class SiteAdminService(
 
 		var currentSchoolYear = SchoolYear.Current();
 
-		var contactsBySite = (await db.SiteUserRoles
-			.Where(r => siteIds.Contains(r.SiteId) && r.IsPrimaryContact && r.SchoolYear == currentSchoolYear)
-			.Select(r => new { r.SiteId, r.SiteUser.DisplayName, r.SiteUser.PreferredEmail })
+		var contactsBySite = (await db.OrganizationRoles
+			.Where(r => r.Organization.SiteId != null && siteIds.Contains(r.Organization.SiteId.Value)
+				&& r.IsPrimaryContact && r.SchoolYear == currentSchoolYear)
+			.Select(r => new { SiteId = r.Organization.SiteId!.Value, r.SiteUser.DisplayName, r.SiteUser.PreferredEmail })
 			.ToListAsync(cancellationToken))
 			.GroupBy(x => x.SiteId)
 			.ToDictionary(g => g.Key, g => g.First());
@@ -455,9 +336,10 @@ public class SiteAdminService(
 			.Select(g => new { SiteId = g.Key, LastLogin = g.Max(h => h.LoginUtc) })
 			.ToDictionaryAsync(x => x.SiteId, x => x.LastLogin, cancellationToken);
 
-		var adminUserIdsBySite = (await db.SiteUserRoles
-			.Where(r => siteIds.Contains(r.SiteId) && r.Role != null && r.Role >= SiteRole.SiteAdmin)
-			.Select(r => new { r.SiteId, r.SiteUser.IdentityUserId })
+		var adminUserIdsBySite = (await db.OrganizationRoles
+			.Where(r => r.Organization.SiteId != null && siteIds.Contains(r.Organization.SiteId.Value)
+				&& r.Role != null && r.Role >= SiteRole.SiteAdmin)
+			.Select(r => new { SiteId = r.Organization.SiteId!.Value, r.SiteUser.IdentityUserId })
 			.ToListAsync(cancellationToken))
 			.GroupBy(x => x.SiteId)
 			.ToDictionary(g => g.Key, g => g.Select(x => x.IdentityUserId).ToHashSet());
@@ -588,9 +470,7 @@ public class SiteAdminService(
 	}
 
 	// Every color/image field the masthead/footer render (see SiteTheme.cs's
-	// Resolved* extensions) plus the two background image slots. SchoolCrestUrl
-	// is silently ignored for a Division (it has no crest slot — the same rule
-	// UpdateSiteLogoAsync already enforces for hand-uploaded crests).
+	// Resolved* extensions) plus the two background image slots.
 	public async Task<SiteAdminResult> UpdateBrandingAsync(
 		Guid siteId, BrandingUpdate branding, CancellationToken cancellationToken = default)
 	{
@@ -613,28 +493,8 @@ public class SiteAdminService(
 		site.PageBackgroundImageUrl = NullIfBlank(branding.PageBackgroundImageUrl);
 		site.PTALogoVariantUrl = NullIfBlank(branding.PTALogoVariantUrl);
 		site.DistrictLogoUrl = NullIfBlank(branding.DistrictLogoUrl);
-		if (site.SiteType == SiteType.LocalUnit)
-			site.SchoolCrestUrl = NullIfBlank(branding.SchoolCrestUrl);
+		site.SchoolCrestUrl = NullIfBlank(branding.SchoolCrestUrl);
 		site.PartnerLogoUrl = NullIfBlank(branding.PartnerLogoUrl);
-
-		site.MastheadLogoDefaultWidth = ClampLogoSize(branding.MastheadLogoDefaultWidth);
-		site.MastheadLogoDefaultHeight = ClampLogoSize(branding.MastheadLogoDefaultHeight);
-
-		site.GeneratedLogoWidth = ClampLogoSize(branding.GeneratedLogoWidth);
-		site.GeneratedLogoHeight = ClampLogoSize(branding.GeneratedLogoHeight);
-		site.GeneratedLogoPreserveAspectRatio = branding.GeneratedLogoPreserveAspectRatio;
-
-		site.PtaVariantLogoWidth = ClampLogoSize(branding.PtaVariantLogoWidth);
-		site.PtaVariantLogoHeight = ClampLogoSize(branding.PtaVariantLogoHeight);
-		site.PtaVariantLogoPreserveAspectRatio = branding.PtaVariantLogoPreserveAspectRatio;
-
-		site.DistrictLogoWidth = ClampLogoSize(branding.DistrictLogoWidth);
-		site.DistrictLogoHeight = ClampLogoSize(branding.DistrictLogoHeight);
-		site.DistrictLogoPreserveAspectRatio = branding.DistrictLogoPreserveAspectRatio;
-
-		site.PartnerLogoWidth = ClampLogoSize(branding.PartnerLogoWidth);
-		site.PartnerLogoHeight = ClampLogoSize(branding.PartnerLogoHeight);
-		site.PartnerLogoPreserveAspectRatio = branding.PartnerLogoPreserveAspectRatio;
 
 		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
@@ -643,20 +503,11 @@ public class SiteAdminService(
 		return new SiteAdminResult(true, null, site);
 	}
 
-	// A null value means "use the site's masthead default box (260x110 if
-	// that's unset too)" — see SiteLayoutBase.LogoBoxStyle — so only clamp
-	// real values, don't invent one. Bounds keep a fat-fingered entry from
-	// wrecking the masthead: too small to read, or big enough to push the
-	// nav bar off-screen.
-	private static int? ClampLogoSize(int? pixels) =>
-		pixels is null ? null : Math.Clamp(pixels.Value, 20, 400);
-
 	private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
 	// Backs every admin-uploaded logo field except LogoUrl (which is always
-	// generated, never uploaded — see GeneratePtaLogoAsync). SchoolCrest is
-	// the only field actually restricted to a SiteType; the others apply to
-	// both Divisions and Local Units.
+	// generated, never uploaded — see GeneratePtaLogoAsync). Every
+	// organization site can have every logo.
 	public async Task<SiteAdminResult> UpdateSiteLogoAsync(
 		Guid siteId, SiteLogoField field, string? url, CancellationToken cancellationToken = default)
 	{
@@ -665,9 +516,6 @@ public class SiteAdminService(
 		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
 		if (site is null)
 			return new SiteAdminResult(false, "Site not found.");
-
-		if (field == SiteLogoField.SchoolCrest && site.SiteType != SiteType.LocalUnit)
-			return new SiteAdminResult(false, "Only Local Units have a school crest.");
 
 		switch (field)
 		{
@@ -717,7 +565,7 @@ public class SiteAdminService(
 	// created before this feature, or before an admin ever clicked
 	// "Generate PTA Logo"). Generates and persists once, then never again —
 	// a site with an existing LogoUrl is returned unchanged. Called from
-	// DivisionLayout/UnitLayout on render, not from any admin action.
+	// OrganizationLayout on render, not from any admin action.
 	public async Task<string?> EnsureGeneratedLogoAsync(Guid siteId, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
@@ -736,7 +584,7 @@ public class SiteAdminService(
 		return site.LogoUrl;
 	}
 
-	// Regenerates LogoUrl for every Division and Local Unit (never the Portal
+	// Regenerates LogoUrl for every organization site (never the Portal
 	// site itself — it isn't a PTA/PTSA org and the template isn't meant for
 	// it) using whatever template/fallback is currently configured. Backs the
 	// Branding page's "Create/Recreate Logos for Existing Sites" button — the

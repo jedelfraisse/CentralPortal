@@ -6,7 +6,7 @@
 @inject SiteContext SiteContext
 @inject FastInfoService FastInfoService
 
-<GroupPage Title="Contact" Subtitle="How to reach us, and who to ask about what." Planned="Planned">
+<OrganizationPage Title="Contact" Subtitle="How to reach us, and who to ask about what." Planned="Planned">
     @if (_info is { } info && HasAny(info))
     {
         <section class="cp-panel">
@@ -30,12 +30,12 @@
             </dl>
         </section>
     }
-</GroupPage>
+</OrganizationPage>
 
 @code {
     private GeneralInfo? _info;
 
-    private static readonly GroupPage.PlannedItem[] Planned =
+    private static readonly OrganizationPage.PlannedItem[] Planned =
     [
         new("Who to ask about what", "The right person for membership, volunteering, events or money questions."),
         new("Send us a message", "A simple form that reaches the group's leaders, without anyone's personal email showing."),

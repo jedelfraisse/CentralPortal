@@ -198,7 +198,7 @@ public class UpdateNoticeTests : IDisposable
 			ctx.PortalConfigs.Add(new PortalConfig { PortalName = "Central Portal", PortalDomain = "centralportal.org" });
 			ctx.SaveChanges();
 		}
-		void Add(string name, string hostname, SiteStatus status, SiteType type = SiteType.LocalUnit)
+		void Add(string name, string hostname, SiteStatus status, SiteType type = SiteType.Organization)
 		{
 			var site = db.AddSite(name, type);
 			using var ctx = db.CreateContext();
@@ -207,7 +207,7 @@ public class UpdateNoticeTests : IDisposable
 			row.SiteStatus = status;
 			ctx.SaveChanges();
 		}
-		Add("VBCCPTA", "vbccpta", SiteStatus.Active, SiteType.Division);
+		Add("VBCCPTA", "vbccpta", SiteStatus.Active, SiteType.Organization);
 		Add("Bayside", "bayside", SiteStatus.MembersOnly);
 		Add("Old", "old", SiteStatus.Archived);
 		Add("No address", "", SiteStatus.Active);

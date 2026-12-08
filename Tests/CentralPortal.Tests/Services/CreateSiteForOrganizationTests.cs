@@ -43,11 +43,11 @@ public class CreateSiteForOrganizationTests : IDisposable
 	}
 
 	[Fact]
-	public async Task Creates_a_pending_hidden_site_and_links_it_under_the_parents_site()
+	public async Task Creates_a_pending_hidden_organization_site_linked_to_its_organization()
 	{
 		var pta = _db.AddOrganizationType("PTA");
 		SiteEligible(pta.LevelId);
-		var councilSite = _db.AddSite("VBCCPTA", SiteType.Division);
+		var councilSite = _db.AddSite("VBCCPTA");
 		var council = _db.AddOrganization("Virginia Beach Council", pta);
 		var school = _db.AddOrganization("Luxford Elementary PTA", pta, identifier: "00014541");
 		using (var db = _db.CreateContext())
@@ -57,14 +57,14 @@ public class CreateSiteForOrganizationTests : IDisposable
 			db.SaveChanges();
 		}
 
-		var result = await _service.CreateSiteForOrganizationAsync(school.Id, "luxfordespta", SiteType.LocalUnit);
+		var result = await _service.CreateSiteForOrganizationAsync(school.Id, "luxfordespta");
 
 		Assert.True(result.Success, result.Error);
 		using var check = _db.CreateContext();
 		var site = check.Sites.Single(s => s.Hostname == "luxfordespta");
 		Assert.Equal(SiteStatus.Pending, site.SiteStatus);
 		Assert.False(site.ShowInSearchEngines);
-		Assert.Equal(councilSite.Id, site.ParentSiteId);
+		Assert.Equal(SiteType.Organization, site.SiteType);
 		Assert.Equal("00014541", site.PtaId);
 		Assert.Equal(site.Id, check.Organizations.Single(o => o.Id == school.Id).SiteId);
 	}
@@ -76,18 +76,18 @@ public class CreateSiteForOrganizationTests : IDisposable
 		var org = _db.AddOrganization("Bayside Middle PTA", pta);
 		SiteEligible(pta.LevelId, eligible: false);
 
-		var notEligible = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside", SiteType.LocalUnit);
+		var notEligible = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside");
 		Assert.False(notEligible.Success);
 
 		SiteEligible(pta.LevelId);
-		Assert.False((await _service.CreateSiteForOrganizationAsync(org.Id, "-bad address", SiteType.LocalUnit)).Success);
+		Assert.False((await _service.CreateSiteForOrganizationAsync(org.Id, "-bad address")).Success);
 
-		var first = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside", SiteType.LocalUnit);
+		var first = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside");
 		Assert.True(first.Success, first.Error);
 		// No identifier: a placeholder PTA ID.
 		Assert.Matches("^9[0-9]{7}$", first.Site!.PtaId);
 
-		var second = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside2", SiteType.LocalUnit);
+		var second = await _service.CreateSiteForOrganizationAsync(org.Id, "bayside2");
 		Assert.False(second.Success);
 		using var db = _db.CreateContext();
 		Assert.Equal(1, await db.Sites.CountAsync());
@@ -114,10 +114,10 @@ public class CreateSiteForOrganizationTests : IDisposable
 	}
 
 	[Fact]
-	public async Task Division_counts_all_its_communities_not_just_websites()
+	public async Task A_site_counts_all_its_communities_not_just_websites()
 	{
 		var pta = _db.AddOrganizationType("PTA");
-		var councilSite = _db.AddSite("VBCCPTA", SiteType.Division);
+		var councilSite = _db.AddSite("VBCCPTA");
 		var council = _db.AddOrganization("Virginia Beach Council", pta);
 		var schools = Enumerable.Range(1, 3).Select(i => _db.AddOrganization($"School {i} PTA", pta)).ToList();
 		using (var db = _db.CreateContext())
@@ -133,28 +133,33 @@ public class CreateSiteForOrganizationTests : IDisposable
 		Assert.Equal(3, counts[councilSite.Id]);
 	}
 
-	// The Sites list: one flat list, each site with its Organization and parent.
+	// The Sites list: one flat list, each site with its Organization, that
+	// Organization's parent and level, and how many children have websites.
 	[Fact]
 	public async Task Site_list_names_each_sites_organization_and_parent()
 	{
-		var division = _db.AddSite("VBCCPTA", SiteType.Division);
-		var unit = _db.AddSite("Luxford", SiteType.LocalUnit, division.Id);
-		var pta = _db.AddOrganizationType("PTA");
+		var pta = _db.AddOrganizationType("PTA", "School");
+		var councilSite = _db.AddSite("VBCCPTA");
+		var unit = _db.AddSite("Luxford");
+		var lonely = _db.AddSite("Unlinked");
+		var council = _db.AddOrganization("Virginia Beach Council", pta);
 		var org = _db.AddOrganization("Luxford Elementary PTA", pta);
 		using (var db = _db.CreateContext())
 		{
+			db.Organizations.Single(o => o.Id == council.Id).SiteId = councilSite.Id;
 			db.Organizations.Single(o => o.Id == org.Id).SiteId = unit.Id;
+			db.Organizations.Single(o => o.Id == org.Id).ParentOrganizationId = council.Id;
 			db.SaveChanges();
 		}
 
 		var list = await _service.GetSiteListAsync();
 
-		var d = list.Single(i => i.Site.Id == division.Id);
-		Assert.Equal(1, d.ChildSiteCount);
-		Assert.Null(d.OrganizationId);
+		var c = list.Single(i => i.Site.Id == councilSite.Id);
+		Assert.Equal(1, c.ChildSiteCount);
+		Assert.Null(c.ParentName);
 		var u = list.Single(i => i.Site.Id == unit.Id);
-		Assert.Equal("Luxford Elementary PTA", u.OrganizationName);
-		Assert.Equal("VBCCPTA", u.ParentSiteName);
+		Assert.Equal(("Luxford Elementary PTA", "Virginia Beach Council", "School"), (u.OrganizationName, u.ParentName, u.LevelName));
+		Assert.Null(list.Single(i => i.Site.Id == lonely.Id).OrganizationId);
 	}
 
 	// Listing and website are separate: until its website here is live (e.g.

@@ -41,7 +41,7 @@ else
             <h6 class="card-title">Logo Template</h6>
             <p class="text-muted small">
                 Upload your real logo design (exported from Canva, PowerPoint, or Word as a PNG) once, draw a box
-                over the "type your name here" spot, and every Division/Local Unit's "Generate PTA Logo" button
+                over the "type your name here" spot, and every organization site's "Generate PTA Logo" button
                 will stamp its own name into that box on this same image — no more editing each one by hand.
             </p>
 
@@ -133,7 +133,7 @@ else
         <div class="card-body">
             <h6 class="card-title">Apply to Existing Sites</h6>
             <p class="text-muted small">
-                New Divisions and Local Units get their logo generated automatically as soon as they're created.
+                New organization sites get their logo generated automatically as soon as they're created.
                 Sites that already existed before you set up (or changed) the template above won't pick it up on
                 their own — use this to stamp every one of them with the current template right now.
             </p>
@@ -311,7 +311,7 @@ else
         _templateBusy = true;
         try
         {
-            _previewUrl = await LogoGenerator.GenerateTemplatePreviewAsync("Sample Local Unit PTA", BuildPreviewConfig());
+            _previewUrl = await LogoGenerator.GenerateTemplatePreviewAsync("Sample School PTA", BuildPreviewConfig());
             _previewCacheBust = DateTimeOffset.UtcNow.Ticks;
             if (_previewUrl is null)
                 _templateError = "Couldn't render a preview — is the template file still on disk?";
@@ -366,7 +366,7 @@ else
             var count = await SiteAdminService.RegenerateAllLogosAsync();
             _regenerateSuccess = count switch
             {
-                0 => "No Divisions or Local Units exist yet.",
+                0 => "No organization sites exist yet.",
                 1 => "Regenerated the logo for 1 site.",
                 _ => $"Regenerated logos for {count} sites.",
             };

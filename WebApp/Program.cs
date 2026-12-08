@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -227,9 +227,8 @@ using (var startupScope = app.Services.CreateScope())
 				// SeedData.EnsureSeedData is fully idempotent (checks existence
 				// before adding anything) and runs on every startup, not just
 				// through the setup wizard — an already-configured install
-				// still needs it, e.g. to backfill Organization rows for
-				// Division/Local Unit Sites created before the Organization
-				// Framework existed (see SeedData.BackfillOrganizations).
+				// still needs it, e.g. to add the built-in Community group type
+				// or move legacy site links (see SeedData).
 				SiteEngine.Data.SeedData.EnsureSeedData(startupDb);
 			}
 			catch (Exception ex)

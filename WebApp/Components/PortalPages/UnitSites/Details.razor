@@ -1,9 +1,9 @@
 @page "/unit-sites/{PtaId}"
 @* Questions this page answers:
-   - What is this Division or Local Unit, and where is its website?
-   - Which Local Units belong to this Division?
+   - What is this group, and where is its website?
    Purpose: legacy profile by PTA ID. A site with a public community page goes
-   there instead; hosted (Active) sites redirect straight to their own site. *@
+   there instead (which lists its child groups); hosted (Active) sites
+   redirect straight to their own site. *@
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject DashboardService DashboardService
@@ -38,17 +38,11 @@
     else
     {
         var (bg, ink) = CommunityFinder.BadgeColors(_site.SiteName);
-        <PageHero Eyebrow="@(_site.SiteType == SiteType.Division ? "Division" : "Local Unit")" Title="@_site.SiteName"
+        <PageHero Eyebrow="Group" Title="@_site.SiteName"
                   BackHref="/unit-sites" BackText="Community Directory">
             <Leading>
                 <span class="cp-badge cp-badge-lg" style="background: @bg; color: @ink" aria-hidden="true">@CommunityFinder.Initials(_site.SiteName)</span>
             </Leading>
-            <Subtitle>
-                @if (_site.ParentSiteName is not null)
-                {
-                    <text>Part of @_site.ParentSiteName</text>
-                }
-            </Subtitle>
             <ChildContent>
                 @if (_site.ExternalUrl is not null)
                 {
@@ -70,38 +64,6 @@
                 }
             </dl>
         </section>
-
-        @if (_site.SiteType == SiteType.Division)
-        {
-            <section>
-                <h2 class="cp-section-title">Local Units</h2>
-
-                @if (_childUnitsLoading)
-                {
-                    <p class="cp-empty">Loading&hellip;</p>
-                }
-                else if (_childUnits.Count == 0)
-                {
-                    <p class="cp-empty">No Local Units are listed under this Division yet.</p>
-                }
-                else
-                {
-                    <div class="cp-community-grid mt-3">
-                        @foreach (var unit in _childUnits)
-                        {
-                            var (ubg, uink) = CommunityFinder.BadgeColors(unit.SiteName);
-                            <a class="cp-community" href="@($"/unit-sites/{Uri.EscapeDataString(unit.PtaId)}")">
-                                <span class="cp-badge" style="background: @ubg; color: @uink" aria-hidden="true">@CommunityFinder.Initials(unit.SiteName)</span>
-                                <span class="cp-community-text">
-                                    <span class="cp-community-name">@unit.SiteName</span>
-                                    <span class="cp-community-meta">PTA ID @unit.PtaId</span>
-                                </span>
-                            </a>
-                        }
-                    </div>
-                }
-            </section>
-        }
     }
 </div>
 
@@ -110,9 +72,6 @@
 
     private SiteDetails? _site;
     private bool _loading = true;
-
-    private List<DirectorySite> _childUnits = new();
-    private bool _childUnitsLoading;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -143,13 +102,6 @@
             // yet) - fall through and render the same public-info stub as
             // ActiveListed, rather than a redirect to nowhere.
             _site = _site with { SiteStatus = SiteStatus.ActiveListed };
-        }
-
-        if (_site is { SiteType: SiteType.Division })
-        {
-            _childUnitsLoading = true;
-            _childUnits = await DashboardService.GetChildUnitsAsync(_site.Id);
-            _childUnitsLoading = false;
         }
     }
 }

@@ -369,7 +369,7 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
 
 /* ---------- Account bar (Shared/AccountBar.razor) ----------
    Slim strip under the menu for signed-in people, on the portal and on every
-   Division/Local Unit site. Not scoped to .cp-page: site layouts use it too,
+   organization site. Not scoped to .cp-page: site layouts use it too,
    and pick up their theme color through --primary-color. */
 .account-bar {
     background: #EEF3F9;
@@ -457,18 +457,18 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
 @keyframes cp-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cp-reconnect-spinner { animation-duration: 3s; } }
 
-/* ---------- On a Division or Local Unit site ----------
+/* ---------- On an organization site ----------
    The sign-in box and page header take the site's own menu color
-   (--accent-color, set by DivisionLayout/UnitLayout via ThemeStyle), so they
+   (--accent-color, set by OrganizationLayout via ThemeStyle), so they
    feel like part of that group's site. On the portal itself the variable
    isn't set and they stay Central Portal navy. Text is white, the same as
-   the Division menu bar. */
-.city-shell .cp-auth-head, .local-shell .cp-auth-head,
-.city-shell .cp-hero, .local-shell .cp-hero { background: var(--accent-color, #003366); }
-.city-shell .cp-eyebrow, .local-shell .cp-eyebrow { color: rgba(255, 255, 255, .85); }
-.city-shell .cp-hero-ring circle, .local-shell .cp-hero-ring circle { stroke: #FFFFFF; }
+   the site's menu bar. */
+.local-shell .cp-auth-head,
+.local-shell .cp-hero { background: var(--accent-color, #003366); }
+.local-shell .cp-eyebrow { color: rgba(255, 255, 255, .85); }
+.local-shell .cp-hero-ring circle { stroke: #FFFFFF; }
 /* Room between the menu / account bar and the page's first block. */
-.city-content > .cp-page:first-child, .local-shell main .cp-page:first-child { margin-top: 24px; }
+.local-shell main .cp-page:first-child { margin-top: 24px; }
 
 /* ---------- Compact header band (PageHero Compact) ----------
    A shorter band for pages inside a group's own site, under its masthead. */

@@ -93,7 +93,7 @@ public class TerminologyServiceTests : IDisposable
 		{
 			Levels = terms.Levels.Select(l => l.LevelId == troopId ? l with { IdentifierLabel = "Troop Number" } : l).ToList(),
 		});
-		var councilSite = _db.AddSite("Tidewater Council", SiteType.Division);
+		var councilSite = _db.AddSite("Tidewater Council");
 		var troopSite = _db.AddSite("Troop 123");
 		var council = _db.AddOrganization("Tidewater Council", (typeId, councilId));
 		var troop = _db.AddOrganization("Troop 123", (typeId, troopId), identifier: "123");
@@ -117,4 +117,37 @@ public class TerminologyServiceTests : IDisposable
 	[Fact]
 	public async Task A_site_without_an_organization_has_no_terms() =>
 		Assert.Null(await _service.GetSiteTermsAsync(_db.AddSite().Id));
+
+	// Any organization site with child organizations listed gets "Our
+	// {children}" in its menu and home page, at any level; the name comes
+	// from the level the children actually sit at.
+	[Fact]
+	public async Task A_site_knows_its_listed_child_organizations()
+	{
+		var (typeId, councilId, troopId) = Scouts();
+		var councilSite = _db.AddSite("Tidewater Council");
+		var council = _db.AddOrganization("Tidewater Council", (typeId, councilId));
+		var troop = _db.AddOrganization("Troop 123", (typeId, troopId));
+		var hidden = _db.AddOrganization("Troop 9", (typeId, troopId), OrganizationVisibility.Private);
+		using (var db = _db.CreateContext())
+		{
+			db.Organizations.Find(council.Id)!.SiteId = councilSite.Id;
+			db.Organizations.Find(troop.Id)!.ParentOrganizationId = council.Id;
+			db.Organizations.Find(hidden.Id)!.ParentOrganizationId = council.Id;
+			db.SaveChanges();
+		}
+
+		var terms = (await _service.GetSiteTermsAsync(councilSite.Id))!;
+
+		Assert.Equal((council.Id, 1, true, "Troops"), (terms.OrganizationId, terms.ChildCount, terms.HasChildren, terms.ChildrenName));
+		Assert.Equal(
+			["Home", "Our Troops", "News", "Calendar", "Get Involved", "Good to Know", "About Us", "Contact"],
+			WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(terms).Select(i => i.Text));
+	}
+
+	[Fact]
+	public void A_site_without_child_organizations_has_the_standard_menu() =>
+		Assert.Equal(
+			WebApp.Components.Layout.OrganizationLayout.StandardMenuItems,
+			WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(new SiteTerms("School", null, null, null)));
 }

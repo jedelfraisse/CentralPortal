@@ -9,8 +9,8 @@
     protected override async Task OnParametersSetAsync()
     {
         // PortalLayout only ever renders for the single, well-known Portal
-        // site (Division/Unit sites render through their own DivisionLayout
-        // / UnitLayout instead), so the role lookup is scoped to it directly
+        // site (organization sites render through OrganizationLayout
+        // instead), so the role lookup is scoped to it directly
         // rather than depending on SiteContext, which isn't guaranteed to be
         // initialized yet at this point in the component tree.
         await RefreshUserStateAsync(SeedData.DefaultPortalSiteId);

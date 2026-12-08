@@ -3,28 +3,25 @@
 
 ## Status
 
-Target design, mostly unbuilt — with one real first step shipped ahead of the
-phasing in §6: `Site.HeaderLayoutStyle` (Inline/Stacked) and `SiteShellLayout`
-exist today as a genuine Site-level layout override (§4.3), rendered at
-`/dev/layout-preview` for side-by-side comparison against the live
-Division/Unit layouts. It is **not yet wired into `SiteLayoutSelector`** — every
-real site still renders through `DivisionLayout`/`UnitLayout` as before. See §2.
+Target design, mostly unbuilt. What exists (2026-12-08): **one layout for every
+organization site**, `OrganizationLayout`, at any level (md/OrganizationSites.md).
+The Division layout, `SiteShellLayout`, `HeaderLayoutStyle` and the per-logo
+masthead sizing are retired. See §2.
 
 ## Purpose
 Layouts should not be hard-coded per organization type. Instead, Central Portal uses **shared layout primitives** that adapt based on OrganizationType and OrganizationLevel configuration.
 
 This allows:
 - PTA National → structured masthead with affiliation  
-- PTA Local Unit → school‑colored masthead with crest  
+- PTA school → school‑colored masthead with crest  
 - Scouts Pack → simple masthead with uploaded logo  
 - Booster Club → school‑branded masthead with stadium background  
 - Pool League → sponsor‑branded masthead  
 
 All using the **same underlying layout engine**.
 
-(The names above — "PTA National", "PTA Local Unit", etc. — are `OrganizationLevel`s
-in the target model. Today's `SiteType` of Portal / Division / LocalUnit will be
-replaced by OrganizationLevel.)
+(The names above — "PTA National", "PTA school", etc. — are `OrganizationLevel`s.
+`SiteType` only says Portal vs organization site; it never encodes a level.)
 
 ---
 
@@ -33,14 +30,15 @@ replaced by OrganizationLevel.)
 Layout configuration flows through the same tiers as [Branding.md](Branding.md):
 
 Site override (existing, expanded in future)
-→ ParentSite override (existing)
+→ Ancestor sites (existing: the site's Organization's parent's site, any depth)
 → Organization override (future)
 → OrganizationLevel layout config (future)
 → OrganizationType layout config (future)
 → Shared layout primitives
 
-**ParentSite** is the fallback that already exists in code: a Local Unit Site with
-an unset value inherits from its parent Division Site. It stands in for the
+**Ancestor sites** are the fallback that exists in code: a site with an unset
+color or image takes it from the nearest ancestor Organization that has a site
+and sets it (`SiteAncestry`, `SiteThemeExtensions`). It stands in for the
 Organization-level tier until Organizations carry their own layout config.
 
 
@@ -51,29 +49,20 @@ Organization-level tier until Organizations carry their own layout config.
 The primitives model below is a generalization of code that already exists. The
 migration converts these into configuration rather than replacing them wholesale.
 
-- **`SiteLayoutBase`** — shared base for the site layouts; already computes logo-box
-  styles from per-Site sizing fields.
-- **`CityWideLayout`** — the Division (city-wide) masthead/nav/footer layout.
-- **`UnitLayout`** — the Local Unit masthead/nav/footer layout (school crest, etc.).
-- **`SharedPages/Home.razor`** — selects the home component by `SiteType`
-  (`PortalHome` / `DivisionHome` / `UnitHome`). This is the layout-selection point.
-- **Existing per-Site masthead sizing fields** on `Site`:
-  `MastheadLogoDefaultWidth/Height`, `GeneratedLogoWidth/Height/PreserveAspectRatio`,
-  `PtaVariantLogo*`, `DistrictLogo*`, `PartnerLogo*`. These are Site-level layout
-  config that already ships — "Site override" is not greenfield.
-- **`SiteShellLayout`** (new) — a generic, data-driven masthead/nav/footer shell
-  meant to eventually replace `DivisionLayout`/`UnitLayout`. Renders only what a
-  Site actually has data for (no hardcoded PTA nav/copy) and supports exactly two
-  masthead arrangements via `Site.HeaderLayoutStyle` (Inline/Stacked) — a first,
-  intentionally narrow instance of §4.3's "Site-level layout overrides," shipped
-  ahead of the Type/Level config in §4.1/§4.2. Editable at Global Admin → Sites →
-  a site → Layout; previewable at `/dev/layout-preview` on that site's hostname.
-  Not yet wired into `SiteLayoutSelector`, which still resolves every real site
-  to `DivisionLayout`/`UnitLayout` by `SiteType`.
+- **`SiteLayoutBase`** — shared base for the site layouts: role, members-only and
+  not-live gates, footer quick links and terminology, theme CSS variables.
+- **`PortalLayout`** — Central Portal's own pages.
+- **`OrganizationLayout`** — every organization site, at any level: centred
+  masthead with every logo that's set (generated, variant, school crest, district,
+  partner) at one size, one menu (`MenuItemsFor`: the standard pages, plus
+  "Our {children}" when the Organization has child organizations listed), banner,
+  and a footer whose quick links come only from the Organization's links.
+- **`SiteLayoutSelector`** — Portal → `PortalLayout`, everything else →
+  `OrganizationLayout`. **`SharedPages/Home.razor`** likewise picks `PortalHome`
+  or `OrganizationHome`.
 
-**Layout selection will migrate from `SiteType`-driven to `OrganizationLevel`-driven.**
-Today only Portal/Division/LocalUnit exist; the target model keys layout choice off
-the Organization's Level instead.
+**Layout variation will come from Type/Level configuration**, not from new site
+types: `OrganizationLayout` reads what it shows from the Organization.
 
 ---
 
@@ -148,15 +137,15 @@ The background image is split between the two documents:
 
 # 5. Examples
 
-> In the target model these rows are **OrganizationLevels**. Today's `SiteType`
-> (Portal / Division / LocalUnit) is what gets replaced by OrganizationLevel.
+> These rows are **OrganizationLevels**, configured per type; every one renders
+> through `OrganizationLayout`.
 
 ### PTA National
 - Masthead: primary logo + affiliation  
 - Footer: multi-column + disclaimer  
 - Nav: horizontal  
 
-### PTA Local Unit
+### PTA school
 - Masthead: generated logo + school crest  
 - Footer: simple  
 - Nav: horizontal  
@@ -177,16 +166,13 @@ All using the same primitives.
 
 # 6. Phase Summary
 
-### Phase 1
-- Keep PTA layouts (`DivisionLayout`/`UnitLayout`) as the live path for every real site
-- One real Site-level override shipped early: `HeaderLayoutStyle` (Inline/Stacked) on
-  `SiteShellLayout`, previewable but not yet switched on for real traffic — see §2
-- Begin defining shared primitives internally
+### Phase 1 (done)
+- One shared `OrganizationLayout` for every organization site at any level;
+  Division layout, `SiteShellLayout` and per-logo sizing retired
 
 ### Phase 2+
 - Introduce Type/Level layout configuration
 - Convert PTA layouts into configuration presets
-- Switch `SiteLayoutSelector` over to `SiteShellLayout` for real sites, retiring
-  `DivisionLayout`/`UnitLayout`
-- Expand Site-level overrides beyond masthead arrangement (nav style, footer variant)
+- Site-level overrides (masthead arrangement, nav style, footer variant) as
+  options on `OrganizationLayout`, not separate shells
 - Add theme presets and layout variants

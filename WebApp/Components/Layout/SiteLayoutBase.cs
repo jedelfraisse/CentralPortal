@@ -24,7 +24,7 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	protected bool IsAuthenticated { get; private set; }
 
 	// Null = anonymous. Non-null = authenticated — Viewer at minimum, even
-	// when the user has no SiteUserRole for the site at all.
+	// when the user has no role in the site's Organization at all.
 	protected SiteRole? CurrentRole { get; private set; }
 
 	// siteId is the site to resolve the role against. Pass null when the
@@ -49,7 +49,7 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 			? await SiteRoleResolver.ResolveAsync(identityUserId, siteId.Value)
 			: SiteRole.Viewer;
 
-		ShowAdminLink = CurrentRole is SiteRole.SiteAdmin or SiteRole.DivisionAdmin or SiteRole.SuperAdmin;
+		ShowAdminLink = CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin;
 	}
 
 	// True once RefreshMembersOnlyGateAsync has run and decided the current
@@ -69,8 +69,9 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	protected TerminologyService TerminologyService { get; set; } = default!;
 
 	// The community's own words (Organization Type → Terminology): "Troop"
-	// and "Troop Number" for Scouts, "Local Unit" and "PTA ID" for PTA. Null
-	// until the site has an Organization.
+	// and "Troop Number" for Scouts, "School" and "PTA ID" for PTA, and
+	// whether it has child organizations to list. Null until the site has
+	// an Organization.
 	protected SiteTerms? Terms { get; private set; }
 
 	// Footer quick links and terminology, both from the site's Organization.
@@ -89,9 +90,6 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 		return !string.IsNullOrWhiteSpace(site?.PtaId) && site.PtaId != "00000000" ? $"PTA ID# {site.PtaId}" : null;
 	}
 
-	// "Local Units" / "Troops": what this site's member groups are called.
-	protected string ChildGroupsName => Terms?.ChildLevelPlural ?? "Local Units";
-
 	protected bool IsBlockedByMembersOnly { get; private set; }
 
 	// A MembersOnly site hides ALL of its content — public and private alike
@@ -100,13 +98,11 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	// without first being enrolled as one of its members). This is
 	// deliberately stricter than "logged in": CurrentRole already reflects
 	// SiteRoleResolver scoped to this exact site (Viewer is the floor for
-	// any authenticated user with no real SiteUserRole here at all — see
+	// any authenticated user with no role here at all — see
 	// RefreshUserStateAsync), so "genuinely a member" is CurrentRole > Viewer.
-	// Call after RefreshUserStateAsync(site.Id) has set CurrentRole for THIS
-	// site — resolving SuperAdmin separately against the Portal site's own id,
-	// since SiteRoleResolver only ever looks at SiteUserRole rows for the
-	// site id it's given, and a SuperAdmin has no reason to hold one for
-	// every site they might need to preview.
+	// A Global Admin already resolves to SuperAdmin on every site, and an
+	// admin of a parent with an Administrative grant to SiteAdmin. Call after
+	// RefreshUserStateAsync(site.Id) has set CurrentRole for THIS site.
 	//
 	// A site that isn't live yet (Pending, e.g. built but not approved) or is
 	// paused (Inactive) follows the same rule, but everyone else sees the
@@ -153,28 +149,13 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 			IsBlockedByMembersOnly = !allowed;
 	}
 
-	// A role on this site (or DivisionAdmin on its parent), or SuperAdmin.
-	private async Task<bool> CanSeeInsideAsync()
-	{
-		if (!IsAuthenticated)
-			return false;
-		if (CurrentRole > SiteRole.Viewer)
-			return true;
+	// A role here, through a grant, or Global Admin (see SiteRoleResolver).
+	private Task<bool> CanSeeInsideAsync() =>
+		Task.FromResult(IsAuthenticated && CurrentRole > SiteRole.Viewer);
 
-		var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-		var identityUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-		var portalRole = identityUserId is not null
-			? await SiteRoleResolver.ResolveAsync(identityUserId, SeedData.DefaultPortalSiteId)
-			: SiteRole.Viewer;
-
-		return portalRole == SiteRole.SuperAdmin;
-	}
-
-	// CSS custom properties consumed by CityWideLayout.css / UnitLayout.razor.css
+	// CSS custom properties consumed by OrganizationLayout.razor.css
 	// (--primary-color, --accent-color, --top-bar-color, --footer-color-1..4).
-	// Centralized here so Division and Local Unit layouts resolve/name the
-	// same theme variables identically. Returns "" (no inline style) while
+	// Returns "" (no inline style) while
 	// site is still null/loading — CSS var() fallbacks cover that gap.
 	// Public (not just protected) so admin pages that don't inherit this base
 	// — e.g. SiteDetail.razor's live Branding preview — can reuse the exact
@@ -191,20 +172,5 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 			$"--footer-color-2:{site.ResolvedFooterColor2()};" +
 			$"--footer-color-3:{site.ResolvedFooterColor3()};" +
 			$"--footer-color-4:{site.ResolvedFooterColor4()};";
-	}
-
-	// Each masthead logo needs its own width/height/fit behavior (not just a
-	// shared color/size CSS var), so unlike ThemeStyle this is computed
-	// per-<img> rather than once for the whole shell — see DivisionLayout.razor.
-	// width/height fall back to the site's masthead default box (88x220) when
-	// a logo has no size of its own; explicit width+height plus object-fit is
-	// what actually enforces "the logo is exactly this size" — a CSS
-	// max-width/max-height alone only caps it, it doesn't fix it.
-	public static string LogoBoxStyle(Site? site, int? width, int? height, bool preserveAspectRatio)
-	{
-		var w = width ?? site?.MastheadLogoDefaultWidth ?? 260;
-		var h = height ?? site?.MastheadLogoDefaultHeight ?? 110;
-		var fit = preserveAspectRatio ? "contain" : "fill";
-		return $"width:{w}px;height:{h}px;object-fit:{fit};";
 	}
 }

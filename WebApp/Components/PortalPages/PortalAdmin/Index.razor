@@ -43,14 +43,14 @@
                     {
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             <div>
-                                <div class="fw-semibold">@m.SiteName</div>
-                                <span class="badge text-bg-secondary">@m.SiteType</span>
+                                <div class="fw-semibold">@m.Name</div>
+                                <span class="badge text-bg-secondary">@m.LevelName</span>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                @if (_status.TryGetValue(m.SiteId, out var status))
+                                @if (m.SiteId is { } siteId && _status.TryGetValue(siteId, out var status))
                                 {
                                     <span class="badge @(status == SiteStatus.Active ? "text-bg-success" : "text-bg-secondary")">@status</span>
-                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleAsync(m.SiteId, status)">
+                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleAsync(siteId, status)">
                                         @(status == SiteStatus.Active ? "Deactivate" : "Activate")
                                     </button>
                                 }
@@ -93,8 +93,8 @@
         _hasAccess = effectiveRole >= SiteRole.SiteAdmin;
         _adminSites = memberships.Where(m => m.Role >= SiteRole.SiteAdmin).ToList();
 
-        foreach (var site in _adminSites)
-            _status[site.SiteId] = await DashboardService.GetSiteStatusAsync(site.SiteId);
+        foreach (var siteId in _adminSites.Select(m => m.SiteId).OfType<Guid>())
+            _status[siteId] = await DashboardService.GetSiteStatusAsync(siteId);
 
         _loaded = true;
     }

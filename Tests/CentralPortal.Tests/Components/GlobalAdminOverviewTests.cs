@@ -38,17 +38,23 @@ public class GlobalAdminOverviewTests : Bunit.TestContext, IDisposable
 	}
 
 	[Fact]
-	public void Stat_tiles_count_divisions_and_units()
+	public void Stat_tiles_count_organization_sites_by_level()
 	{
-		var division = _db.AddSite("Norfolk", SiteType.Division);
-		_db.AddSite("Luxford ES", SiteType.LocalUnit, division.Id);
-		_db.AddSite("Tallwood ES", SiteType.LocalUnit, division.Id);
+		var pta = _db.AddOrganizationType("PTA", "School");
+		foreach (var name in new[] { "Luxford ES", "Tallwood ES" })
+		{
+			var site = _db.AddSite(name);
+			var org = _db.AddOrganization(name, pta);
+			using var db = _db.CreateContext();
+			db.Organizations.Single(o => o.Id == org.Id).SiteId = site.Id;
+			db.SaveChanges();
+		}
 
 		var cut = RenderComponent<Overview>();
 
 		var stats = cut.FindAll(".ga-stat").Select(s => s.TextContent).ToList();
-		Assert.Contains(stats, s => s.Contains("1") && s.Contains("Divisions"));
-		Assert.Contains(stats, s => s.Contains("2") && s.Contains("Local Units"));
+		Assert.Contains(stats, s => s.Contains("2") && s.Contains("Organization sites"));
+		Assert.Contains(stats, s => s.Contains("2") && s.Contains("Schools with a site"));
 	}
 
 	[Fact]

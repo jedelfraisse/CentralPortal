@@ -6,16 +6,16 @@ These rules govern all scaffolding, page generation, navigation, permissions, an
 
 ## **0. Project Identity (Important)**
 
-The system originally began as a **VBPTA‑specific portal**, but has now evolved into a **generic Division/Local Unit portal** designed for:
+The system originally began as a **VBPTA‑specific portal**, but has now evolved into a **generic portal for groups at any level** designed for:
 
 - PTA groups  
 - school organizations  
 - booster clubs  
 - councils  
 - community groups  
-- any future organization that needs a Division → Local Unit structure  
+- any future organization, at any depth (a school under a council under a state)  
 
-The **Portal site** is the neutral, central hub that introduces the platform, explains its purpose, and guides visitors to Divisions, Local Units, and tools.  
+The **Portal site** is the neutral, central hub that introduces the platform, explains its purpose, and guides visitors to groups, their sites, and tools.  
 It must **not** be branded as any single organization (e.g., “VBPTA”) — it's now called **Central Portal**.  
 It must feel **inclusive**, **organizational**, and **open to all groups**.
 
@@ -25,7 +25,7 @@ It must feel **inclusive**, **organizational**, and **open to all groups**.
 
 Groups use different tools — GiveBacks, SignUpGenius, Scoutbook, Eventbrite, Membership Toolkit, Google Forms, spreadsheets, or nothing at all. Central Portal provides native modules where they make sense and integrates with external systems elsewhere; the goal is a common hub whatever tools a group uses, not to replace every specialized platform.
 
-- **No platform-specific columns or labels in core entities.** Model the generic thing (a link with a label and a kind, a join/donate link, a membership) and let a specific platform be one value of it. Community links are `OrganizationLink` rows (label, URL, `LinkKind`), any platform. (The old `Site` columns `GiveBacksURL`, `SignUpGeniusURL`, `FaceBookURL`, `TwitterURL`, `InstagramURL` are retired: `SeedData.MoveLegacySiteLinks` copies them once and clears them; drop the columns in a later migration. Still-PTA-specific: `Site.PtaId`, the PTA logo generator, Division footers' State/National PTA links — generalize them when touched.)
+- **No platform-specific columns or labels in core entities.** Model the generic thing (a link with a label and a kind, a join/donate link, a membership) and let a specific platform be one value of it. Community links are `OrganizationLink` rows (label, URL, `LinkKind`), any platform. (The old `Site` columns `GiveBacksURL`, `SignUpGeniusURL`, `FaceBookURL`, `TwitterURL`, `InstagramURL` are retired: `SeedData.MoveLegacySiteLinks` copies them once and clears them; drop the columns in a later migration. Still-PTA-specific: `Site.PtaId` and the PTA logo generator — generalize them when touched. State/National PTA links are now just a PTA's own `OrganizationLink`s.)
 - **Integrations are Tools** (§6): a GiveBacks import or Scoutbook sync is a tool that feeds the same core records.
 - **Records that can come from elsewhere carry their source** (members, events, volunteer shifts, tasks, communications): which system it came from, its id there, and a link back. Add this when each feature is built — dashboards and reports must work the same whether data originated in Central Portal or an integration.
 - **Use each Organization Type's own words** (Levels, Operational Cycles, Info labels) rather than PTA terms.
@@ -58,31 +58,31 @@ Any organization or person can get a copy of what we hold and have it deleted, w
 
 ---
 
-## **1. Site Hierarchy**
+## **1. Two Kinds of Website**
 
-> **Being replaced (decided 2026-12-07):** only two kinds of website, the **Portal** and **organization sites** at any level, with one layout and page set driven by the Organization (`OrganizationLayout`, `OrganizationPages/`). The Division layer goes. Plan, naming and steps: [md/OrganizationSites.md](md/OrganizationSites.md). Until that work lands, the description below is still how the code works.
+Central Portal has exactly two kinds of website (`SiteType`, SiteEngine/Enums/SiteType.cs):
 
-`SiteType` (SiteEngine/Enums/SiteType.cs) still has exactly two real levels today, unchanged:
+- **The Portal** (`SiteType.Portal`, `PortalLayout`, `PortalPages/`): Central Portal's own public pages and the generic admin (Global Admin, Dashboard, sign-in).
+- **Organization sites** (`SiteType.Organization`, `OrganizationLayout`, `OrganizationPages/`): one group's own website, **at any level** (a school PTA, a council, a state PTA, a troop, a league). Every organization site uses the same layout and pages; what it shows comes from **its Organization** (its type's words, whether it has child organizations, which features are on), never from a fixed level. A group with child organizations listed gets **"Our {children}"** (e.g. "Our Schools") in its menu and on its home page, and the `/our-groups` page (`/localunits` still works).
 
-Portal → Division → Local Unit
+There is no Division layer: no `DivisionLayout`, no `DivisionPages/`, no Division/Local Unit site types (retired 2026-12-08; history in [md/OrganizationSites.md](md/OrganizationSites.md)). A site's parent is its Organization's parent's site, any depth (`SiteAncestry`); colors and images a site leaves unset come from the nearest ancestor site that sets them. Never add a `SiteType` per level: depth is the Organization Framework's job (§1a).
 
-Division — e.g., Chesapeake, Norfolk, VB
-Local Unit — e.g., Luxford ES, Tallwood ES
-“Group” is never a site type. Always say “Division” when referring to a site.
+**Naming:** code and admin say **Organization** (organization site, child organizations); pages people read say **group** or the type's own words ("school", "troop"). Not "Group" in code names (§2 uses Groups for permission bundles), not "Org" in type names, and never "Division" or "Local Unit" in new code or text.
 
-This is still literally how hostname/site resolution works (`RuntimeSiteContext`, `SiteContextResolver`) — that hasn't changed. But it is **no longer the source of truth for organizational modeling**. See §1a — a PTA's real hierarchy (or a Scout troop's, or a billiards league's) is now expressed through `Organization`/`OrganizationLevel`, which supports any depth and any Organization Type, not just this fixed two-level shape. Don't add a third `SiteType` value to model a deeper hierarchy — that's what the Organization Framework is for.
+Hostname/site resolution (`RuntimeSiteContext`, `SiteContextResolver`) resolves directly against `Site`.
 
 ---
 
 ## **1a. Organization Framework**
 
-As of Phase 1 (complete — this section is the current source of truth; the original design/implementation-plan docs it was drafted from have been retired), the portal has a second, richer model layered on top of Site:
+This is the source of truth for how communities are modeled; websites (§1) hang off it:
 
 - **Organization** (SiteEngine/Entities/Organization.cs) — the community itself: identity, self-referencing parent/child hierarchy, and an optional 0-or-1 link to a `Site`. Always exists once a community is created, regardless of whether it has a hosted website.
 - **OrganizationLevel** — a position within an Organization Type's hierarchy (data-driven, not an enum — "National", "Council", "Unit" for PTA; "Network", "League", "Team" for a billiards community). A level is a classification an Organization references, not a layer it lives under.
 - **OrganizationType** — enhanced from its original minimal form; now owns its Levels and Operational Cycles.
 - **OperationalCycle** — a structured, dated operating period (StartDate/EndDate/DisplayLabel/Type), generalizing what `SchoolYear` used to assume for everyone.
-- **ParentAccessGrant** — the *only* mechanism for cross-organization access (View/Participation/Administrative). There is no implicit privilege cascade — holding a role on a parent grants nothing on a child unless a grant row says so.
+- **ParentAccessGrant** — the *only* mechanism for cross-organization access (View/Participation/Administrative). There is no implicit privilege cascade — holding a role on a parent grants nothing on a child unless a grant row says so. Today an **Administrative** grant makes the parent's admins `SiteAdmin` on the child (`SiteRoleResolver`); grants name any two Organizations at any depth and don't chain.
+- **Roles belong to Organizations.** `OrganizationRole` (OrganizationId, SiteUserId, Role or CustomRole, SchoolYear, start/end, primary contact), `CustomRole` and `BoardPosition` are Organization-scoped, so a group without a website can have members and admins. A role "on a site" is the role in its Organization, plus Administrative grants, plus Global Admin. **Platform roles** (Global Admin = `SuperAdmin`, Portal admin = `SiteAdmin`) are `PlatformRole` rows, since the Portal isn't an Organization; a Global Admin counts as one on every site. `SiteRole` is stored as int with explicit values (4, the old DivisionAdmin, is retired). `SiteUserId` becomes `PersonId` when Person splits from Account (§0c).
 
 Managed at Global Admin → Organizations (`/globaladmin/organizations/**`, `OrganizationService`).
 
@@ -97,12 +97,9 @@ Managed at Global Admin → Organizations (`/globaladmin/organizations/**`, `Org
 
 **Info** (called Fast info in code: `FastInfo*`) — the at-a-glance details on a community's public page and directory card. Each Organization has optional general information (address, phone, contact email, meetings, join/donate link) and a list of links (`OrganizationLink` — also its hosted site's footer quick links), edited on its **General information** tab. Each Organization Type decides which fields show, in what order, on the page and/or card, and what they're called ("Season" vs "School year", "Troop" vs "Unit") on its **Info** tab (`OrganizationTypeInfoField`; catalog in `SiteEngine/Entities/FastInfoFields.cs`; logic in `FastInfoService`). Only filled-in fields ever show.
 
-**What Phase 1 deliberately did NOT touch** — still working exactly as before, don't assume otherwise:
-- `SiteUser`/`SiteUserRole`/`CustomRole`/`BoardPosition` and `SiteRoleResolver` — still `Site`-scoped, still keyed by the `SchoolYear` string. Membership migration to Organization-scoping is analysis-only so far, a later phase's work.
-- Site/hostname resolution (`RuntimeSiteContext`, `SiteContextResolver`) — still resolves directly against `Site`, not through `Organization`.
-- §2's Groups (permission bundles) — still a documented-but-unimplemented concept, unrelated to `ParentAccessGrant`.
+**Still to come:** roles are keyed by the `SchoolYear` string until Operational Cycles replace it, and §2's Groups (permission bundles) are still a documented-but-unimplemented concept, unrelated to `ParentAccessGrant`.
 
-Existing Division/Local Unit `Site` rows are backfilled into Organizations automatically on startup (`SeedData.BackfillOrganizations`) — the Portal site is deliberately excluded, since it isn't a community in this model.
+Every Site has an Organization (sites are only created from one; the old startup backfill has been retired), and the Portal deliberately has none, since it isn't a community.
 
 ---
 
@@ -111,7 +108,7 @@ Existing Division/Local Unit `Site` rows are backfilled into Organizations autom
 Groups are permission bundles, not sites.  
 They are assigned to users within a site’s scope and are unrelated to the site hierarchy.
 
-Examples: Unit Admins, Division Admins, Event Managers, Membership Importers, Newsletter Editors, Finance Viewers, tool‑scoped groups (e.g., Bingo.Caller).
+Examples: Unit Admins, Council Admins, Event Managers, Membership Importers, Newsletter Editors, Finance Viewers, tool‑scoped groups (e.g., Bingo.Caller).
 
 ---
 
@@ -161,12 +158,11 @@ Inside `WebApp` (core UI, compiled into the app):
 
 SharedPages/  
 PortalPages/  
-DivisionPages/  
-UnitPages/  
+OrganizationPages/  
 
 Tool UI does **not** live here. Each tool is a separate project at the repo root — `/Tools/<ToolName>/` with its own `Pages/`, `Services/`, `Models/`, `wwwroot/` — see §6 and [md/ToolsArchitecture.md](md/ToolsArchitecture.md). Its build output lands in `WebApp/bin` and `WebApp/wwwroot/Tools/<ToolName>/`.
 
-(Your previous descriptions of the `WebApp` folders remain unchanged.)
+`OrganizationPages/` holds every organization site's pages (`OrganizationHome`, News, Calendar, Get Involved, Good to Know, About Us, Contact, Members, `OurGroups`), framed by `OrganizationPage.razor`.
 
 ---
 
@@ -194,12 +190,8 @@ A text box's `placeholder` is a real example value ("VA", "2026-2027", "(757) 55
 
 ## **SharedPages/Home.razor**
 
-SharedPages/Home.razor is the universal entry point for all site types.  
-It detects the current SiteType and loads:
-
-PortalHome.razor  
-DivisionHome.razor  
-UnitHome.razor
+SharedPages/Home.razor is the universal entry point for both kinds of website.  
+It loads PortalHome.razor on the Portal and OrganizationHome.razor on every organization site.
 
 SharedPages/Home.razor must not contain site‑specific content directly.
 
@@ -216,14 +208,14 @@ It should clearly explain what the platform is, who it serves, and how it works 
 
 • A welcoming headline introducing the Central Portal  
 • A short narrative explaining that the platform supports PTA groups, school organizations, booster clubs, councils, and community groups  
-• A description of the Division → Local Unit structure  
+• A description of how groups fit together at any level (a school under a council under a state; a troop under a council), each with its own site if it wants one  
 • A section explaining what visitors can do here:  
- – browse Divisions and Local Units  
+ – browse groups and their sites  
  – explore public information  
  – learn about tools  
  – understand how memberships work  
 • A section explaining what registered users can do:  
- – apply for Division or Local Unit sites  
+ – apply for a site for their group  
  – access member‑only content  
  – use tools  
  – manage their memberships  

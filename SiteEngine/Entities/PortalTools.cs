@@ -8,7 +8,7 @@ public class PortalTools
     public string ToolDescription { get; set; }
     public string PageURL { get; set; }
 
-    // Public, Division, LocalUnit
+    // Legacy (superseded by ToolManifest scopes): Public, Division, LocalUnit
     public string ToolScope { get; set; } = "Public";
 
     public string Category { get; set; }

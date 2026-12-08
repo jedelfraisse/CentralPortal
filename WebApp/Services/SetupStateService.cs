@@ -98,19 +98,15 @@ public class SetupStateService
 		// ============================================================
 		try
 		{
-			status.HasAdminUser = db.SiteUserRoles
-				.Any(r =>
-					(r.Role == SiteRole.SuperAdmin || r.Role == SiteRole.SiteAdmin) &&
-					r.SiteId == SeedData.DefaultPortalSiteId);
+			status.HasAdminUser = db.PlatformRoles
+				.Any(r => r.Role == SiteRole.SuperAdmin || r.Role == SiteRole.SiteAdmin);
 
 			if (status.HasAdminUser)
 			{
-				var adminRole = db.SiteUserRoles
+				var adminRole = db.PlatformRoles
 					.Include(r => r.SiteUser)
-					.Where(r =>
-						(r.Role == SiteRole.SuperAdmin || r.Role == SiteRole.SiteAdmin) &&
-						r.SiteId == SeedData.DefaultPortalSiteId)
-					.OrderBy(r => r.StartUtc)
+					.Where(r => r.Role == SiteRole.SuperAdmin || r.Role == SiteRole.SiteAdmin)
+					.OrderBy(r => r.CreatedAtUtc)
 					.FirstOrDefault();
 
 				if (adminRole?.SiteUser != null)

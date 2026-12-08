@@ -1,6 +1,6 @@
 namespace SiteEngine;
 
-// Membership and role records (CustomRole, SiteUserRole, BoardPosition) are all
+// Membership and role records (CustomRole, OrganizationRole, BoardPosition) are all
 // scoped to a "SchoolYear" string like "2026-2027". This is the single place
 // that turns a date into that string, so every caller agrees on where the
 // year boundary falls.

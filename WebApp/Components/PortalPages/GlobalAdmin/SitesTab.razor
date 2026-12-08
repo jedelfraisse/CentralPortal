@@ -1,5 +1,5 @@
 @* The Sites list: every website we host, one flat list (CLAUDE.md §1a: a
-   website belongs to an Organization; Division vs Local Unit is a detail, not
+   website belongs to an Organization; its level is a detail, not
    the page's structure). Standalone groups are just rows with no parent.
    "Group by parent" shows the council-and-schools view. New sites start from
    an Organization (+ Site → /globaladmin/sites/new). *@
@@ -62,7 +62,7 @@ else
     }
     else if (_groupByParent)
     {
-        @foreach (var group in shown.GroupBy(s => s.ParentSiteName).OrderBy(g => g.Key is not null).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+        @foreach (var group in shown.GroupBy(s => s.ParentName).OrderBy(g => g.Key is not null).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
         {
             <h6 class="mt-3 mb-2">@(group.Key is null ? "Top level and standalone" : $"Under {group.Key}")</h6>
             <ul class="list-group mb-3">
@@ -148,7 +148,7 @@ else
         var items = _sites.Where(s => _selectedStatuses.Contains(s.Site.SiteStatus));
         if (term != "")
             items = items.Where(s => Contains(s.Site.SiteName, term) || Contains(s.OrganizationName, term)
-                || Contains(s.Site.Hostname, term) || Contains(s.Site.Domain, term) || Contains(s.ParentSiteName, term));
+                || Contains(s.Site.Hostname, term) || Contains(s.Site.Domain, term) || Contains(s.ParentName, term));
         return _sortAscending
             ? items.OrderBy(s => s.Site.SiteName, StringComparer.OrdinalIgnoreCase)
             : items.OrderByDescending(s => s.Site.SiteName, StringComparer.OrdinalIgnoreCase);

@@ -1,5 +1,5 @@
 @* Purpose: a slim strip under the menu, for signed-in people only, on every
-   page of the portal and of each Division/Local Unit site. It answers "who am
+   page of the portal and of each organization site. It answers "who am
    I signed in as, and what's mine here?" and keeps personal and admin links
    (Dashboard, Site admin / Global Admin, Log out) apart from the public menu.
    On the portal home page it greets ("Welcome back, Jane."). Anonymous
@@ -68,7 +68,7 @@
     {
         SiteRole.Member => $"Member of {siteName}",
         SiteRole.Officer => $"Officer of {siteName}",
-        SiteRole.SiteAdmin or SiteRole.DivisionAdmin => $"Admin of {siteName}",
+        SiteRole.SiteAdmin => $"Admin of {siteName}",
         SiteRole.SuperAdmin => "Global Admin",
         _ => null,
     };

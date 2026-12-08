@@ -86,7 +86,8 @@ public class AccountBarTests : Bunit.TestContext, IDisposable
 	[Theory]
 	[InlineData(SiteRole.Viewer, null)]
 	[InlineData(SiteRole.Member, "Member of Bayside")]
-	[InlineData(SiteRole.DivisionAdmin, "Admin of Bayside")]
+	[InlineData(SiteRole.SiteAdmin, "Admin of Bayside")]
+	[InlineData(SiteRole.SuperAdmin, "Global Admin")]
 	public void Roles_read_plainly(SiteRole role, string? expected) =>
 		Assert.Equal(expected, AccountBar.DescribeRole(role, "Bayside"));
 }

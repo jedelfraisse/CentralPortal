@@ -1,9 +1,11 @@
-@* Purpose: the frame around every page of a Local Unit's own website (a
-   school PTA, a troop, a team). It answers "whose site is this, and where do
-   I find what I came for?" in one glance: the group's logos and name, then
-   one menu of the pages every group's site has (UnitLayout.MenuItems),
-   collapsing to a Menu button on phones. Parents never see platform words
-   here ("Local Unit", "Division"). *@
+@* Purpose: the frame around every page of an organization site, at any
+   level (a school PTA, a council of PTAs, a state PTA, a troop, a league).
+   It answers "whose site is this, and where do I find what I came for?" in
+   one glance: the group's logos and name, then one menu of the pages every
+   group's site has (MenuItems), plus "Our Schools" / "Our Troops" when the
+   group has child organizations listed, collapsing to a Menu button on
+   phones. What it shows comes from the site's Organization, never from a
+   fixed level; parents never see platform words here. *@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
 @using WebApp.Services
@@ -16,10 +18,9 @@
     private Site? Site => SiteContext.CurrentSite;
 
     // The pages every group's website has, in menu order, each answering one
-    // of the parent questions in md/LaunchFocus.md. The same list draws the
-    // top menu, the phone menu and the footer, so they never drift apart.
-    // Pages live in UnitPages/ (see GroupPage.razor).
-    public static readonly (string Href, string Text)[] MenuItems =
+    // of the parent questions in md/LaunchFocus.md. Pages live in
+    // OrganizationPages/ (see OrganizationPage.razor).
+    public static readonly (string Href, string Text)[] StandardMenuItems =
     [
         ("/", "Home"),
         ("/news", "News"),
@@ -29,6 +30,17 @@
         ("/about", "About Us"),
         ("/contact", "Contact"),
     ];
+
+    // This site's menu: the standard pages, with "Our {children}" right
+    // after Home when the Organization has child organizations listed. The
+    // same list draws the top menu, the phone menu and the footer, so they
+    // never drift apart.
+    public static IReadOnlyList<(string Href, string Text)> MenuItemsFor(SiteTerms? terms) =>
+        terms is { HasChildren: true }
+            ? [StandardMenuItems[0], ("/our-groups", $"Our {terms.ChildrenName}"), .. StandardMenuItems[1..]]
+            : StandardMenuItems;
+
+    private IReadOnlyList<(string Href, string Text)> MenuItems => MenuItemsFor(Terms);
 
     // Members get one more stop: what the group is working on.
     private bool IsMember => CurrentRole is not null and > SiteRole.Viewer;
@@ -60,7 +72,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        // Resolve the current Local Unit site the same way Home.razor does, so
+        // Resolve the current site the same way Home.razor does, so
         // the role check below is scoped to it rather than defaulting to
         // Viewer (see SiteLayoutBase.RefreshUserStateAsync).
         await SiteContext.InitializeAsync(new Uri(NavigationManager.Uri).Host);

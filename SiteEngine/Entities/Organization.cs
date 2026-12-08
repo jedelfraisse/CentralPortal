@@ -14,9 +14,9 @@ namespace SiteEngine.Entities;
 // subdomain/domain, branding, theme) and is untouched by this phase; an
 // Organization optionally points at one via SiteId.
 //
-// Phase 1 does NOT re-point SiteUser/SiteUserRole/CustomRole/BoardPosition at
-// Organization — those stay Site-scoped exactly as today. See Phase 1's
-// "Membership Migration Is Analysis Only".
+// Roles (OrganizationRole), custom roles and board positions belong to the
+// Organization, so a group without a website can still have members and
+// admins (md/OrganizationSites.md, step 3).
 public class Organization
 {
 	public Guid Id { get; set; } = Guid.NewGuid();

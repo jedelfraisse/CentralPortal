@@ -92,7 +92,7 @@ that type's Operational Cycles. Types with no cycles never lapse. A test in
    expiry, Good to Know group, sort order, and last reviewed. Core platform, not a Tool.
 2. **Content editor:** a simple, phone-friendly page under Site Admin, so one
    Officer or Site Admin can add, edit, and expire items.
-3. **UnitHome rebuild:** This Week (newsletter), Action Needed, Coming Up, Get
+3. **Home page rebuild (now `OrganizationHome`):** This Week (newsletter), Action Needed, Coming Up, Get
    Involved, plus member-only sections shown only to members.
 4. **Good to Know page.**
 5. **Go live:** load the real school's content, deploy, and have a few parents try
@@ -124,10 +124,10 @@ Framework yet, so its next promotion carries those database migrations too.
 - All Tools (SchoolCafe, GiveBacks import, Event Framework, Poll/Question/Meeting tools)
 - Automatic newsletter import or Smore scraping
 - A built-in translate button (rely on the browser's translate for now)
-- Organization Framework phase 2+ (membership migration), Permission Groups
+- Permission Groups (roles already moved to Organizations: md/OrganizationSites.md)
 - Membership expiry per cycle (an option per Organization Type, using Operational Cycles)
 - On-Prem profile, CueConnect, other org types' special features
-- Division-level content flowing down to units
+- Content flowing down from parent groups to their child groups (any depth)
 - **Community Partners directory** (see below)
 - **New Central Portal logo.** The current mark (`gateway-logo` in the top nav)
   needs replacing. The home page redesign kept it as is.

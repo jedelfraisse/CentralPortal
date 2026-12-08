@@ -1,6 +1,7 @@
 # One Organization Site at Every Level
 
-_Decided 2026-12-07. Plan for the next piece of work: all four steps below._
+_Decided 2026-12-07. **Built 2026-12-08** (all four steps); kept as the record
+of what changed and why. Deploy notes at the end._
 
 ## The decision
 
@@ -43,7 +44,7 @@ type's own words ("school", "troop"), as they already do ("Your groups",
 - Never "Division" or "Local Unit" in new code or text. (Parents never saw
   them anyway: md/LaunchFocus.md.)
 
-## Today (what has to change)
+## Before (what had to change)
 
 About 50 places in 16 files branch on `SiteType.Division`/`LocalUnit` or
 `SiteContext.IsDivisionContext`/`IsUnitContext`:
@@ -206,3 +207,52 @@ analysis-only; this is it).
   no cascade without a grant), the Organization backfill, and the
   `SiteType` migration.
 - Deploy through stage first: steps 3 and 4 carry data migrations.
+
+## What was built (2026-12-08)
+
+- **Step 1:** `OrganizationLayout` (was `UnitLayout`) for every organization
+  site; menu from `OrganizationLayout.MenuItemsFor(terms)`, with "Our
+  {children}" after Home when `SiteTerms.HasChildren`. Footer quick links only
+  from `OrganizationLink`. Every logo on every site, one sizing rule.
+  `DivisionLayout`, `CityWideLayout.css`, `SiteShellLayout`,
+  `/dev/layout-preview`, `HeaderLayoutStyle` and the per-logo sizing columns
+  are gone. Global Admin's branding preview mirrors `OrganizationLayout`.
+- **Step 2:** `OrganizationPages/` (was `UnitPages/`), `OrganizationPage`
+  (was `GroupPage`), `OrganizationHome` (was `UnitHome`) with an "Our
+  {children}" section, `/our-groups` (and `/localunits`) via `OurGroups` and the
+  shared `ChildOrganizationCards`. `DivisionHome`, `Only` and `Programs`
+  (hardcoded test data, nothing real used it) are deleted; Awards/Sponsors dropped.
+- **Step 3:** `OrganizationRole` (table `OrganizationRoles`; same Ids as the old
+  `SiteUserRoles` rows), `PlatformRole`, and Organization-scoped `CustomRole` /
+  `BoardPosition`. `SiteRoleResolver`: own roles, plus `SiteAdmin` through an
+  Administrative grant from an Organization the person administers (any
+  depth, no chaining), plus Global Admin everywhere. `SiteRole` values are
+  explicit; 4 (DivisionAdmin) is retired. "Your groups" lists Organizations.
+  Migration `MoveRolesToOrganizations`.
+- **Step 4:** `SiteType` is `Portal = 0, Organization = 3`; `Site.ParentSiteId`
+  is gone (`SiteAncestry` walks the Organization chain into
+  `Site.AncestorSites` for theme inheritance); no site-type picker when
+  creating a website; stats by level. `SeedData.BackfillOrganizations` is
+  retired (a fresh install seeds the PTA type with Council and School levels).
+  Migration `RetireDivisionSiteTypes`.
+
+## Deploy notes
+
+- **Stage first, with a backup.** Both migrations move data and their `Down`
+  refuses to run: restore from backup to go back.
+- Both stop with a clear error (and change nothing) if any website, role,
+  custom role or board position belongs to a site with no Organization. Fix
+  by linking the site under Global Admin → Organizations, then redeploy.
+- `MoveRolesToOrganizations`: Portal roles become `PlatformRoles` (Global
+  Admin, Portal admin); each Division → Local Unit pair where someone held
+  DivisionAdmin on the Division gets an Administrative grant (an existing
+  grant between them is raised to Administrative); DivisionAdmin and a
+  SuperAdmin held on a group's own site become SiteAdmin there.
+- `RetireDivisionSiteTypes`: a parent link only the site had
+  (`ParentSiteId` set, Organization parent empty) is copied onto the
+  Organization before the column goes.
+- Not run locally (LocalDB wouldn't start on the dev machine): verify on stage
+  that Global Admin still works, a former DivisionAdmin can administer each
+  school (Global Admin → Organizations → the council → grants lists them), and
+  Bayside looks the same.
+

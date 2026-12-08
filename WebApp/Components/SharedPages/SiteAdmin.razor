@@ -75,10 +75,7 @@
                     </p>
                     <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="_site.PTALogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="SavePtaVariantAsync" />
 
-                    @if (_site.SiteType == SiteType.LocalUnit)
-                    {
-                        <ImageUploadField Label="School Crest" CurrentUrl="_site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="SaveSchoolCrestAsync" />
-                    }
+                    <ImageUploadField Label="School Crest" CurrentUrl="_site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="SaveSchoolCrestAsync" />
 
                     <ImageUploadField Label="District Logo" CurrentUrl="_site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="SaveDistrictLogoAsync" />
                     <ImageUploadField Label="Partner Logo" CurrentUrl="_site.PartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="SavePartnerLogoAsync" />

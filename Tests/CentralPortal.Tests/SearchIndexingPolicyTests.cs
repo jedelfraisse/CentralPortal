@@ -30,7 +30,7 @@ public class SearchIndexingPolicyTests : IDisposable
 	public async Task Unlaunched_site_is_hidden_and_the_portal_is_not()
 	{
 		AddSite("Central Portal", SiteType.Portal, "", shown: true);
-		AddSite("VBCCPTA", SiteType.Division, "vbccpta", shown: false);
+		AddSite("VBCCPTA", SiteType.Organization, "vbccpta", shown: false);
 
 		Assert.True(await _policy.ShouldHideAsync("vbccpta.centralportal.org"));
 		Assert.False(await _policy.ShouldHideAsync("centralportal.org"));
@@ -39,7 +39,7 @@ public class SearchIndexingPolicyTests : IDisposable
 	[Fact]
 	public async Task Turning_a_site_on_takes_effect_right_away()
 	{
-		var site = AddSite("VBCCPTA", SiteType.Division, "vbccpta", shown: false);
+		var site = AddSite("VBCCPTA", SiteType.Organization, "vbccpta", shown: false);
 		Assert.True(await _policy.ShouldHideAsync("vbccpta.centralportal.org"));
 
 		Assert.True(await _policy.SetSiteShownAsync(site.Id, true));
@@ -56,7 +56,7 @@ public class SearchIndexingPolicyTests : IDisposable
 			db.SaveChanges();
 		}
 		AddSite("Central Portal", SiteType.Portal, "", shown: true);
-		AddSite("Bayside", SiteType.LocalUnit, "bayside", shown: true);
+		AddSite("Bayside", SiteType.Organization, "bayside", shown: true);
 		Assert.False(await _policy.ShouldHideAsync("bayside.centralportal.delfraisse.com"));
 
 		await _policy.SetWholeInstallationHiddenAsync(true);

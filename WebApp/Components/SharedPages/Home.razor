@@ -1,15 +1,14 @@
 @page "/"
 @* Questions this page answers:
    - Which site am I on, and where does its home page live?
-   Purpose: picks the Portal, Division or Local Unit home for the current site (no content of its own). *@
+   Purpose: picks the Portal home or the organization-site home for the current site (no content of its own). *@
 @using WebApp.Services
 @using SiteEngine.Enums
 @inject SiteContext SiteContext
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
-@using WebApp.Components.DivisionPages
-@using WebApp.Components.UnitPages
+@using WebApp.Components.OrganizationPages
 @using WebApp.Components.PortalPages
 
 <PageTitle>@SiteContext.CurrentSite?.SiteName</PageTitle>
@@ -23,27 +22,17 @@
 else if (SiteContext.SiteNotFound)
 {
     <h2>Sorry, we couldn't find "@SiteContext.RequestedHost".</h2>
-    <p>There's no Division or Local Unit site at that address. Double-check the link, or use the navigation above to browse Divisions and Local Units.</p>
+    <p>There's no group's site at that address. Double-check the link, or <a href="/unit-sites">find your group</a> in the directory.</p>
 }
 else
 {
-    @switch (SiteContext.CurrentSite.SiteType)
+    @if (SiteContext.CurrentSite.SiteType == SiteType.Portal)
     {
-        case SiteType.Portal:
-            <PortalHome />
-            break;
-
-        case SiteType.Division:
-            <DivisionHome DivisionId="@SiteContext.CurrentSite.Id" />
-            break;
-
-        case SiteType.LocalUnit:
-            <UnitHome UnitId="@SiteContext.CurrentSite.Id" />
-            break;
-
-        default:
-            <h5>No Home Page Available</h5>
-            break;
+        <PortalHome />
+    }
+    else
+    {
+        <OrganizationHome SiteId="@SiteContext.CurrentSite.Id" />
     }
 }
 

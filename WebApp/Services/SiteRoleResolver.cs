@@ -4,76 +4,108 @@ using SiteEngine.Enums;
 
 namespace WebApp.Services;
 
-// Resolves which SiteRole an authenticated user should be treated as for a
-// given site, for nav/menu purposes. A user can hold several SiteUserRole
-// rows for the same site (e.g. SiteAdmin + SuperAdmin) — the
-// highest-privilege one wins, since SiteRole's declared enum order (Viewer
-// ... SuperAdmin) IS its privilege order. An authenticated user with no
-// matching role at all still resolves to Viewer, never null — null stays
-// reserved for "not authenticated," decided by the caller.
+// Resolves which SiteRole an authenticated user should be treated as on a
+// given site. Roles belong to Organizations (OrganizationRole), so a role "on
+// a site" is a role in the site's Organization. A user can hold several roles
+// in one Organization; the highest wins, since SiteRole's numeric order IS
+// its privilege order. An authenticated user with no role at all still
+// resolves to Viewer, never null: null stays reserved for "not
+// authenticated," decided by the caller.
+//
+// The role on an organization site is the highest of:
+//  - the user's own roles in that Organization;
+//  - SiteAdmin, if an Administrative ParentAccessGrant names this
+//    Organization as its child and the user is an admin (SiteAdmin) of the
+//    grant's parent. Grants can name any two Organizations at any depth.
+//    There is no implicit cascade: being an admin of a parent grants
+//    nothing without a grant row, and access through a grant doesn't pass
+//    on through another grant;
+//  - SuperAdmin, for a Global Admin (PlatformRole). They run the platform
+//    and support every group, so they get each site's admin pages without
+//    being enrolled on each one. The account bar says "Global Admin", so
+//    it's clear where the access comes from.
+//
+// On the Portal itself the role is the user's PlatformRole (Global Admin or
+// Portal admin); a Portal admin's role stays on the Portal.
 public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
 {
 	private readonly IDbContextFactory<AppDbContext> _dbFactory = dbFactory;
 
-	// A Local Unit's own roles always count. A DivisionAdmin role held on its
-	// PARENT Division also counts — SiteRole.DivisionAdmin's own enum comment
-	// ("Division-level admin (Division + Units)") already promises this scope,
-	// so someone administering a Division shouldn't have to be separately
-	// enrolled as a member of every one of its Local Units just to be
-	// recognized there. Deliberately narrow: only DivisionAdmin (or higher —
-	// there's nothing above it but SuperAdmin) held on the parent cascades
-	// down; a plain Member/Officer/SiteAdmin on the Division does NOT, since
-	// SiteAdmin-of-the-Division and admin-of-its-Units are meant to stay
-	// distinct roles.
-	//
-	// A Global Admin (SuperAdmin, assigned on the Portal site) is a Global
-	// Admin on every site: they run the platform and support every group, so
-	// they get each site's admin pages without being enrolled on each one.
-	// The account bar says "Global Admin", not "Admin of …", so it's clear
-	// where the access comes from. Only SuperAdmin reaches across like this;
-	// any other role held on the Portal stays on the Portal.
 	public async Task<SiteRole> ResolveAsync(string identityUserId, Guid siteId, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
-		var siteUserId = await db.SiteUsers
+		var siteUserId = await SiteUserIdAsync(db, identityUserId, cancellationToken);
+		if (siteUserId is null)
+			return SiteRole.Viewer;
+
+		var platformRole = await PlatformRoleAsync(db, siteUserId.Value, cancellationToken);
+		if (platformRole == SiteRole.SuperAdmin || siteId == SeedData.DefaultPortalSiteId)
+			return platformRole;
+
+		var organizationId = await db.Organizations
+			.Where(o => o.SiteId == siteId)
+			.Select(o => (Guid?)o.Id)
+			.FirstOrDefaultAsync(cancellationToken);
+
+		return organizationId is null
+			? SiteRole.Viewer
+			: await OrganizationRoleAsync(db, siteUserId.Value, organizationId.Value, cancellationToken);
+	}
+
+	// The same rules for an Organization directly (it may have no website).
+	public async Task<SiteRole> ResolveForOrganizationAsync(string identityUserId, Guid organizationId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+
+		var siteUserId = await SiteUserIdAsync(db, identityUserId, cancellationToken);
+		if (siteUserId is null)
+			return SiteRole.Viewer;
+
+		if (await PlatformRoleAsync(db, siteUserId.Value, cancellationToken) == SiteRole.SuperAdmin)
+			return SiteRole.SuperAdmin;
+
+		return await OrganizationRoleAsync(db, siteUserId.Value, organizationId, cancellationToken);
+	}
+
+	private static Task<Guid?> SiteUserIdAsync(AppDbContext db, string identityUserId, CancellationToken cancellationToken) =>
+		db.SiteUsers
 			.Where(u => u.IdentityUserId == identityUserId)
 			.Select(u => (Guid?)u.Id)
 			.FirstOrDefaultAsync(cancellationToken);
 
-		if (siteUserId is null)
-			return SiteRole.Viewer;
-
-		var parentSiteId = await db.Sites
-			.Where(s => s.Id == siteId)
-			.Select(s => s.ParentSiteId)
-			.FirstOrDefaultAsync(cancellationToken);
-
-		var portalId = SeedData.DefaultPortalSiteId;
-		var relevantSiteIds = new List<Guid> { siteId, portalId };
-		if (parentSiteId is Guid parentId)
-			relevantSiteIds.Add(parentId);
-
-		var roles = await db.SiteUserRoles
-			.Where(r => r.SiteUserId == siteUserId && relevantSiteIds.Contains(r.SiteId) && r.Role != null)
-			.Select(r => new { r.SiteId, Role = r.Role!.Value })
-			.ToListAsync(cancellationToken);
-
-		var effectiveRoles = roles
-			.Where(r => r.SiteId == siteId
-				|| (r.SiteId == parentSiteId && r.Role >= SiteRole.DivisionAdmin)
-				|| (r.SiteId == portalId && r.Role == SiteRole.SuperAdmin))
+	private static async Task<SiteRole> PlatformRoleAsync(AppDbContext db, Guid siteUserId, CancellationToken cancellationToken)
+	{
+		var roles = await db.PlatformRoles
+			.Where(r => r.SiteUserId == siteUserId)
 			.Select(r => r.Role)
-			.ToList();
-
-		return effectiveRoles.Count > 0 ? effectiveRoles.Max() : SiteRole.Viewer;
+			.ToListAsync(cancellationToken);
+		return roles.Count > 0 ? roles.Max() : SiteRole.Viewer;
 	}
 
-	// Dashboard/admin surfaces gate sections on privilege, not exact match — a
-	// DivisionAdmin (or SuperAdmin) should see everything a SiteAdmin sees. A
-	// user's overall standing may come from a role held on the Portal site
-	// itself (portalRole) or from a role held on any Division/Unit they belong
-	// to (membershipRoles), so the effective role for gating is the max of both.
+	private static async Task<SiteRole> OrganizationRoleAsync(AppDbContext db, Guid siteUserId, Guid organizationId, CancellationToken cancellationToken)
+	{
+		// Organizations whose admins are admins here: this one's
+		// Administrative grants.
+		var grantingParents = db.ParentAccessGrants
+			.Where(g => g.ChildOrganizationId == organizationId && g.AccessLevel == AccessLevel.Administrative)
+			.Select(g => g.ParentOrganizationId);
+
+		var roles = await db.OrganizationRoles
+			.Where(r => r.SiteUserId == siteUserId && r.Role != null
+				&& (r.OrganizationId == organizationId
+					|| (grantingParents.Contains(r.OrganizationId) && r.Role >= SiteRole.SiteAdmin)))
+			.Select(r => new { r.OrganizationId, Role = r.Role!.Value })
+			.ToListAsync(cancellationToken);
+
+		var effective = roles.Select(r => r.OrganizationId == organizationId ? r.Role : SiteRole.SiteAdmin).ToList();
+		return effective.Count > 0 ? effective.Max() : SiteRole.Viewer;
+	}
+
+	// Dashboard/admin surfaces gate sections on privilege, not exact match. A
+	// user's overall standing may come from a platform role (portalRole) or
+	// from a role in any Organization they belong to (membershipRoles), so
+	// the effective role for gating is the max of both.
 	public static SiteRole HighestRole(SiteRole portalRole, IEnumerable<SiteRole?> membershipRoles) =>
 		membershipRoles.Select(r => r ?? SiteRole.Viewer).Append(portalRole).Max();
 }

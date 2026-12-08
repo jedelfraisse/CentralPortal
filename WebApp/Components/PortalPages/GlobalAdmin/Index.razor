@@ -1,6 +1,6 @@
 @page "/globaladmin"
 @* Questions this page answers:
-   - How big is the portal right now (Divisions, Local Units, users, roles)?
+   - How big is the portal right now (organization sites, users, roles)?
    - Where do I go to manage each part of the system? *@
 @layout GlobalAdminLayout
 @using WebApp.Services
@@ -53,8 +53,8 @@
 
     private IEnumerable<Stat> Stats => _stats is null ? [] :
     [
-        new("Divisions", _stats.DivisionCount, AdminIcons.Building, "ga-icon-tile--navy"),
-        new("Local Units", _stats.UnitCount, AdminIcons.School, "ga-icon-tile--yellow"),
+        new("Organization sites", _stats.SiteCount, AdminIcons.Building, "ga-icon-tile--navy"),
+        .. _stats.SitesByLevel.Take(2).Select(l => new Stat($"{TerminologyService.Plural(l.Level, null)} with a site", l.Count, AdminIcons.School, "ga-icon-tile--yellow")),
         new("Users", _stats.UserCount, AdminIcons.User, "ga-icon-tile--green"),
         new("Role assignments", _stats.MembershipCount, AdminIcons.Key, "ga-icon-tile--purple"),
     ];

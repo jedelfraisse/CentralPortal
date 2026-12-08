@@ -14,11 +14,11 @@
 }
 else if (_isMember)
 {
-    <GroupPage Title="Members" Subtitle="For members: what the group is working on, and the records behind it." Planned="Planned" />
+    <OrganizationPage Title="Members" Subtitle="For members: what the group is working on, and the records behind it." Planned="Planned" />
 }
 else
 {
-    <GroupPage Title="Members">
+    <OrganizationPage Title="Members">
         <section class="cp-panel cp-panel-butter">
             <h2 class="cp-section-title">This page is for members</h2>
             @if (_signedIn)
@@ -33,13 +33,13 @@ else
                 <a class="cp-btn cp-btn-outline" href="/get-involved">How to join</a>
             }
         </section>
-    </GroupPage>
+    </OrganizationPage>
 }
 
 @code {
     private bool _loaded, _signedIn, _isMember;
 
-    private static readonly GroupPage.PlannedItem[] Planned =
+    private static readonly OrganizationPage.PlannedItem[] Planned =
     [
         new("Meetings and minutes", "Upcoming meetings with agendas, and approved minutes from past ones."),
         new("Budget and finances", "This year's budget and the regular treasurer's reports."),

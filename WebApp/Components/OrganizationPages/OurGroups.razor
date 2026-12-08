@@ -1,0 +1,86 @@
+@page "/our-groups"
+@page "/localunits"
+@* Questions this page answers:
+   - Which groups (schools, troops, councils) belong to this group?
+   - How do I find mine, and where do I go to learn more about it?
+   Shown on any organization site whose Organization has child organizations
+   listed, titled in its type's words ("Our Schools"). /localunits is the old
+   address, kept so existing links still work. *@
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteContext SiteContext
+@inject OrganizationService OrganizationService
+@inject FastInfoService FastInfoService
+@inject TerminologyService TerminologyService
+@inject DashboardService DashboardService
+
+<PageTitle>Our @_childName — @SiteContext.CurrentSite?.SiteName</PageTitle>
+
+@if (!_loaded)
+{
+    <p>Loading&hellip;</p>
+}
+else if (SiteContext.CurrentSite is null or { SiteType: SiteType.Portal })
+{
+    <OrganizationPage Title="Our groups" />
+}
+else
+{
+    <div class="cp-page">
+        <PageHero Compact="true" Eyebrow="@SiteContext.CurrentSite.SiteName" Title="@($"Our {_childName}")">
+            <Subtitle>
+                The @_childName.ToLowerInvariant() that make up @SiteContext.CurrentSite.SiteName.
+                Pick one to see its details and how to get involved.
+            </Subtitle>
+        </PageHero>
+
+        @if (_children.Count == 0)
+        {
+            <p class="cp-empty">No @_childName.ToLowerInvariant() are listed yet. Check back soon!</p>
+        }
+        else
+        {
+            <div class="cp-controls">
+                <label for="child-search" class="visually-hidden">Search @_childName.ToLowerInvariant()</label>
+                <input id="child-search" type="search" class="cp-search" placeholder="Search by name"
+                       value="@_searchText" @oninput="e => _searchText = e.Value?.ToString() ?? string.Empty" />
+            </div>
+
+            var shown = Filtered();
+            <p class="cp-count mb-0" aria-live="polite">@shown.Count of @_children.Count</p>
+            @if (shown.Count == 0)
+            {
+                <p class="cp-empty">No @_childName.ToLowerInvariant() match "@_searchText".</p>
+            }
+            <ChildOrganizationCards Organizations="shown" CardItems="_cardItems" PortalDomain="@_portalDomain" />
+        }
+    </div>
+}
+
+@code {
+    private bool _loaded;
+    private string _childName = "Groups";
+    private string? _portalDomain;
+    private string _searchText = string.Empty;
+    private List<OrganizationSummary> _children = new();
+    private Dictionary<Guid, List<FastInfoItem>> _cardItems = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var site = SiteContext.CurrentSite;
+        if (site is not null && site.SiteType != SiteType.Portal
+            && await TerminologyService.GetSiteTermsAsync(site.Id) is { } terms)
+        {
+            _childName = terms.ChildrenName;
+            _portalDomain = (await DashboardService.GetPortalConfigAsync())?.PortalDomain;
+            _children = await OrganizationService.GetDirectoryOrganizationsAsync(parentOrganizationId: terms.OrganizationId);
+            _cardItems = await FastInfoService.GetCardItemsAsync(_children, DateTimeOffset.UtcNow);
+        }
+        _loaded = true;
+    }
+
+    private List<OrganizationSummary> Filtered() =>
+        string.IsNullOrWhiteSpace(_searchText)
+            ? _children
+            : _children.Where(o => o.Name.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+}

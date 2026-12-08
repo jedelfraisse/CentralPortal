@@ -1,6 +1,6 @@
 @* One website on the Sites list: what it is, which group it belongs to (every
    site has an Organization, CLAUDE.md §1a), where it sits, and how it's doing.
-   A Division also shows how many communities belong to it and how many of
+   A group with groups under it also shows how many there are and how many of
    those have websites. *@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
@@ -14,12 +14,12 @@
         }
         <a href="@($"/globaladmin/sites/{Site.Id}")" class="fw-semibold text-decoration-none">@Site.SiteName</a>
         <span class="badge @StatusBadgeClass(Site.SiteStatus)">@Site.SiteStatus</span>
-        <span class="badge text-bg-light border">@KindName(Site.SiteType)</span>
+        <span class="badge text-bg-light border">@(Item.LevelName ?? "Group")</span>
         @if (!Site.ShowInSearchEngines)
         {
             <span class="badge text-bg-light border text-muted">Hidden from search</span>
         }
-        @if (Site.SiteType == SiteType.Division)
+        @if (MemberCount > 0)
         {
             <span class="text-muted">(@MemberCount communit@(MemberCount == 1 ? "y" : "ies") &middot; @Item.ChildSiteCount with @(Item.ChildSiteCount == 1 ? "a website" : "websites"))</span>
         }
@@ -37,9 +37,9 @@
         {
             <span class="text-danger">No organization linked</span>
         }
-        @if (Item.ParentSiteName is not null)
+        @if (Item.ParentName is not null)
         {
-            <text> &middot; under @Item.ParentSiteName</text>
+            <text> &middot; under @Item.ParentName</text>
         }
     </div>
     <div class="d-flex flex-wrap gap-2 mt-1">
@@ -56,7 +56,7 @@
     [Parameter] public string PortalDomain { get; set; } = string.Empty;
     [Parameter] public SiteActivity? SiteActivity { get; set; }
 
-    // Communities belonging to this Division (its Organization's children),
+    // Communities belonging to this group (its Organization's children),
     // whether or not they have websites.
     [Parameter] public int? Members { get; set; }
 
@@ -75,8 +75,6 @@
 
     private static string FormatDate(DateTimeOffset? value) =>
         value?.ToLocalTime().ToString("MMM d, yyyy h:mm tt") ?? "---";
-
-    public static string KindName(SiteType type) => type == SiteType.LocalUnit ? "Local Unit" : type.ToString();
 
     private static string StatusBadgeClass(SiteStatus status) => status switch
     {

@@ -46,8 +46,7 @@ public record ParentAccessGrantSummary(
 // Levels, Operational Cycles, Organizations, and Parent Access Grants. See
 // md/OrganizationFramework.md and md/OrganizationFramework-Phase1.md.
 //
-// Deliberately does not touch SiteUser/SiteUserRole/CustomRole/BoardPosition
-// or SiteRoleResolver — Phase 1's "Membership Migration Is Analysis Only".
+// Roles (OrganizationRole) are resolved by SiteRoleResolver, not here.
 // DashboardService.GetOrganizationTypesAsync (the public-facing read used by
 // PortalHome/Organizations.razor) is untouched too; this service owns
 // everything new for framework administration.
@@ -445,7 +444,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 
 		var query = db.Organizations.Where(o => o.Visibility == OrganizationVisibility.Public);
 
-		// A Division site's "Our Local Units" page: just its own members.
+		// An organization site's "Our Schools" page: just its own children.
 		if (parentOrganizationId is not null)
 			query = query.Where(o => o.ParentOrganizationId == parentOrganizationId);
 
@@ -771,6 +770,11 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 			.Where(g => g.ParentOrganizationId == id || g.ChildOrganizationId == id)
 			.ToListAsync(cancellationToken);
 		db.ParentAccessGrants.RemoveRange(relatedGrants);
+
+		// People's accounts stay; their roles in this group go (md/DataRights.md).
+		db.OrganizationRoles.RemoveRange(db.OrganizationRoles.Where(r => r.OrganizationId == id));
+		db.BoardPositions.RemoveRange(db.BoardPositions.Where(b => b.OrganizationId == id));
+		db.CustomRoles.RemoveRange(db.CustomRoles.Where(c => c.OrganizationId == id));
 
 		db.Organizations.Remove(org);
 

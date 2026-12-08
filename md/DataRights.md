@@ -36,7 +36,8 @@ tracking (md/LaunchFocus.md, "Funding Central Portal").
 | Outreach notes and contacts (Global Admin only) | The organization (and the contact people) | `Organizations.Outreach*` |
 | Hosted site: settings, branding, content, uploaded logos and images | The organization | `Sites`, `SiteContentItems`, `wwwroot/uploads/...`, `generated-logos` |
 | Account: email, name, phone | The person | `AspNetUsers`, `SiteUsers` |
-| Memberships and roles | The person, within an organization | `SiteUserRoles` |
+| Memberships and roles | The person, within an organization | `OrganizationRoles`, `CustomRoles`, `BoardPositions` (deleted with the organization; the person's account stays) |
+| Platform roles (Global Admin, Portal admin) | The person | `PlatformRoles` |
 | Sign-in history: time, IP address, browser, referring site | The person | `LoginHistory` |
 | One-time sign-in links from Central Portal to a group's site: who, which site, when made and used (token stored only as a hash; unused ones deleted after a day, used ones after a year) | The person | `SignInHandoffs` |
 | Email failure log (addresses masked) | Nobody identifiable | `logs/email-errors.log` |

@@ -57,19 +57,19 @@ public class GlobalAdminListsTests : Bunit.TestContext, IDisposable
 	}
 
 	[Fact]
-	public void Division_row_counts_communities_and_websites_and_names_its_organization()
+	public void A_parent_groups_row_counts_communities_and_websites_and_names_its_organization()
 	{
-		var division = new Site { Id = Guid.NewGuid(), SiteName = "VBCCPTA", SiteType = SiteType.Division, SiteStatus = SiteStatus.Active };
+		var division = new Site { Id = Guid.NewGuid(), SiteName = "VBCCPTA", SiteType = SiteType.Organization, SiteStatus = SiteStatus.Active };
 		var orgId = Guid.NewGuid();
 
 		var cut = RenderComponent<SiteRow>(p => p
-			.Add(x => x.Item, new SiteListItem(division, orgId, "Virginia Beach City Council of PTAs", false, null, 2))
+			.Add(x => x.Item, new SiteListItem(division, orgId, "Virginia Beach City Council of PTAs", false, null, 2, "Council"))
 			.Add(x => x.Members, 78));
 
 		Assert.Contains("78 communities", cut.Markup);
 		Assert.Contains("2 with websites", cut.Markup);
 		Assert.Contains($"/globaladmin/organizations/list/{orgId}", cut.Markup);
-		Assert.Contains("Division", cut.Find(".badge.border").TextContent);
+		Assert.Contains("Council", cut.Find(".badge.border").TextContent);
 	}
 
 	// Retired groups keep their record but stay out of the way until asked for.

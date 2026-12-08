@@ -38,14 +38,15 @@ public sealed class TestDb : IDisposable
 
 	public AppDbContext CreateContext() => Factory.CreateDbContext();
 
-	public Site AddSite(string name = "Test Middle School", SiteType type = SiteType.LocalUnit, Guid? parentSiteId = null)
+	// A site with no Organization; link one with OrganizationFor or by
+	// setting Organization.SiteId.
+	public Site AddSite(string name = "Test Middle School", SiteType type = SiteType.Organization)
 	{
 		using var db = CreateContext();
 		var site = new Site
 		{
 			SiteName = name,
 			SiteType = type,
-			ParentSiteId = parentSiteId,
 			// PtaId is unique; give each site its own 8-digit value.
 			PtaId = Random.Shared.Next(10_000_000, 99_999_999).ToString(),
 		};
@@ -89,16 +90,69 @@ public sealed class TestDb : IDisposable
 		return identity.Id;
 	}
 
+	// A role "on a site": a platform role on the Portal, otherwise a role in
+	// the site's Organization (created here if the site doesn't have one yet).
 	public void GrantRole(string identityUserId, Guid siteId, SiteRole role, string? schoolYear = null)
 	{
-		using var db = CreateContext();
-		var siteUserId = db.SiteUsers.Single(u => u.IdentityUserId == identityUserId).Id;
-		db.SiteUserRoles.Add(new SiteUserRole
+		if (siteId == SeedData.DefaultPortalSiteId)
 		{
-			SiteId = siteId,
-			SiteUserId = siteUserId,
+			using var db = CreateContext();
+			db.PlatformRoles.Add(new PlatformRole
+			{
+				SiteUserId = db.SiteUsers.Single(u => u.IdentityUserId == identityUserId).Id,
+				Role = role,
+			});
+			db.SaveChanges();
+			return;
+		}
+
+		GrantOrganizationRole(identityUserId, OrganizationFor(siteId), role, schoolYear);
+	}
+
+	public void GrantOrganizationRole(string identityUserId, Guid organizationId, SiteRole role, string? schoolYear = null)
+	{
+		using var db = CreateContext();
+		db.OrganizationRoles.Add(new OrganizationRole
+		{
+			OrganizationId = organizationId,
+			SiteUserId = db.SiteUsers.Single(u => u.IdentityUserId == identityUserId).Id,
 			Role = role,
 			SchoolYear = schoolYear ?? SchoolYear.Current(),
+		});
+		db.SaveChanges();
+	}
+
+	// The site's Organization; one is created (and linked) if it has none.
+	public Guid OrganizationFor(Guid siteId)
+	{
+		using var db = CreateContext();
+		if (db.Organizations.Where(o => o.SiteId == siteId).Select(o => (Guid?)o.Id).FirstOrDefault() is { } existing)
+			return existing;
+
+		var type = db.OrganizationTypes.FirstOrDefault();
+		var level = type is null ? null : db.OrganizationLevels.FirstOrDefault(l => l.OrganizationTypeId == type.Id);
+		if (type is null || level is null)
+		{
+			type = new OrganizationType { Name = "Test type", Description = "Test type" };
+			level = new OrganizationLevel { OrganizationType = type, Name = "Group", Rank = 1, IsSiteEligible = true };
+			db.OrganizationLevels.Add(level);
+		}
+
+		var site = db.Sites.Single(s => s.Id == siteId);
+		var org = new Organization { Name = site.SiteName, OrganizationType = type, OrganizationLevel = level, SiteId = siteId };
+		db.Organizations.Add(org);
+		db.SaveChanges();
+		return org.Id;
+	}
+
+	public void AddGrant(Guid parentOrganizationId, Guid childOrganizationId, AccessLevel level = AccessLevel.Administrative)
+	{
+		using var db = CreateContext();
+		db.ParentAccessGrants.Add(new ParentAccessGrant
+		{
+			ParentOrganizationId = parentOrganizationId,
+			ChildOrganizationId = childOrganizationId,
+			AccessLevel = level,
 		});
 		db.SaveChanges();
 	}

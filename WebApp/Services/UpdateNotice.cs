@@ -138,7 +138,7 @@ public static class UpdateAnnouncement
 {
 	public const int DefaultWarningSeconds = 30;
 
-	// Every Division/Local Unit site with its own address, except the one
+	// Every organization site with its own address, except the one
 	// being asked. A host can run a subdomain as a separate process that
 	// shares the files but not memory, so the deploy announces to each.
 	public static async Task<List<string>> HostedSiteUrlsAsync(IDbContextFactory<AppDbContext> dbFactory, string except)

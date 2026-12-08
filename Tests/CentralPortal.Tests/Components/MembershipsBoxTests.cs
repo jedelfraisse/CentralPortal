@@ -26,7 +26,7 @@ public class MembershipsBoxTests : Bunit.TestContext, IDisposable
 	}
 
 	private static MembershipSummary Row(Guid id, string name) =>
-		new(id, name, SiteType.LocalUnit, SiteRole.Member, ["Member"], "2026-2027", name.ToLowerInvariant(), "");
+		new(Guid.NewGuid(), name, "School", id, SiteRole.Member, ["Member"], "2026-2027", name.ToLowerInvariant(), "");
 
 	[Fact]
 	public void Current_site_is_marked_this_website_and_listed_first()

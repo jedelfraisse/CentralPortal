@@ -38,20 +38,20 @@
                     <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
                         <div>
                             <div class="fw-semibold">
-                                @m.SiteName
-                                @if (m.SiteId == CurrentSiteId)
+                                @m.Name
+                                @if (m.SiteId is not null && m.SiteId == CurrentSiteId)
                                 {
                                     <span class="badge text-bg-light border ms-1 fw-normal">This website</span>
                                 }
                             </div>
-                            <span class="badge text-bg-secondary">@LevelName(m.SiteId, m.SiteType)</span>
+                            <span class="badge text-bg-secondary">@m.LevelName</span>
                             <span class="text-muted small">@m.SchoolYear</span>
                             @foreach (var label in m.RoleLabels)
                             {
                                 <span class="badge text-bg-info">@label</span>
                             }
                         </div>
-                        @{ var url = SiteUrl(m.SiteId, m.Hostname, m.Domain); }
+                        @{ var url = m.SiteId is { } siteId ? SiteUrl(siteId, m.Hostname, m.Domain) : null; }
                         @if (url is not null)
                         {
                             <a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="@url" target="_blank" rel="noopener noreferrer" title="Opens the site with you already signed in">Open site &rarr;</a>
@@ -78,7 +78,7 @@
                         <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
                             <div>
                                 <div class="fw-semibold">@v.SiteName</div>
-                                <span class="badge text-bg-secondary">@LevelName(v.SiteId, v.SiteType)</span>
+                                <span class="badge text-bg-secondary">@LevelName(v.SiteId)</span>
                                 <span class="text-muted small">Last visited @v.LastLoginUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
                             </div>
                             @{ var url = SiteUrl(v.SiteId, v.Hostname, v.Domain); }
@@ -113,18 +113,15 @@
     // (if any) gets no "Open site" link, since the viewer is already there.
     [Parameter] public Guid? CurrentSiteId { get; set; }
 
-    // What each site's community calls its level ("Local Unit", "Troop"),
-    // from its Organization Type's terminology, instead of the internal SiteType.
+    // What each visited site's group calls its level ("School", "Troop"),
+    // from its Organization Type's terminology. Memberships carry their own.
     private Dictionary<Guid, string> _levelNames = new();
 
     protected override async Task OnParametersSetAsync() =>
-        _levelNames = await TerminologyService.GetLevelNamesForSitesAsync(
-            Memberships.Select(m => m.SiteId).Concat(VisitedSites.Select(v => v.SiteId)));
+        _levelNames = await TerminologyService.GetLevelNamesForSitesAsync(VisitedSites.Select(v => v.SiteId));
 
-    private string LevelName(Guid siteId, SiteType siteType) =>
-        _levelNames.TryGetValue(siteId, out var name) ? name
-        : siteType == SiteType.LocalUnit ? "Local Unit"
-        : siteType.ToString();
+    private string LevelName(Guid siteId) =>
+        _levelNames.TryGetValue(siteId, out var name) ? name : "Website";
 
     private string _roleFilter = "";
     private bool _showVisited;
@@ -144,7 +141,7 @@
     private List<MembershipSummary> _filteredMemberships =>
         Memberships
             .Where(m => string.IsNullOrEmpty(_roleFilter) || m.RoleLabels.Contains(_roleFilter))
-            .OrderByDescending(m => m.SiteId == CurrentSiteId)
+            .OrderByDescending(m => m.SiteId is not null && m.SiteId == CurrentSiteId)
             .ToList();
 
     // Drives the "Manage Sites & Settings" link (formerly its own Site Admin
@@ -152,7 +149,7 @@
     // doesn't disappear just because the viewer filtered to a lower role.
     private List<MembershipSummary> AdminSites => Memberships.Where(m => m.Role >= SiteRole.SiteAdmin).ToList();
 
-    private string? SiteUrl(Guid siteId, string hostname, string domain)
+    private string? SiteUrl(Guid siteId, string? hostname, string? domain)
     {
         if (siteId == CurrentSiteId)
             return null;

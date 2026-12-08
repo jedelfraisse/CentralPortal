@@ -54,29 +54,84 @@ public class SiteRoleResolverTests : IDisposable
 		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, unitB.Id));
 	}
 
+	// A parent's admins reach a child only through an explicit, visible
+	// ParentAccessGrant (Administrative), at any depth. No grant, no access.
 	[Fact]
-	public async Task Division_admin_on_the_parent_division_applies_to_its_units()
+	public async Task Parent_admins_reach_a_child_only_through_a_grant()
 	{
-		var division = _db.AddSite("Division", SiteType.Division);
-		var unit = _db.AddSite("Unit", parentSiteId: division.Id);
+		var council = _db.AddSite("Council");
+		var school = _db.AddSite("School");
+		var councilOrg = _db.OrganizationFor(council.Id);
+		var schoolOrg = _db.OrganizationFor(school.Id);
 		var user = _db.AddUser();
-		_db.GrantRole(user, division.Id, SiteRole.DivisionAdmin);
+		_db.GrantRole(user, council.Id, SiteRole.SiteAdmin);
 
-		Assert.Equal(SiteRole.DivisionAdmin, await _resolver.ResolveAsync(user, unit.Id));
+		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, school.Id));
+
+		_db.AddGrant(councilOrg, schoolOrg);
+		Assert.Equal(SiteRole.SiteAdmin, await _resolver.ResolveAsync(user, school.Id));
+
+		using (var db = _db.CreateContext())
+		{
+			db.ParentAccessGrants.RemoveRange(db.ParentAccessGrants);
+			db.SaveChanges();
+		}
+		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, school.Id));
+	}
+
+	[Fact]
+	public async Task A_grant_can_skip_levels()
+	{
+		var state = _db.AddSite("State");
+		var school = _db.AddSite("School");
+		var user = _db.AddUser();
+		_db.GrantRole(user, state.Id, SiteRole.SiteAdmin);
+		_db.AddGrant(_db.OrganizationFor(state.Id), _db.OrganizationFor(school.Id));
+
+		Assert.Equal(SiteRole.SiteAdmin, await _resolver.ResolveAsync(user, school.Id));
+	}
+
+	// Access through a grant doesn't pass on through another grant.
+	[Fact]
+	public async Task Grants_do_not_chain()
+	{
+		var state = _db.AddSite("State");
+		var council = _db.AddSite("Council");
+		var school = _db.AddSite("School");
+		var user = _db.AddUser();
+		_db.GrantRole(user, state.Id, SiteRole.SiteAdmin);
+		_db.AddGrant(_db.OrganizationFor(state.Id), _db.OrganizationFor(council.Id));
+		_db.AddGrant(_db.OrganizationFor(council.Id), _db.OrganizationFor(school.Id));
+
+		Assert.Equal(SiteRole.SiteAdmin, await _resolver.ResolveAsync(user, council.Id));
+		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, school.Id));
 	}
 
 	[Theory]
-	[InlineData(SiteRole.Member)]
-	[InlineData(SiteRole.Officer)]
-	[InlineData(SiteRole.SiteAdmin)]
-	public async Task Lower_roles_on_the_parent_division_do_not_cascade(SiteRole role)
+	[InlineData(SiteRole.Member, AccessLevel.Administrative)]
+	[InlineData(SiteRole.Officer, AccessLevel.Administrative)]
+	[InlineData(SiteRole.SiteAdmin, AccessLevel.View)]
+	[InlineData(SiteRole.SiteAdmin, AccessLevel.Participation)]
+	public async Task Only_admins_of_the_parent_with_an_administrative_grant_are_admins(SiteRole role, AccessLevel level)
 	{
-		var division = _db.AddSite("Division", SiteType.Division);
-		var unit = _db.AddSite("Unit", parentSiteId: division.Id);
+		var council = _db.AddSite("Council");
+		var school = _db.AddSite("School");
 		var user = _db.AddUser();
-		_db.GrantRole(user, division.Id, role);
+		_db.GrantRole(user, council.Id, role);
+		_db.AddGrant(_db.OrganizationFor(council.Id), _db.OrganizationFor(school.Id), level);
 
-		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, unit.Id));
+		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, school.Id));
+	}
+
+	[Fact]
+	public async Task A_group_without_a_website_can_have_roles()
+	{
+		var (typeId, levelId) = _db.AddOrganizationType();
+		var org = _db.AddOrganization("Book Club", (typeId, levelId));
+		var user = _db.AddUser();
+		_db.GrantOrganizationRole(user, org.Id, SiteRole.Officer);
+
+		Assert.Equal(SiteRole.Officer, await _resolver.ResolveForOrganizationAsync(user, org.Id));
 	}
 
 	[Fact]
@@ -93,15 +148,16 @@ public class SiteRoleResolverTests : IDisposable
 	[Theory]
 	[InlineData(SiteRole.Member)]
 	[InlineData(SiteRole.SiteAdmin)]
-	[InlineData(SiteRole.DivisionAdmin)]
 	public async Task Other_portal_roles_stay_on_the_portal(SiteRole role)
 	{
 		var portal = _db.AddPortalSite();
 		var unit = _db.AddSite();
 		var user = _db.AddUser();
 		_db.GrantRole(user, portal.Id, role);
+		_db.OrganizationFor(unit.Id);
 
 		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, unit.Id));
+		Assert.Equal(role, await _resolver.ResolveAsync(user, portal.Id));
 	}
 
 	// Deliberate (md/LaunchFocus.md, "Membership expiry"): roles do NOT lapse

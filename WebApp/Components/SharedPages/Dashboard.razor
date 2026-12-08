@@ -1,7 +1,7 @@
 @page "/dashboard"
 @* Questions this page answers:
    - What's my profile, and how do I change it?
-   - Which Divisions and Local Units do I belong to, and in what role?
+   - Which groups do I belong to, and in what role?
    - How do I get to each of my sites? *@
 @using System.Security.Claims
 @using SiteEngine.Data
@@ -21,7 +21,7 @@
     <div class="cp-page container">
         <PageHero Eyebrow="Your dashboard" Title="Everything in one place">
             <Subtitle>
-                Your profile, the Divisions and Local Units you belong to, and quick links to each of their sites.
+                Your profile, the groups you belong to, and quick links to each of their sites.
             </Subtitle>
             <ChildContent>
                 @if (CurrentRole is not null)
@@ -49,8 +49,8 @@
     private string? _portalDomain;
     private bool _loaded;
 
-    // The Portal-scoped CurrentRole misses privilege a user holds only on a
-    // Division/Unit site (e.g. a Local Unit's Site Admin) — this folds those
+    // The Portal-scoped CurrentRole (a platform role) misses privilege a user
+    // holds only in a group (e.g. a school's Site Admin) — this folds those
     // in from _memberships so the header badge reflects the user's highest
     // role anywhere, not just at the Portal.
     private SiteRole EffectiveRole => WebApp.Services.SiteRoleResolver.HighestRole(CurrentRole ?? SiteRole.Viewer, _memberships.Select(m => m.Role));
@@ -66,13 +66,12 @@
             return;
         }
 
-        // CurrentRole is resolved at the Portal site specifically, since
-        // SuperAdmin only means anything at the Portal level in this schema.
-        // Section gating uses EffectiveRole (below), which also folds in
-        // Division/Unit-scoped roles from _memberships.
+        // CurrentRole is the platform role (Global Admin, Portal admin).
+        // Section gating uses EffectiveRole (above), which also folds in
+        // roles held in groups from _memberships.
         CurrentRole = await SiteRoleResolver.ResolveAsync(_identityUserId, SeedData.DefaultPortalSiteId);
         _memberships = await DashboardService.GetMembershipsAsync(_identityUserId);
-        _visitedSites = await DashboardService.GetVisitedSitesAsync(_identityUserId, _memberships.Select(m => m.SiteId));
+        _visitedSites = await DashboardService.GetVisitedSitesAsync(_identityUserId, _memberships.Select(m => m.SiteId).OfType<Guid>());
         _portalDomain = (await DashboardService.GetPortalConfigAsync())?.PortalDomain;
 
         _loaded = true;

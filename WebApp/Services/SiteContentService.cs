@@ -41,7 +41,7 @@ public record SiteContentEdit
 
 public record SiteContentResult(bool Success, string? Error, SiteContentItem? Item = null);
 
-// Backs unit-site content: the public/member read used by UnitHome and the
+// Backs organization-site content: the public/member read used by OrganizationHome and the
 // Good to Know page, and the CRUD used by the Site Admin content editor.
 // Authorization (who may edit) is the calling page's job, as with
 // SiteAdminService; this service only guarantees an item is never read or

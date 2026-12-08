@@ -1,24 +1,24 @@
 @page "/globaladmin/identity/roles"
 @* Questions this page answers:
-   - Who holds which role on which site, and for which school year? *@
+   - Who holds which role in which group (or on Central Portal itself), and for which school year? *@
 @layout IdentityAccessLayout
 @using WebApp.Services
 @inject DashboardService DashboardService
 
 <PageTitle>Roles &amp; Permissions — Global Admin</PageTitle>
 
-<AdminPageHeader Title="Roles & Permissions" Description="Who holds which role on which site." />
+<AdminPageHeader Title="Roles & Permissions" Description="Who holds which role in which group, and who runs Central Portal." />
 
 <h6>All Role Assignments</h6>
 <div class="table-responsive mb-3">
     <table class="table table-sm">
-        <thead><tr><th>User</th><th>Site</th><th>Role</th><th>School Year</th></tr></thead>
+        <thead><tr><th>User</th><th>Group</th><th>Role</th><th>School Year</th></tr></thead>
         <tbody>
             @foreach (var r in _roles)
             {
                 <tr>
                     <td>@r.UserEmail</td>
-                    <td>@r.SiteName</td>
+                    <td>@r.OrganizationName</td>
                     <td>@(r.CustomRoleName ?? r.Role?.ToString() ?? "-")</td>
                     <td>@r.SchoolYear</td>
                 </tr>

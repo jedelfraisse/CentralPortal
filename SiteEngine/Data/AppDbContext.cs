@@ -20,7 +20,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 	public DbSet<Site> Sites => Set<Site>();
 	public DbSet<SiteUser> SiteUsers => Set<SiteUser>();
 	public DbSet<CustomRole> CustomRoles => Set<CustomRole>();
-	public DbSet<SiteUserRole> SiteUserRoles => Set<SiteUserRole>();
+	public DbSet<OrganizationRole> OrganizationRoles => Set<OrganizationRole>();
+	public DbSet<PlatformRole> PlatformRoles => Set<PlatformRole>();
 	public DbSet<BoardPosition> BoardPositions => Set<BoardPosition>();
 public DbSet<PortalTools> PortalTools { get; set; }
 public DbSet<ToolRule> ToolRules { get; set; }
@@ -185,15 +186,9 @@ public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 			entity.HasIndex(x => x.Hostname).IsUnique().HasFilter("[Hostname] <> ''");
 			entity.HasIndex(x => x.Domain).IsUnique().HasFilter("[Domain] <> ''");
 
-			// Backs the Unit Sites browse page (DashboardService.GetUnitSitesAsync):
-			// every query there filters on SiteType, optionally narrows by
-			// ParentSiteId (the division filter), and always orders by SiteName.
-			entity.HasIndex(x => new { x.SiteType, x.ParentSiteId, x.SiteName });
-
-			entity.HasOne(x => x.ParentSite)
-				.WithMany()
-				.HasForeignKey(x => x.ParentSiteId)
-				.OnDelete(DeleteBehavior.Restrict);
+			// Site lists filter on SiteType (Portal vs organization sites) and
+			// order by SiteName.
+			entity.HasIndex(x => new { x.SiteType, x.SiteName });
 		});
 
 		// ---------------------------
@@ -228,26 +223,28 @@ public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 			entity.Property(x => x.Name).HasMaxLength(128).IsRequired();
 			entity.Property(x => x.SchoolYear).HasMaxLength(16).IsRequired();
 
-			entity.HasOne<Site>()
+			entity.HasOne<Organization>()
 				.WithMany()
-				.HasForeignKey(x => x.SiteId)
-				.OnDelete(DeleteBehavior.Restrict);
+				.HasForeignKey(x => x.OrganizationId)
+				.OnDelete(DeleteBehavior.Cascade);
 		});
 
 		// ---------------------------
-		// SiteUserRole
+		// OrganizationRole (was SiteUserRole, keyed by Site)
 		// ---------------------------
-		modelBuilder.Entity<SiteUserRole>(entity =>
+		modelBuilder.Entity<OrganizationRole>(entity =>
 		{
-			entity.ToTable("SiteUserRoles");
+			entity.ToTable("OrganizationRoles");
 			entity.HasKey(x => x.Id);
 
 			entity.Property(x => x.SchoolYear).HasMaxLength(16).IsRequired();
 
-			entity.HasOne(x => x.Site)
+			// Deleting an Organization (legal requests only, md/DataRights.md)
+			// takes its roles with it; people's accounts stay.
+			entity.HasOne(x => x.Organization)
 				.WithMany()
-				.HasForeignKey(x => x.SiteId)
-				.OnDelete(DeleteBehavior.Restrict);
+				.HasForeignKey(x => x.OrganizationId)
+				.OnDelete(DeleteBehavior.Cascade);
 
 			entity.HasOne(x => x.SiteUser)
 				.WithMany()
@@ -257,11 +254,26 @@ public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 			entity.HasOne(x => x.CustomRole)
 				.WithMany()
 				.HasForeignKey(x => x.CustomRoleId)
-				.OnDelete(DeleteBehavior.SetNull);
+				.OnDelete(DeleteBehavior.NoAction);
 		});
 
 		// ---------------------------
-		// ⭐ BoardPosition (NEW)
+		// PlatformRole (Global Admin, Portal admin)
+		// ---------------------------
+		modelBuilder.Entity<PlatformRole>(entity =>
+		{
+			entity.ToTable("PlatformRoles");
+			entity.HasKey(x => x.Id);
+			entity.HasIndex(x => new { x.SiteUserId, x.Role }).IsUnique();
+
+			entity.HasOne(x => x.SiteUser)
+				.WithMany()
+				.HasForeignKey(x => x.SiteUserId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
+
+		// ---------------------------
+		// BoardPosition
 		// ---------------------------
 		modelBuilder.Entity<BoardPosition>(entity =>
 		{
@@ -276,10 +288,10 @@ public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 				.HasForeignKey(x => x.SiteUserId)
 				.OnDelete(DeleteBehavior.Cascade);
 
-			entity.HasOne(x => x.Site)
+			entity.HasOne(x => x.Organization)
 				.WithMany()
-				.HasForeignKey(x => x.SiteId)
-				.OnDelete(DeleteBehavior.Restrict);
+				.HasForeignKey(x => x.OrganizationId)
+				.OnDelete(DeleteBehavior.Cascade);
 		});
 
 		// ---------------------------

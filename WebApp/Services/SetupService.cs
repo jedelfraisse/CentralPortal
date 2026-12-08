@@ -217,23 +217,9 @@ public class SetupService
 			throw;
 		}
 
-		db.SiteUserRoles.Add(new SiteUserRole
-		{
-			SiteId = SeedData.DefaultPortalSiteId,
-			SiteUserId = siteUser.Id,
-			Role = SiteRole.SuperAdmin,
-			SchoolYear = "GLOBAL",
-			StartUtc = DateTimeOffset.UtcNow
-		});
-
-		db.SiteUserRoles.Add(new SiteUserRole
-		{
-			SiteId = SeedData.DefaultPortalSiteId,
-			SiteUserId = siteUser.Id,
-			Role = SiteRole.SiteAdmin,
-			SchoolYear = "GLOBAL",
-			StartUtc = DateTimeOffset.UtcNow
-		});
+		// Global Admin and Portal admin: platform roles, not roles in any Organization.
+		db.PlatformRoles.Add(new PlatformRole { SiteUserId = siteUser.Id, Role = SiteRole.SuperAdmin });
+		db.PlatformRoles.Add(new PlatformRole { SiteUserId = siteUser.Id, Role = SiteRole.SiteAdmin });
 
 		await db.SaveChangesAsync();
 

@@ -1,0 +1,32 @@
+@* Purpose: the directory cards for an organization's child organizations
+   ("Our Schools", "Our Troops"), shared by the child-groups page and the
+   home page's preview. Each card links to that group's public page on the
+   portal (/communities/...), which leads on to its own site if it has one. *@
+@using WebApp.Services
+@using WebApp.Components.PortalPages
+
+<div class="cp-community-grid">
+    @foreach (var org in Organizations)
+    {
+        var (bg, ink) = CommunityFinder.BadgeColors(org.Name);
+        <a class="cp-community" href="@SiteUrlHelper.BuildCommunityUrl(org.IdentifierValue ?? org.Id.ToString(), PortalDomain)">
+            <span class="cp-badge" style="background: @bg; color: @ink" aria-hidden="true">@CommunityFinder.Initials(org.Name)</span>
+            <span class="cp-community-text">
+                <span class="cp-community-name">@org.Name</span>
+                <span class="cp-community-meta">
+                    @org.OrganizationLevelName
+                    @foreach (var item in CardItems.GetValueOrDefault(org.Id) ?? [])
+                    {
+                        <text> &middot; @item.CardText</text>
+                    }
+                </span>
+            </span>
+        </a>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<OrganizationSummary> Organizations { get; set; } = [];
+    [Parameter] public IReadOnlyDictionary<Guid, List<FastInfoItem>> CardItems { get; set; } = new Dictionary<Guid, List<FastInfoItem>>();
+    [Parameter] public string? PortalDomain { get; set; }
+}

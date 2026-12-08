@@ -7,7 +7,7 @@
 @inject SiteContext SiteContext
 @inject FastInfoService FastInfoService
 
-<GroupPage Title="Get Involved" Subtitle="Join, volunteer, or come to a meeting. Every bit of help counts." Planned="Planned">
+<OrganizationPage Title="Get Involved" Subtitle="Join, volunteer, or come to a meeting. Every bit of help counts." Planned="Planned">
     @if (_info is { } info && (!string.IsNullOrWhiteSpace(info.JoinUrl) || !string.IsNullOrWhiteSpace(info.MeetingInfo)))
     {
         <div class="cp-grid">
@@ -29,12 +29,12 @@
             }
         </div>
     }
-</GroupPage>
+</OrganizationPage>
 
 @code {
     private GeneralInfo? _info;
 
-    private static readonly GroupPage.PlannedItem[] Planned =
+    private static readonly OrganizationPage.PlannedItem[] Planned =
     [
         new("Become a member", "What membership means, what it costs, and how to join."),
         new("Volunteer", "Current asks, big and small, from a one-hour shift to chairing an event."),
