@@ -1,0 +1,16 @@
+@page "/about"
+@* Questions this page answers:
+   - Who is this group, and what does it do?
+   - Who's on the board this year?
+   - What has it done for our school or community? *@
+
+<GroupPage Title="About Us" Subtitle="Who we are, what we do, and the people who make it happen." Planned="Planned" />
+
+@code {
+    private static readonly GroupPage.PlannedItem[] Planned =
+    [
+        new("Our purpose", "What the group is here for and who it serves."),
+        new("Our board", "This year's officers and volunteer leads, by role."),
+        new("What we support", "The programs, events and causes the group puts its time and money into."),
+    ];
+}

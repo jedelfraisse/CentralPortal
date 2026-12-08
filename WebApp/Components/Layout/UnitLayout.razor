@@ -1,11 +1,62 @@
+@* Purpose: the frame around every page of a Local Unit's own website (a
+   school PTA, a troop, a team). It answers "whose site is this, and where do
+   I find what I came for?" in one glance: the group's logos and name, then
+   one menu of the pages every group's site has (UnitLayout.MenuItems),
+   collapsing to a Menu button on phones. Parents never see platform words
+   here ("Local Unit", "Division"). *@
 @using SiteEngine.Entities
+@using SiteEngine.Enums
 @using WebApp.Services
 @inherits SiteLayoutBase
 @inject SiteContext SiteContext
 @inject SiteAdminService SiteAdminService
+@implements IDisposable
 
 @code {
     private Site? Site => SiteContext.CurrentSite;
+
+    // The pages every group's website has, in menu order, each answering one
+    // of the parent questions in md/LaunchFocus.md. The same list draws the
+    // top menu, the phone menu and the footer, so they never drift apart.
+    // Pages live in UnitPages/ (see GroupPage.razor).
+    public static readonly (string Href, string Text)[] MenuItems =
+    [
+        ("/", "Home"),
+        ("/news", "News"),
+        ("/calendar", "Calendar"),
+        ("/get-involved", "Get Involved"),
+        ("/good-to-know", "Good to Know"),
+        ("/about", "About Us"),
+        ("/contact", "Contact"),
+    ];
+
+    // Members get one more stop: what the group is working on.
+    private bool IsMember => CurrentRole is not null and > SiteRole.Viewer;
+
+    private bool _menuOpen;
+    private void ToggleMenu() => _menuOpen = !_menuOpen;
+    private void CloseMenu() => _menuOpen = false;
+
+    private bool HasAnyLogo =>
+        !string.IsNullOrWhiteSpace(Site?.LogoUrl)
+        || !string.IsNullOrWhiteSpace(Site?.PTALogoVariantUrl)
+        || !string.IsNullOrWhiteSpace(Site?.ResolvedSchoolCrestUrl())
+        || !string.IsNullOrWhiteSpace(Site?.ResolvedDistrictLogoUrl())
+        || !string.IsNullOrWhiteSpace(Site?.ResolvedPartnerLogoUrl());
+
+    protected override void OnInitialized() =>
+        NavigationManager.LocationChanged += OnLocationChanged;
+
+    // Following a link closes the phone menu.
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!_menuOpen)
+            return;
+        _menuOpen = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => NavigationManager.LocationChanged -= OnLocationChanged;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -43,10 +94,11 @@ else
     <PreviewBanner Site="Site" />
 }
 <div class="layout-shell local-shell" style="@ThemeStyle(Site)">
+    <a class="unit-skip-link" href="#main-content">Skip to content</a>
     <div class="theme-topbar"></div>
 
     <header class="page-header" role="banner">
-        <div class="brand-block masthead-logos">
+        <a class="brand-block masthead-logos" href="/" aria-label="@Site?.SiteName home">
             @if (!string.IsNullOrWhiteSpace(Site?.LogoUrl))
             {
                 <img class="masthead-logo pta-generated-logo" src="@Site.LogoUrl" alt="@Site?.SiteName" />
@@ -74,17 +126,46 @@ else
             {
                 <img class="masthead-logo partner-logo" src="@partnerLogoUrl" alt="@Site?.SiteName partner logo" />
             }
-        </div>
-        <nav>
-            <a href="/">Home</a>
-            <span> | </span><a href="/announcements">Announcements</a>
-            <AuthorizeView>
-                <NotAuthorized>
-                    <span> | </span><a href="/login">Login</a>
-                </NotAuthorized>
-            </AuthorizeView>
-        </nav>
+
+            @if (!HasAnyLogo)
+            {
+                <span class="unit-site-name">@Site?.SiteName</span>
+            }
+        </a>
+
+        <AuthorizeView>
+            <NotAuthorized>
+                <a class="unit-login" href="/login">Log in</a>
+            </NotAuthorized>
+        </AuthorizeView>
     </header>
+
+    @* The one menu. On phones it folds behind a Menu button and opens in place. *@
+    <nav class="unit-nav @(_menuOpen ? "open" : "")" aria-label="Main menu">
+        <div class="unit-nav-inner">
+            <button class="unit-menu-toggle" type="button"
+                    aria-controls="unit-menu" aria-expanded="@_menuOpen.ToString().ToLowerInvariant()"
+                    @onclick="ToggleMenu">
+                <span class="unit-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+                @(_menuOpen ? "Close" : "Menu")
+            </button>
+
+            <ul id="unit-menu" class="unit-menu">
+                @foreach (var (href, text) in MenuItems)
+                {
+                    <li>
+                        <NavLink class="unit-menu-link" href="@href" Match="@(href == "/" ? NavLinkMatch.All : NavLinkMatch.Prefix)" @onclick="CloseMenu">@text</NavLink>
+                    </li>
+                }
+                @if (IsMember)
+                {
+                    <li class="unit-menu-members">
+                        <NavLink class="unit-menu-link" href="/members" @onclick="CloseMenu">Members</NavLink>
+                    </li>
+                }
+            </ul>
+        </div>
+    </nav>
 
     @* Signed-in people: who they are here, Dashboard, Site admin, Log out. *@
     <AccountBar SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" />
@@ -94,30 +175,48 @@ else
         <img class="banner-image" src="@Site.BannerUrl" alt="" />
     }
 
-    <main class="layout-body">
+    <main id="main-content" class="layout-body" tabindex="-1">
         @Body
     </main>
 
     <div class="unit-footer-stack">
         <footer class="unit-footer-nav">
-            <a href="/">Home</a>
-            <a href="/announcements">Announcements</a>
+            <nav aria-label="Footer menu">
+                @foreach (var (href, text) in MenuItems)
+                {
+                    <a href="@href">@text</a>
+                }
+                @if (IsMember)
+                {
+                    <a href="/members">Members</a>
+                }
+            </nav>
         </footer>
 
-        <footer class="unit-footer-links">
-            <span>Quick Links:</span>
-            @foreach (var link in QuickLinks)
-            {
-                <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Label</a>
-            }
-        </footer>
+        @if (QuickLinks.Count > 0)
+        {
+            <footer class="unit-footer-links">
+                <span class="unit-footer-label">Quick links</span>
+                @foreach (var link in QuickLinks)
+                {
+                    <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Label</a>
+                }
+            </footer>
+        }
 
         <footer class="unit-footer-legal">
-            © @Site?.SiteName
-            @if (FooterIdText(Site) is { } idText)
-            {
-                <text>. @idText</text>
-            }
+            <div>
+                © @DateTime.UtcNow.Year @Site?.SiteName
+                @if (FooterIdText(Site) is { } idText)
+                {
+                    <text> &middot; @idText</text>
+                }
+            </div>
+            <div class="unit-footer-small">
+                <a href="/privacy">Privacy</a> &middot;
+                <a href="/young-members">How we protect young members</a> &middot;
+                <span>Hosted free by Central Portal</span>
+            </div>
         </footer>
 
         <div class="unit-footer-bottom"></div>

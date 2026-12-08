@@ -1,0 +1,17 @@
+@page "/news"
+@page "/announcements"
+@* Questions this page answers:
+   - What's happening this week?
+   - Where's the latest newsletter, and the ones before it?
+   - Is there any news I missed? *@
+
+<GroupPage Title="News" Subtitle="What's happening this week, the latest newsletter, and recent announcements." Planned="Planned" />
+
+@code {
+    private static readonly GroupPage.PlannedItem[] Planned =
+    [
+        new("This week's newsletter", "The newest issue at the top, with a short summary and a link to read it in full."),
+        new("Announcements", "Short news from the school and the group, each marked School, PTA or District so you know who it's from."),
+        new("Past issues", "Earlier newsletters, newest first, in case you missed one."),
+    ];
+}

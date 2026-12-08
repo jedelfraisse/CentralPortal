@@ -1,0 +1,49 @@
+@page "/get-involved"
+@* Questions this page answers:
+   - How can I help or get involved?
+   - How do I join, and what does it cost?
+   - When and where are the meetings? *@
+@using WebApp.Services
+@inject SiteContext SiteContext
+@inject FastInfoService FastInfoService
+
+<GroupPage Title="Get Involved" Subtitle="Join, volunteer, or come to a meeting. Every bit of help counts." Planned="Planned">
+    @if (_info is { } info && (!string.IsNullOrWhiteSpace(info.JoinUrl) || !string.IsNullOrWhiteSpace(info.MeetingInfo)))
+    {
+        <div class="cp-grid">
+            @if (!string.IsNullOrWhiteSpace(info.JoinUrl))
+            {
+                <div class="cp-card">
+                    <h3>Join us</h3>
+                    <p>Becoming a member is the simplest way to support the group and have a say.</p>
+                    <a class="cp-btn cp-btn-navy" href="@info.JoinUrl" target="_blank" rel="noopener noreferrer">Join or donate</a>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(info.MeetingInfo))
+            {
+                <div class="cp-card">
+                    <h3>Meetings</h3>
+                    <p>@info.MeetingInfo</p>
+                    <p>Everyone is welcome.</p>
+                </div>
+            }
+        </div>
+    }
+</GroupPage>
+
+@code {
+    private GeneralInfo? _info;
+
+    private static readonly GroupPage.PlannedItem[] Planned =
+    [
+        new("Become a member", "What membership means, what it costs, and how to join."),
+        new("Volunteer", "Current asks, big and small, from a one-hour shift to chairing an event."),
+        new("Come to a meeting", "When and where the group meets, and what's on the agenda."),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (SiteContext.CurrentSite is { } site && await FastInfoService.GetOrganizationIdForSiteAsync(site.Id) is { } orgId)
+            _info = await FastInfoService.GetGeneralInfoAsync(orgId);
+    }
+}

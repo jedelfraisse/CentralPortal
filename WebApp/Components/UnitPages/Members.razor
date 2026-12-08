@@ -1,0 +1,59 @@
+@page "/members"
+@* Questions this page answers (members only):
+   - What's the group working on?
+   - Where are the minutes, budget and board contacts?
+   - When's the next meeting, and what's on the agenda? *@
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteContext SiteContext
+@inject SiteRoleResolver SiteRoleResolver
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@if (!_loaded)
+{
+}
+else if (_isMember)
+{
+    <GroupPage Title="Members" Subtitle="For members: what the group is working on, and the records behind it." Planned="Planned" />
+}
+else
+{
+    <GroupPage Title="Members">
+        <section class="cp-panel cp-panel-butter">
+            <h2 class="cp-section-title">This page is for members</h2>
+            @if (_signedIn)
+            {
+                <p class="cp-section-lead">You're signed in, but not listed as a member here yet. If you've joined, ask the group to add you.</p>
+                <a class="cp-btn cp-btn-navy" href="/get-involved">How to join</a>
+            }
+            else
+            {
+                <p class="cp-section-lead">Log in to see meeting minutes, the budget and board contacts.</p>
+                <a class="cp-btn cp-btn-navy" href="/login">Log in</a>
+                <a class="cp-btn cp-btn-outline" href="/get-involved">How to join</a>
+            }
+        </section>
+    </GroupPage>
+}
+
+@code {
+    private bool _loaded, _signedIn, _isMember;
+
+    private static readonly GroupPage.PlannedItem[] Planned =
+    [
+        new("Meetings and minutes", "Upcoming meetings with agendas, and approved minutes from past ones."),
+        new("Budget and finances", "This year's budget and the regular treasurer's reports."),
+        new("Board contacts", "How to reach each officer and committee chair."),
+        new("Member directory", "Other members who chose to be listed, for members' eyes only."),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        _signedIn = user.Identity?.IsAuthenticated ?? false;
+        var userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (_signedIn && userId is not null && SiteContext.CurrentSite is { } site)
+            _isMember = await SiteRoleResolver.ResolveAsync(userId, site.Id) > SiteRole.Viewer;
+        _loaded = true;
+    }
+}

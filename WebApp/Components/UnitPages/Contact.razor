@@ -1,0 +1,52 @@
+@page "/contact"
+@* Questions this page answers:
+   - Who do I contact, and how?
+   - Where is the group, and how do I reach the right person for my question? *@
+@using WebApp.Services
+@inject SiteContext SiteContext
+@inject FastInfoService FastInfoService
+
+<GroupPage Title="Contact" Subtitle="How to reach us, and who to ask about what." Planned="Planned">
+    @if (_info is { } info && HasAny(info))
+    {
+        <section class="cp-panel">
+            <h2 class="cp-section-title">Reach us</h2>
+            <dl class="cp-facts">
+                @if (!string.IsNullOrWhiteSpace(info.ContactEmail))
+                {
+                    <dt>Email</dt>
+                    <dd><a href="mailto:@info.ContactEmail">@info.ContactEmail</a></dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(info.Phone))
+                {
+                    <dt>Phone</dt>
+                    <dd><a href="tel:@info.Phone">@info.Phone</a></dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(info.Address))
+                {
+                    <dt>Address</dt>
+                    <dd><a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(info.Address.Trim())" target="_blank" rel="noopener noreferrer">@info.Address</a></dd>
+                }
+            </dl>
+        </section>
+    }
+</GroupPage>
+
+@code {
+    private GeneralInfo? _info;
+
+    private static readonly GroupPage.PlannedItem[] Planned =
+    [
+        new("Who to ask about what", "The right person for membership, volunteering, events or money questions."),
+        new("Send us a message", "A simple form that reaches the group's leaders, without anyone's personal email showing."),
+    ];
+
+    private static bool HasAny(GeneralInfo i) =>
+        !string.IsNullOrWhiteSpace(i.ContactEmail) || !string.IsNullOrWhiteSpace(i.Phone) || !string.IsNullOrWhiteSpace(i.Address);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (SiteContext.CurrentSite is { } site && await FastInfoService.GetOrganizationIdForSiteAsync(site.Id) is { } orgId)
+            _info = await FastInfoService.GetGeneralInfoAsync(orgId);
+    }
+}
