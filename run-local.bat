@@ -1,13 +1,17 @@
 @echo off
 setlocal
 
-rem Runs Central Portal straight from the source, no publish step.
+rem Runs Central Portal straight from the source, no publish step, under
+rem "dotnet watch": saving a file applies simple changes (Razor markup, CSS,
+rem method bodies) to the running site; press Ctrl+R in this window to
+rem rebuild and restart for anything else. Changes to SiteEngine and the
+rem tools under Tools\ are watched too.
 rem Uses the "https" profile in WebApp\Properties\launchSettings.json:
 rem   https://localhost:7238 (matches PortalDomain in the dev database, so
 rem   group sites work at https://<hostname>.localhost:7238) and http://localhost:5115.
 rem Development environment: sign-in codes aren't emailed; on localhost the
 rem login page shows the code instead.
-rem Press Ctrl+C to stop.
+rem Ctrl+R restarts, Ctrl+C stops.
 
 pushd "%~dp0"
 
@@ -19,10 +23,10 @@ if %ERRORLEVEL%==0 (
     pause
 )
 
-echo Building and starting Central Portal at https://localhost:7238 ...
+echo Building and starting Central Portal at https://localhost:7238 (watching for changes) ...
 echo.
 
-dotnet run --project .\WebApp\WebApp.csproj --launch-profile https
+dotnet watch run --project .\WebApp\WebApp.csproj --launch-profile https
 set EXITCODE=%ERRORLEVEL%
 
 popd
