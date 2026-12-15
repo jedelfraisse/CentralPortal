@@ -1,0 +1,70 @@
+@page "/events/{Slug}"
+@* Questions this page answers:
+   - What is this event, when and where is it?
+   - Is it still on (or cancelled)? *@
+@inject IToolAccess ToolAccess
+@inject EventService Events
+
+<PageTitle>@(_event?.Title ?? "Event")</PageTitle>
+
+<div class="container py-4" style="max-width: 760px;">
+    @if (!_loaded)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (_event is null)
+    {
+        <h1 class="h3">Event not found</h1>
+        <p class="text-muted">It may have been removed. <a href="/events">See what's coming up</a>.</p>
+    }
+    else
+    {
+        @if (_event.Status == EventStatus.Draft)
+        {
+            <div class="alert alert-secondary small">Draft: only this group's admins and officers can see this page.</div>
+        }
+        @if (_event.Status == EventStatus.Cancelled)
+        {
+            <div class="alert alert-danger"><strong>Cancelled.</strong> This event isn't happening.</div>
+        }
+        <h1 class="h2">@_event.Title</h1>
+        <p class="lead mb-1">
+            <i class="fa-regular fa-calendar me-2" aria-hidden="true"></i>@_event.StartsAt.ToString("dddd, MMMM d, yyyy · h:mm tt")@(_event.EndsAt is { } end ? $" to {(end.Date == _event.StartsAt.Date ? end.ToString("h:mm tt") : end.ToString("MMM d, h:mm tt"))}" : "")
+        </p>
+        @if (_event.Location is not null)
+        {
+            <p class="mb-3"><i class="fa-solid fa-location-dot me-2" aria-hidden="true"></i>@_event.Location</p>
+        }
+        @if (_event.Summary is not null)
+        {
+            <p>@_event.Summary</p>
+        }
+        @if (_event.Description is not null)
+        {
+            <div style="white-space: pre-line;">@_event.Description</div>
+        }
+        @if (_canManage)
+        {
+            <p class="mt-4 small"><a href="/events/manage/@_event.Id">Edit this event</a></p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private Event? _event;
+    private bool _loaded;
+    private bool _canManage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var access = await ToolAccess.ForCurrentSiteAsync(EventHubManifest.Name);
+        if (access.Enabled && access.OrganizationId is { } orgId)
+        {
+            _event = await Events.GetBySlugAsync(orgId, Slug, includeDrafts: access.Has(EventHubManifest.Keys.View));
+            _canManage = access.Has(EventHubManifest.Keys.Manage);
+        }
+        _loaded = true;
+    }
+}

@@ -2,7 +2,25 @@
 
 ## Status
 
-Proposed (2026-09-07). Design document. The `/Tools` folder exists but is empty; none of `ToolManifest`, `OrganizationTools`, or the discovery pipeline described here is built yet. This document defines the target.
+Proposed 2026-09-07. **Phase 1 foundation built 2026-12-14** (see "Built: Phase 1 foundation" below): the contract, registry, OrganizationTools and its Global Admin tab, tool-owned data, the public tool pages and `/api/tools`, and the first tool, **EventHub**. Where the sections below differ from what was built, the "Built" section is right.
+
+
+## Built: Phase 1 foundation (2026-12-14)
+
+Decisions made while building; they settle Open Questions 1, 2 and 7 for now.
+
+| Piece | Where | Notes |
+|---|---|---|
+| Contract | `SiteEngine/Tools/IToolManifest.cs` | `ToolName`, `DisplayName`, `Version`, `Scope` (`Organization` or `Portal`: no Division/LocalUnit), `Category`, `IconClass`, `Permissions`, `Requires`, `RequiresHostedSite` (default true), `AdminHref`, `EventLinkTemplate`, `RegisterServices`. No `Routes` list: pages use `@page`. No `ConfigSchemaType` yet: added with the first tool that has settings. |
+| Coupling (Q2) | `WebApp.csproj` | **Option A.** Tools are Razor class libraries; WebApp has `<ProjectReference … Tool="true" />`. A build step turns each into `[assembly: ToolAssembly("<Name>")]`, and `ToolRegistry.FromHostAssembly` loads those, so no WebApp code names a tool. Static files are served at `_content/<ToolName>/` (normal Razor class library), not copied to `wwwroot/Tools`. Publish needs nothing extra. |
+| Discovery | `SiteEngine/Tools/ToolRegistry.cs` | Finds each `IToolManifest`, checks names and keys (`<Tool>.Something`), checks `Requires` exist, calls `RegisterServices`. Tool assemblies go to the Router and `MapRazorComponents`. |
+| Tool data (Q1) | `SiteEngine/Tools/ToolDatabase.cs` | **Option (a).** Each tool has its own DbContext in its own SQL schema (`eventhub`) with its own `__EFMigrationsHistory` there, built from `IConnectionStringSource` (the setup wizard's live connection string). Startup runs every `IToolDatabase` after AppDbContext; the setup wizard does too. Links to Organizations are plain ids. |
+| Turning on | `OrganizationTools` table, `OrganizationToolService`, Global Admin → Organizations → **Tools** tab | A tool needs a hosted site (if `RequiresHostedSite`) and its `Requires` on first; a required tool can't go off while another needs it. Off keeps the row. |
+| Permissions | `IToolAccess` (SiteEngine), `ToolAccess` (WebApp) | A tool page asks `ForCurrentSiteAsync(toolName)`: the site's Organization, whether the tool is on, the person's role, and the keys they hold. Each key has a `MinimumRole` until per-group grants exist; then grants refine it without changing tool code. |
+| Documents | per tool: `about.md`, `help.md`, `README.md` | `about.md` (front matter: name, summary, status, category, listed, image) is the public page `/tools/<name>` and the `/api/tools` entry; `help.md` is getting-started for a group using it, at `/tools/<name>/help`; both are embedded in the DLL. `README.md` is for developers and never shown. |
+| Group admins | `/admin` on a group's site | Lists the tools on for that group (their `AdminHref`) with Help links. |
+
+**Not yet:** auto-generated config forms, per-group permission grants, tool availability by Organization Type, inheritance, runtime assembly load (option B), data export/delete for tool data (md/DataRights.md; EventHub holds no personal data yet, but talks and speakers will).
 
 ---
 
@@ -118,7 +136,7 @@ SiteEngine scans the Tools build output for DLLs, finds every `IToolManifest` im
 
 # 3. OrganizationTools Table
 
-Tools are **not global**. A registered tool does nothing for an Organization until that Organization has an enabled `OrganizationTools` row.
+Tools are **not global**. A registered tool does nothing for an Organization until that Organization has an enabled `OrganizationTools` row. **For now, most tools (EventHub and SignalHub included) are offered only to Organizations whose website we host** (Jonathan, 2026-12-13); groups we only list may get them later.
 
 ```text
 OrganizationTools
@@ -257,6 +275,36 @@ Every tool must be:
 - **Able to register services** — via `RegisterServices`, depending on `SiteEngine` only.
 
 An Event *Controller* (Meeting, Talent Show, Bingo — see [README.md](../README.md) "Event Controllers") is a specialization built on a shared Event core, which itself may be delivered as `EventTool`. Controllers and Event *Tools* (Poll, Question, Display) compose on that core; they still package and register as Tools.
+
+**Started (2026-12-13): `Tools/EventHub` (the Event core) and `Tools/SignalHub` (live displays)**, notes only so far, carried over from the working version in delfraisse.com. They are the first two tools that need **tool-owned data** (Open Question 1) and **two tools working together**, which this document doesn't cover yet; the proposal is a small contract in SiteEngine so neither references the other. See [Tools/EventHub/README.md](../Tools/EventHub/README.md), [Tools/SignalHub/README.md](../Tools/SignalHub/README.md) and [md/SignalHub/](SignalHub/README.md).
+
+---
+
+# 7a. Advertising Tools (one source, two sites)
+
+Decided 2026-12-14. Each tool is described **once**, in Central Portal, and both centralportal.org and delfraisse.com show it without copying the text.
+
+| Piece | Where | What |
+|---|---|---|
+| **About page** | `Tools/<ToolName>/about.md` | The tool's own write-up: what it does, who it's for, what it needs (e.g. "works with SignalHub, doesn't need it"), status. Kept next to the code so it changes with the tool. |
+| **Full page** | `centralportal.org/tools/<toolname>` | Renders `about.md`. `/portal-tools` lists all tools and links here. |
+| **Public list** | `centralportal.org/api/tools` | Public JSON array, one entry per tool that has an `about.md`, read from the `ToolRegistry`. Tool endpoints stay under `/api/tools/<ToolName>/…`, so the list doesn't clash with them. |
+| **Summary cards elsewhere** | delfraisse.com project page | Shows the list as cards linking back to the full page. Tools sit **under the Central Portal project** there, not as their own projects. |
+
+**List entry** (what delfraisse.com reads today; fields beyond these are ignored):
+
+```json
+[
+  { "name": "Bingo", "summary": "Run a bingo night: call numbers, check cards, show calls on screens.",
+    "status": "Planning", "url": "https://centralportal.org/tools/bingo",
+    "imageUrl": "https://centralportal.org/Tools/Bingo/card.png", "category": "Events" }
+]
+```
+
+- `summary`, `status` and `category` come from `about.md`'s front matter, so the page and the card can't drift apart.
+- Links and images must be **https**; anything else is dropped by the reader.
+- delfraisse.com caches the list for 15 minutes and keeps showing the last good copy if Central Portal is down. Set the project's **Tools list URL** to `https://centralportal.org/api/tools` once this endpoint exists.
+- Only tools ready to be seen go in the list (a `listed: true` front-matter flag or a status other than draft).
 
 ---
 

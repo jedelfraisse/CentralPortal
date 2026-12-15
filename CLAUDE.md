@@ -140,13 +140,15 @@ SuperAdmin
 
 See [md/ToolsArchitecture.md](md/ToolsArchitecture.md) for the full design. In short:
 
-- Every feature beyond the core platform is a **Tool** — its own project under the repo-root `/Tools` folder (`/Tools/<ToolName>/`), compiling to its own DLL plus a `wwwroot/` of UI assets.
-- A tool references **`SiteEngine`** only — never `WebApp`. `WebApp` holds no compile-time reference to a tool (that is what keeps tools modular).
-- Each tool ships one **`ToolManifest`** class (implements `SiteEngine`'s `IToolManifest`) declaring: `ToolName`, `Version`, `Scope` (`ToolScope`), `Category`, `IconClass`, the routes it exposes, the permission keys it requires, its per-organization configuration schema type, and a `RegisterServices(IServiceCollection)` for its own DI.
-- On build, MSBuild targets in the tool `.csproj` copy the DLL to `WebApp/bin` and the UI assets to `WebApp/wwwroot/Tools/<ToolName>/`. Works with plain `dotnet build`.
-- At startup SiteEngine scans the build output for `IToolManifest` implementations and populates an in-process `ToolRegistry` (routes, permissions, config schema). Nav / dashboard / `/portal-tools` read that registry — no hardcoded tool list, no hand-seeded `PortalTools` rows.
+- Every feature beyond the core platform is a **Tool** — its own project under the repo-root `/Tools` folder (`/Tools/<ToolName>/`), a Razor class library compiling to its own DLL (static files, if any, are served at `_content/<ToolName>/`).
+- A tool references **`SiteEngine`** only — never `WebApp`. `WebApp`'s code never names a tool; its only link is the project reference (that is what keeps tools modular).
+- Each tool ships one **`ToolManifest`** class (implements `SiteEngine`'s `IToolManifest`) declaring: `ToolName`, `DisplayName`, `Version`, `Scope` (`ToolScope`), `Category`, `IconClass`, its permission keys (each with a default `MinimumRole`), the tools it `Requires`, `AdminHref` / `EventLinkTemplate`, and a `RegisterServices(IServiceCollection)` for its own DI. Pages use `@page`; tool pages check access through `IToolAccess`.
+- WebApp references each tool with `<ProjectReference … Tool="true" />` (option A for now); its build turns those into `[ToolAssembly]` attributes so the registry knows what to load. No WebApp code names a tool.
+- A tool with data has its **own DbContext in its own SQL schema** (e.g. `eventhub`) with its own migrations, run at startup after AppDbContext's (`IToolDatabase`). Links to Organizations are plain ids.
+- Each tool folder has **`README.md`** (developers), **`about.md`** (public page `/tools/<name>` and the `/api/tools` list other sites read) and **`help.md`** (getting started for a group using it, `/tools/<name>/help`); the last two are embedded in the DLL.
+- At startup `ToolRegistry` loads those assemblies and their `IToolManifest`s. `/portal-tools`, `/api/tools` and each group's `/admin` read it; no hand-seeded `PortalTools` rows. (The "planned" cards on `/portal-tools` still come from `PlannedTools.cs` until each is built.)
 - Tools are **per organization**: an `OrganizationTools` row (`OrganizationId`, `ToolName`, `ToolConfigJson`, `Enabled`) turns a tool on for an Organization and stores its configuration. Managed at Global Admin → Organizations → Tools tab.
-- `<ToolName>` is one stable string used for the folder, the project, `ToolManifest.ToolName`, `OrganizationTools.ToolName`, and the `wwwroot/Tools/<ToolName>/` path.
+- `<ToolName>` is one stable string used for the folder, the project, `ToolManifest.ToolName`, `OrganizationTools.ToolName`, `_content/<ToolName>/` and (lower case) `/tools/<toolname>`.
 
 The old `PortalTools` / `ToolPermission` / `ToolRule` entities are legacy: `PortalTools` (hand-seeded catalog) is superseded by manifest scanning; `ToolPermission` / `ToolRule` remain the intended backing for the (still unbuilt) per-organization permission-check layer that manifests' permission keys feed.
 
@@ -160,7 +162,7 @@ SharedPages/
 PortalPages/  
 OrganizationPages/  
 
-Tool UI does **not** live here. Each tool is a separate project at the repo root — `/Tools/<ToolName>/` with its own `Pages/`, `Services/`, `Models/`, `wwwroot/` — see §6 and [md/ToolsArchitecture.md](md/ToolsArchitecture.md). Its build output lands in `WebApp/bin` and `WebApp/wwwroot/Tools/<ToolName>/`.
+Tool UI does **not** live here. Each tool is a separate project at the repo root — `/Tools/<ToolName>/` with its own `Pages/`, `Services/`, `Models/`, `wwwroot/` — see §6 and [md/ToolsArchitecture.md](md/ToolsArchitecture.md). Its DLL reaches `WebApp` through the project reference; its static files are served at `_content/<ToolName>/`.
 
 `OrganizationPages/` holds every organization site's pages (`OrganizationHome`, News, Calendar, Get Involved, Good to Know, About Us, Contact, Members, `OurGroups`), framed by `OrganizationPage.razor`.
 

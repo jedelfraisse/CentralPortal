@@ -491,6 +491,29 @@ namespace SiteEngine.Migrations
                     b.ToTable("OrganizationLinks", (string)null);
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.OrganizationTool", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ToolName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ToolConfigJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("OrganizationId", "ToolName");
+
+                    b.ToTable("OrganizationTools", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.OrganizationType", b =>
                 {
                     b.Property<int>("Id")
@@ -1513,6 +1536,17 @@ namespace SiteEngine.Migrations
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.OrganizationLink", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.OrganizationTool", b =>
                 {
                     b.HasOne("SiteEngine.Entities.Organization", "Organization")
                         .WithMany()

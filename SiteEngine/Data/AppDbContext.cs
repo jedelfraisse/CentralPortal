@@ -38,6 +38,7 @@ public DbSet<OperationalCycle> OperationalCycles => Set<OperationalCycle>();
 public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
+public DbSet<OrganizationTool> OrganizationTools => Set<OrganizationTool>();
 
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -328,6 +329,18 @@ public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 			entity.Property(x => x.Label).HasMaxLength(100).IsRequired();
 			entity.Property(x => x.Url).HasMaxLength(512).IsRequired();
 			entity.HasIndex(x => x.OrganizationId);
+			entity.HasOne(x => x.Organization)
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
+
+		// Tools turned on per Organization (md/ToolsArchitecture.md §3).
+		modelBuilder.Entity<OrganizationTool>(entity =>
+		{
+			entity.ToTable("OrganizationTools");
+			entity.HasKey(x => new { x.OrganizationId, x.ToolName });
+			entity.Property(x => x.ToolName).HasMaxLength(100);
 			entity.HasOne(x => x.Organization)
 				.WithMany()
 				.HasForeignKey(x => x.OrganizationId)

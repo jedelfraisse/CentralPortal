@@ -90,7 +90,8 @@ public class PasswordlessSignInService(
 		}
 		catch (Exception ex)
 		{
-			_emailFailureLog.Record("Sign-in code", normalizedEmail, ex);
+			if (ex is not DevelopmentEmailSkippedException)
+				_emailFailureLog.Record("Sign-in code", normalizedEmail, ex);
 
 			// The code above is already generated and stored — a send failure
 			// doesn't invalidate it. Wrap it so the code travels with the

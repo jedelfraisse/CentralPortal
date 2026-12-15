@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
 using SiteEngine.Data;
 using SiteEngine.Entities;
@@ -10,15 +11,20 @@ public class EmailLoginSender : IEmailLoginSender
 {
 	private readonly IDbContextFactory<AppDbContext> _dbFactory;
 	private readonly IDataProtector _protector;
+	private readonly IHostEnvironment _environment;
 
-	public EmailLoginSender(IDbContextFactory<AppDbContext> dbFactory, IDataProtectionProvider provider)
+	public EmailLoginSender(IDbContextFactory<AppDbContext> dbFactory, IDataProtectionProvider provider, IHostEnvironment environment)
 	{
+		_environment = environment;
 		_dbFactory = dbFactory;
 		_protector = provider.CreateProtector("PortalConfig.SmtpPassword");
 	}
 
 	public async Task SendLoginCodeAsync(string email, string code, LoginEmailTemplate template, CancellationToken cancellationToken = default)
 	{
+		if (_environment.IsDevelopment())
+			throw new DevelopmentEmailSkippedException();
+
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
 		// Load SMTP from PortalConfig

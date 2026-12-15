@@ -5,7 +5,7 @@ namespace WebApp.Services;
 // instant SetupService.RunMigrationsAsync proves a new one actually works. Every
 // AppDbContext (factory-created or DI-scoped) is configured by reading this value —
 // never by re-parsing appsettings.json or waiting on IConfiguration's file-watcher reload.
-public sealed class SetupConnectionStringProvider
+public sealed class SetupConnectionStringProvider : SiteEngine.Tools.IConnectionStringSource
 {
 	private readonly object _gate = new();
 	private string? _connectionString;

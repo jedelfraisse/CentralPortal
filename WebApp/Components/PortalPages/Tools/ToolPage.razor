@@ -1,0 +1,60 @@
+@page "/tools/{Name}"
+@page "/tools/{Name}/help"
+@* Questions this page answers:
+   - What does this tool do, and who is it for? (about.md)
+   - How do I get started with it once it's turned on? (help.md, at /help)
+   Both come from the tool's own files, so this page and the summary cards
+   on other sites (/api/tools) never drift apart (md/ToolsArchitecture.md §7a). *@
+@using SiteEngine.Tools
+@inject ToolRegistry Registry
+@inject NavigationManager Nav
+
+<PageTitle>@Title — Central Portal</PageTitle>
+
+<div class="cp-page">
+    @if (_tool is null || _doc is null)
+    {
+        <PageHero Eyebrow="Tools" Title="Tool not found">
+            <Subtitle>There's no page for that tool. <a href="/portal-tools">See all tools</a>.</Subtitle>
+        </PageHero>
+    }
+    else
+    {
+        <section style="max-width: 760px;">
+            <p class="small mb-2">
+                <a href="/portal-tools">All tools</a> &middot;
+                @if (_isHelp)
+                {
+                    <a href="/tools/@_tool.PageSlug">About @_tool.Manifest.DisplayName</a>
+                }
+                else if (_tool.Help is not null)
+                {
+                    <a href="/tools/@_tool.PageSlug/help">Getting started</a>
+                }
+            </p>
+            @if (!_isHelp && _doc.Get("status") is { } status)
+            {
+                <span class="cp-tag cp-tag--soon mb-2">@status</span>
+            }
+            <div class="cp-tool-doc">@((MarkupString)_doc.Html)</div>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter] public string Name { get; set; } = string.Empty;
+
+    private RegisteredTool? _tool;
+    private ToolDocument? _doc;
+    private bool _isHelp;
+
+    private string Title => _tool is null ? "Tool not found" : _isHelp ? $"{_tool.Manifest.DisplayName} help" : _tool.Manifest.DisplayName;
+
+    protected override void OnParametersSet()
+    {
+        _isHelp = new Uri(Nav.Uri).AbsolutePath.TrimEnd('/').EndsWith("/help", StringComparison.OrdinalIgnoreCase);
+        _tool = Registry.Find(Name);
+        // about.md is public only when listed; help is for groups using the tool.
+        _doc = _tool is null ? null : _isHelp ? _tool.Help : _tool.Listed ? _tool.About : null;
+    }
+}

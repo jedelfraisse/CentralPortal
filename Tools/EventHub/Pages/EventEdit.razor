@@ -1,0 +1,200 @@
+@page "/events/manage/new"
+@page "/events/manage/{Id:guid}"
+@* Questions this page answers:
+   - What, when and where is this event, and is it on our site yet?
+   - Which tools are added to it (Bingo, screens), and where do I open them?
+   - How do I remove an event I don't need? *@
+@inject IToolAccess ToolAccess
+@inject EventService Events
+@inject ToolRegistry Registry
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>@(_isNew ? "New event" : _event?.Title ?? "Event")</PageTitle>
+
+<div class="container py-4" style="max-width: 860px;">
+    <a href="/events/manage" class="small">&larr; All events</a>
+
+    @if (_access is null)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (!_access.Has(EventHubManifest.Keys.Manage))
+    {
+        <p class="text-muted mt-3">Only this group's admins can manage events.</p>
+    }
+    else if (_event is null)
+    {
+        <p class="text-muted mt-3">That event wasn't found.</p>
+    }
+    else
+    {
+        <h1 class="h3 mt-2">@(_isNew ? "New event" : _event.Title)</h1>
+        @if (!_isNew && _event.Status != EventStatus.Draft)
+        {
+            <p class="small"><a href="/events/@_event.Slug" target="_blank">View on the site &#8599;</a></p>
+        }
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-danger">@_error</div>
+        }
+        @if (_saved)
+        {
+            <div class="alert alert-success">Saved.</div>
+        }
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label" for="ev-title">Title</label>
+                    <input id="ev-title" class="form-control" @bind="_event.Title" placeholder="Bingo Night" />
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="ev-start">Starts</label>
+                        <input id="ev-start" type="datetime-local" class="form-control" @bind="_event.StartsAt" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="ev-end">Ends</label>
+                        <input id="ev-end" type="datetime-local" class="form-control" @bind="_event.EndsAt" />
+                        <div class="form-text">Optional.</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="ev-location">Where</label>
+                    <input id="ev-location" class="form-control" @bind="_event.Location" placeholder="School cafeteria" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="ev-summary">Summary</label>
+                    <input id="ev-summary" class="form-control" @bind="_event.Summary" placeholder="Family bingo with prizes, pizza and cocoa." />
+                    <div class="form-text">One line, shown in lists.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="ev-description">Details</label>
+                    <textarea id="ev-description" class="form-control" rows="6" @bind="_event.Description"></textarea>
+                    <div class="form-text">Everything people need to know: prices, what to bring, who to ask.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="ev-status">Status</label>
+                    <select id="ev-status" class="form-select" @bind="_event.Status">
+                        <option value="@EventStatus.Draft">Draft: only admins see it</option>
+                        <option value="@EventStatus.Published">Published: on the site for everyone</option>
+                        <option value="@EventStatus.Cancelled">Cancelled: still shown, marked cancelled</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">@(_isNew ? "Create event" : "Save")</button>
+            </div>
+        </div>
+
+        @if (!_isNew)
+        {
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2 class="h5">Tools for this event</h2>
+                    <p class="text-muted small">Add only what this event needs. A tool shows here once it's turned on for your group.</p>
+                    @if (_addable.Count == 0)
+                    {
+                        <p class="small text-muted mb-0">No tools that work with events are turned on for this group yet.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group">
+                            @foreach (var tool in _addable)
+                            {
+                                var added = _event.Tools.Any(t => t.ToolName == tool.Name);
+                                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <i class="@tool.Manifest.IconClass me-2" aria-hidden="true"></i><strong>@tool.Manifest.DisplayName</strong>
+                                        @if (added && tool.Manifest.EventLinkTemplate is { } template)
+                                        {
+                                            <a class="ms-2 small" href="@template.Replace("{eventId}", _event.Id.ToString())">Open</a>
+                                        }
+                                    </div>
+                                    <button type="button" class="btn btn-sm @(added ? "btn-outline-danger" : "btn-outline-primary")"
+                                            @onclick="() => SetToolAsync(tool.Name, !added)">
+                                        @(added ? "Remove" : "Add")
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+
+            <div class="card border-danger-subtle">
+                <div class="card-body">
+                    <h2 class="h6">Delete this event</h2>
+                    <p class="small text-muted">Removes it and the tools added to it. To keep it on the site as called off, set Status to Cancelled instead.</p>
+                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="DeleteAsync">Delete event</button>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    private ToolAccessResult? _access;
+    private Event? _event;
+    private bool _isNew;
+    private bool _saving;
+    private bool _saved;
+    private string? _error;
+    private List<RegisteredTool> _addable = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _access = await ToolAccess.ForCurrentSiteAsync(EventHubManifest.Name);
+        if (!_access.Has(EventHubManifest.Keys.Manage) || _access.OrganizationId is not { } orgId)
+            return;
+
+        _isNew = Id is null;
+        _event = _isNew
+            ? new Event { StartsAt = DateTime.Today.AddDays(7).AddHours(18) }
+            : await Events.GetAsync(orgId, Id!.Value);
+
+        _addable = [];
+        foreach (var tool in Registry.Tools.Where(t => t.Manifest.EventLinkTemplate is not null))
+            if ((await ToolAccess.ForCurrentSiteAsync(tool.Name)).Enabled)
+                _addable.Add(tool);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_event is null || _access?.OrganizationId is not { } orgId)
+            return;
+        _saving = true;
+        _saved = false;
+        _error = await Events.SaveAsync(orgId, _event);
+        _saving = false;
+        if (_error is not null)
+            return;
+        if (_isNew)
+            Nav.NavigateTo($"/events/manage/{_event.Id}");
+        else
+        {
+            _event = await Events.GetAsync(orgId, _event.Id);
+            _saved = true;
+        }
+    }
+
+    private async Task SetToolAsync(string toolName, bool added)
+    {
+        if (_event is null || _access?.OrganizationId is not { } orgId)
+            return;
+        await Events.SetToolAsync(orgId, _event.Id, toolName, added);
+        _event = await Events.GetAsync(orgId, _event.Id);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_event is null || _access?.OrganizationId is not { } orgId)
+            return;
+        if (!await JS.InvokeAsync<bool>("confirm", $"Delete \"{_event.Title}\"? This can't be undone."))
+            return;
+        await Events.DeleteAsync(orgId, _event.Id);
+        Nav.NavigateTo("/events/manage");
+    }
+}

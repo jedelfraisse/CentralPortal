@@ -10,6 +10,20 @@
     <ProjectReference Include="..\SiteEngine\SiteEngine.csproj" />
   </ItemGroup>
 
+  <!-- Tools (md/ToolsArchitecture.md). Tool="true" puts a [ToolAssembly] on this
+       assembly for each, so ToolRegistry knows which assemblies to load. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Tools\EventHub\EventHub.csproj" Tool="true" />
+  </ItemGroup>
+
+  <Target Name="ListToolAssemblies" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyAttribute Include="SiteEngine.Tools.ToolAssemblyAttribute" Condition="'%(ProjectReference.Tool)' == 'true'">
+        <_Parameter1>%(ProjectReference.Filename)</_Parameter1>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="MailKit" Version="4.17.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.0">

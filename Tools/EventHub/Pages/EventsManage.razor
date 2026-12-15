@@ -1,0 +1,88 @@
+@page "/events/manage"
+@* Questions this page answers:
+   - What events has our group set up, including drafts?
+   - Which are coming up, and which tools are added to each?
+   - How do I add a new event? *@
+@inject IToolAccess ToolAccess
+@inject EventService Events
+
+<PageTitle>Manage events</PageTitle>
+
+<div class="container py-4" style="max-width: 960px;">
+    @if (_access is null)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (!_access.Enabled)
+    {
+        <h1 class="h3">Events</h1>
+        <p class="text-muted">EventHub isn't turned on for this group.</p>
+    }
+    else if (!_access.Has(EventHubManifest.Keys.Manage))
+    {
+        <h1 class="h3">Events</h1>
+        <p class="text-muted">Only this group's admins can manage events. @(_access.SignedIn ? "" : "Please log in.")</p>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h1 class="h3 mb-0">Events</h1>
+                <div class="text-muted small">@_access.OrganizationName · <a href="/tools/eventhub/help">How EventHub works</a></div>
+            </div>
+            <a class="btn btn-primary" href="/events/manage/new"><i class="fa-solid fa-plus me-1"></i>New event</a>
+        </div>
+
+        @if (_events.Count == 0)
+        {
+            <div class="card"><div class="card-body text-muted">No events yet. Add your first one with <strong>New event</strong>.</div></div>
+        }
+        else
+        {
+            @foreach (var group in new[] { ("Coming up", _upcoming), ("Past", _past) })
+            {
+                @if (group.Item2.Count > 0)
+                {
+                    <h2 class="h6 text-uppercase text-muted mt-4">@group.Item1</h2>
+                    <div class="list-group">
+                        @foreach (var ev in group.Item2)
+                        {
+                            <a class="list-group-item list-group-item-action" href="/events/manage/@ev.Id">
+                                <div class="d-flex justify-content-between flex-wrap gap-2">
+                                    <strong>@ev.Title</strong>
+                                    <StatusBadge Status="ev.Status" />
+                                </div>
+                                <div class="small text-muted">
+                                    @ev.StartsAt.ToString("ddd, MMM d, yyyy · h:mm tt")@(ev.Location is null ? "" : $" · {ev.Location}")
+                                    @if (ev.Tools.Count > 0)
+                                    {
+                                        <span> · Tools: @string.Join(", ", ev.Tools.Select(t => t.ToolName))</span>
+                                    }
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
+            }
+        }
+    }
+</div>
+
+@code {
+    private ToolAccessResult? _access;
+    private List<Event> _events = [];
+    private List<Event> _upcoming = [];
+    private List<Event> _past = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _access = await ToolAccess.ForCurrentSiteAsync(EventHubManifest.Name);
+        if (_access.Has(EventHubManifest.Keys.Manage) && _access.OrganizationId is { } orgId)
+        {
+            _events = await Events.ListAsync(orgId, includeDrafts: true);
+            var today = DateTime.Today;
+            _upcoming = _events.Where(e => (e.EndsAt ?? e.StartsAt) >= today).ToList();
+            _past = _events.Where(e => (e.EndsAt ?? e.StartsAt) < today).OrderByDescending(e => e.StartsAt).ToList();
+        }
+    }
+}

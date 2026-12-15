@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SiteEngine.Data;
 using SiteEngine.Identity;
+using SiteEngine.Tools;
 using WebApp.Authentication;
 using WebApp.Components;
 using WebApp.Models;
@@ -16,6 +17,15 @@ var builder = WebApplication.CreateBuilder(args);
 // ------------------------------------------------------------
 builder.Services.AddRazorComponents()
 	.AddInteractiveServerComponents();
+
+// ------------------------------------------------------------
+// Tools (md/ToolsArchitecture.md): found from the assemblies this build
+// lists with [ToolAssembly]; each registers its own services.
+// ------------------------------------------------------------
+var toolRegistry = ToolRegistry.FromHostAssembly(typeof(Program).Assembly);
+builder.Services.AddSingleton(toolRegistry);
+foreach (var tool in toolRegistry.Tools)
+	tool.Manifest.RegisterServices(builder.Services);
 
 // ------------------------------------------------------------
 // Always-safe services (available in setup + runtime)
@@ -32,6 +42,7 @@ builder.Services.AddScoped<SetupService>();
 // Nothing downstream re-reads IConfiguration or the file to decide this.
 // ------------------------------------------------------------
 builder.Services.AddSingleton<SetupConnectionStringProvider>();
+builder.Services.AddSingleton<IConnectionStringSource>(sp => sp.GetRequiredService<SetupConnectionStringProvider>());
 
 // Process-lifetime diagnostics (last startup validation, last test email) shown
 // on the Global Admin > System Settings > Database Connection / Email Server pages.
@@ -128,6 +139,8 @@ builder.Services.AddScoped<SiteContext>();
 builder.Services.AddSingleton<SearchIndexingPolicy>();
 builder.Services.AddSingleton<SiteNoticeService>();
 builder.Services.AddScoped<SiteRoleResolver>();
+builder.Services.AddScoped<IToolAccess, ToolAccess>();
+builder.Services.AddScoped<OrganizationToolService>();
 
 // ------------------------------------------------------------
 // Graceful publish: update-warning banner and connected-user count
@@ -231,6 +244,20 @@ using (var startupScope = app.Services.CreateScope())
 				// still needs it, e.g. to add the built-in Community group type
 				// or move legacy site links (see SeedData).
 				SiteEngine.Data.SeedData.EnsureSeedData(startupDb);
+
+				// Tools with their own tables, each in its own schema. One failing
+				// doesn't stop the others or the site.
+				foreach (var toolDb in startupScope.ServiceProvider.GetServices<IToolDatabase>())
+				{
+					try
+					{
+						await toolDb.MigrateAsync();
+					}
+					catch (Exception ex)
+					{
+						startupLogger.LogError(ex, "Updating the {Tool} tool's tables failed.", toolDb.ToolName);
+					}
+				}
 			}
 			catch (Exception ex)
 			{
@@ -328,13 +355,34 @@ app.UseAntiforgery();
 // Razor Components endpoint
 // ------------------------------------------------------------
 app.MapRazorComponents<App>()
-	.AddInteractiveServerRenderMode();
+	.AddInteractiveServerRenderMode()
+	.AddAdditionalAssemblies([.. toolRegistry.Assemblies]);
 
 
 // ------------------------------------------------------------
 // Health endpoint for setup restart detection
 // ------------------------------------------------------------
 app.MapGet("/health", () => Results.Ok("OK"));
+
+// ------------------------------------------------------------
+// Public list of tools, from each tool's about.md (md/ToolsArchitecture.md
+// §7a). Read by other sites (delfraisse.com) to show summary cards that
+// link back here. Only tools whose about.md says listed: true.
+// ------------------------------------------------------------
+app.MapGet("/api/tools", (HttpContext context, ToolRegistry registry) =>
+{
+	var origin = $"{context.Request.Scheme}://{context.Request.Host}";
+	context.Response.Headers.CacheControl = "public, max-age=900";
+	return Results.Json(registry.Tools.Where(t => t.Listed).Select(t => new
+	{
+		name = t.Manifest.DisplayName,
+		summary = t.About!.Get("summary"),
+		status = t.About.Get("status"),
+		category = t.About.Get("category") ?? t.Manifest.Category,
+		url = $"{origin}/tools/{t.PageSlug}",
+		imageUrl = t.About.Get("image") is { Length: > 0 } image ? $"{origin}{image}" : null,
+	}));
+}).AllowAnonymous();
 
 // ------------------------------------------------------------
 // Deploy announces an update: show the countdown banner on every open page

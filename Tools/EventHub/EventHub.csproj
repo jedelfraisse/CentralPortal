@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- A Central Portal tool (md/ToolsArchitecture.md). References SiteEngine
+       only, never WebApp. WebApp references this project with Tool="true". -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\SiteEngine\SiteEngine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Public page (/tools/eventhub) and getting-started help, shipped inside the DLL. -->
+  <ItemGroup>
+    <EmbeddedResource Include="about.md" LogicalName="about.md" />
+    <EmbeddedResource Include="help.md" LogicalName="help.md" />
+    <None Remove="README.md" />
+  </ItemGroup>
+
+</Project>

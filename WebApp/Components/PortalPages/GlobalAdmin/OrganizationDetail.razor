@@ -3,7 +3,8 @@
    - What is this community, where does it sit in the hierarchy, and is it public?
    - Which groups belong to it, and which organizations have access to it?
    - Does it have its own website, and how do I give it one?
-   - Where do we stand reaching out to it (Outreach)? *@
+   - Where do we stand reaching out to it (Outreach)?
+   - Which tools does it have turned on? *@
 @layout OrganizationsLayout
 @using SiteEngine.Entities
 @using SiteEngine.Enums
@@ -72,6 +73,11 @@ else
         <li class="nav-item">
             <button type="button" class="nav-link @(_activeTab == Tab.Outreach ? "active" : "")" @onclick='() => _activeTab = Tab.Outreach'>
                 Outreach
+            </button>
+        </li>
+        <li class="nav-item">
+            <button type="button" class="nav-link @(_activeTab == Tab.Tools ? "active" : "")" @onclick='() => _activeTab = Tab.Tools'>
+                Tools
             </button>
         </li>
     </ul>
@@ -263,12 +269,16 @@ else
     {
         <OutreachPanel OrganizationId="_org.Id" />
     }
+    else if (_activeTab == Tab.Tools)
+    {
+        <ToolsPanel OrganizationId="_org.Id" />
+    }
 }
 
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    private enum Tab { Description, GeneralInfo, Website, Outreach }
+    private enum Tab { Description, GeneralInfo, Website, Outreach, Tools }
     private Tab _activeTab = Tab.Description;
 
     // ?tab=website opens a tab directly (+ Site sends people here).

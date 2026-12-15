@@ -1,0 +1,83 @@
+@* Questions this panel answers:
+   - Which tools does this group have turned on?
+   - Can I turn one on, and if not, what's missing first?
+   The "Tools" tab on OrganizationDetail (md/ToolsArchitecture.md §3). *@
+@using WebApp.Services
+@inject OrganizationToolService OrganizationTools
+
+<div style="max-width: 820px;">
+    <p class="text-muted small">
+        A tool does nothing for a group until it's turned on here. For now, most tools are only for groups whose
+        website we host. Turning a tool off keeps its data and settings, so turning it back on picks up where it was.
+    </p>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+
+    @if (_tools is null)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+    else if (_tools.Count == 0)
+    {
+        <p class="text-muted">No tools are in this version of Central Portal yet.</p>
+    }
+    else
+    {
+        <ul class="list-group">
+            @foreach (var state in _tools)
+            {
+                var tool = state.Tool;
+                var id = $"tool-{tool.Name}";
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+                        <div>
+                            <i class="@tool.Manifest.IconClass me-2" aria-hidden="true"></i>
+                            <label class="fw-semibold" for="@id">@tool.Manifest.DisplayName</label>
+                            <span class="text-muted small ms-1">@tool.Manifest.Category · v@(tool.Manifest.Version)</span>
+                            @if (tool.About?.Get("summary") is { } summary)
+                            {
+                                <div class="small">@summary</div>
+                            }
+                            @if (tool.Manifest.Requires.Count > 0)
+                            {
+                                <div class="small text-muted">Needs: @string.Join(", ", tool.Manifest.Requires)</div>
+                            }
+                            @if (state.Blocked is not null)
+                            {
+                                <div class="small text-warning-emphasis">@state.Blocked</div>
+                            }
+                            <div class="small"><a href="/tools/@tool.PageSlug" target="_blank">About</a> · <a href="/tools/@tool.PageSlug/help" target="_blank">Help</a></div>
+                        </div>
+                        <div class="form-check form-switch m-0">
+                            <input id="@id" class="form-check-input" type="checkbox" role="switch"
+                                   checked="@state.Enabled" disabled="@(_saving || state.Blocked is not null)"
+                                   @onchange="e => SetAsync(tool.Name, e.Value is true)" />
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid OrganizationId { get; set; }
+
+    private List<OrganizationToolService.ToolState>? _tools;
+    private bool _saving;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync() =>
+        _tools = await OrganizationTools.ListAsync(OrganizationId);
+
+    private async Task SetAsync(string toolName, bool enabled)
+    {
+        _saving = true;
+        _error = await OrganizationTools.SetEnabledAsync(OrganizationId, toolName, enabled);
+        _tools = await OrganizationTools.ListAsync(OrganizationId);
+        _saving = false;
+    }
+}

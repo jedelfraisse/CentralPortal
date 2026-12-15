@@ -3,6 +3,8 @@
    - What tools does Central Portal offer, or plan to?
    - What could my group use them for?
    - Can my group suggest a tool it needs? *@
+@using SiteEngine.Tools
+@inject ToolRegistry Registry
 
 <PageTitle>Tools — Central Portal</PageTitle>
 
@@ -13,6 +15,27 @@
             Tools add more on top, and each group turns on only the ones it needs.
         </Subtitle>
     </PageHero>
+
+    @if (_built.Count > 0)
+    {
+        <section>
+            <h2 class="cp-section-title">Being built now</h2>
+            <p class="cp-section-lead">
+                Groups whose website we host can ask for these to be turned on.
+            </p>
+            <div class="cp-grid">
+                @foreach (var tool in _built)
+                {
+                    <a class="cp-card text-reset text-decoration-none" href="/tools/@tool.PageSlug">
+                        <span class="cp-icon-tile"><i class="@tool.Manifest.IconClass" aria-hidden="true"></i></span>
+                        <h3>@tool.Manifest.DisplayName</h3>
+                        <p>@tool.About!.Get("summary")</p>
+                        <span class="cp-tag cp-tag--soon">@(tool.About.Get("status") ?? "In development")</span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
 
     <section>
         <h2 class="cp-section-title">On the way</h2>
@@ -42,3 +65,10 @@
         </p>
     </section>
 </div>
+
+@code {
+    private List<RegisteredTool> _built = [];
+
+    protected override void OnInitialized() =>
+        _built = Registry.Tools.Where(t => t.Listed).ToList();
+}

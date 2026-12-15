@@ -84,6 +84,12 @@ public class SetupService
 		// AppDbContext created after this line (factory or DI-scoped) sees it
 		// immediately — no file re-read, no IConfiguration reload to wait on.
 		_connectionProvider.Set(cs);
+
+		// Tools with their own tables (SiteEngine/Tools/ToolDatabase.cs) read the
+		// connection string just published, so they go after it.
+		using var toolScope = _scopeFactory.CreateScope();
+		foreach (var toolDb in toolScope.ServiceProvider.GetServices<SiteEngine.Tools.IToolDatabase>())
+			await toolDb.MigrateAsync();
 	}
 
 	// ------------------------------------------------------------

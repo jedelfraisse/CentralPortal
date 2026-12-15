@@ -1,6 +1,7 @@
 @page "/admin"
 @* Questions this page answers:
    - How does this site look (branding, colors, logo)?
+   - Which tools does this group have, and where do I use them?
    - How do I change its branding or regenerate its PTA logo? *@
 @using System.Security.Claims
 @using SiteEngine.Entities
@@ -11,6 +12,8 @@
 @inject NavigationManager NavigationManager
 @inject SiteRoleResolver SiteRoleResolver
 @inject SiteAdminService SiteAdminService
+@inject SiteEngine.Tools.ToolRegistry ToolRegistry
+@inject SiteEngine.Tools.IToolAccess ToolAccess
 
 <PageTitle>Site Admin</PageTitle>
 
@@ -36,6 +39,25 @@
             </header>
             <AdminPageHeader Title="@_site.SiteName" Description="Logos and branding for this site." />
             <div>
+
+            @if (_tools.Count > 0)
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h6 class="card-title">Tools</h6>
+                        <ul class="list-unstyled mb-0">
+                            @foreach (var tool in _tools)
+                            {
+                                <li class="mb-1">
+                                    <i class="@tool.Manifest.IconClass me-2" aria-hidden="true"></i>
+                                    <a href="@tool.Manifest.AdminHref">@tool.Manifest.DisplayName</a>
+                                    <a class="small ms-2" href="/tools/@tool.PageSlug/help">Help</a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
 
             <div class="card shadow-sm mb-4">
                 <div class="card-body">
@@ -96,6 +118,8 @@
     private bool _generating;
     private string? _generateError;
 
+    private readonly List<SiteEngine.Tools.RegisteredTool> _tools = [];
+
     protected override async Task OnInitializedAsync()
     {
         var user = AuthState is null ? null : (await AuthState).User;
@@ -114,6 +138,10 @@
         {
             var role = await SiteRoleResolver.ResolveAsync(identityUserId, _site.Id);
             _hasAccess = role >= SiteRole.SiteAdmin;
+            if (_hasAccess)
+                foreach (var tool in ToolRegistry.Tools.Where(t => t.Manifest.AdminHref is not null))
+                    if ((await ToolAccess.ForCurrentSiteAsync(tool.Name)).Enabled)
+                        _tools.Add(tool);
         }
 
         _loaded = true;

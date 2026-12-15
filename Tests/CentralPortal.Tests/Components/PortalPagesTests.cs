@@ -27,6 +27,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Services.AddSingleton<DashboardService>();
 		Services.AddSingleton<FastInfoService>();
 		Services.AddSingleton<TerminologyService>();
+		Services.AddSingleton(SiteEngine.Tools.ToolRegistry.FromHostAssembly(typeof(WebApp.Services.ToolAccess).Assembly));
 	}
 
 	void IDisposable.Dispose()
@@ -78,6 +79,8 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 
 		Assert.NotNull(cut.Find(".cp-hero"));
 		Assert.Contains("GiveBacks Membership Import Tool", cut.Markup);
+		Assert.Contains("EventHub", cut.Markup);
+		Assert.NotNull(cut.Find("a.cp-card[href='/tools/eventhub']"));
 		Assert.Equal(cut.FindAll(".cp-card").Count, cut.FindAll(".cp-tag--soon").Count);
 	}
 

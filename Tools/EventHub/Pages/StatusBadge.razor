@@ -1,0 +1,16 @@
+@switch (Status)
+{
+    case EventStatus.Draft:
+        <span class="badge text-bg-secondary">Draft</span>
+        break;
+    case EventStatus.Published:
+        <span class="badge text-bg-success">Published</span>
+        break;
+    case EventStatus.Cancelled:
+        <span class="badge text-bg-danger">Cancelled</span>
+        break;
+}
+
+@code {
+    [Parameter] public EventStatus Status { get; set; }
+}
