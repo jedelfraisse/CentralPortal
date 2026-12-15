@@ -88,10 +88,10 @@ public class RoleServiceTests : IDisposable
 	}
 
 	[Fact]
-	public async Task Assigning_needs_an_account_and_a_role_of_this_group()
+	public async Task Assigning_needs_an_email_and_a_role_of_this_group()
 	{
 		var premade = await PremadeAsync("Treasurer", SiteRole.Officer);
-		Assert.False((await _roles.AssignAsync(_org, "nobody@example.com", new(null, premade, null))).Success);
+		Assert.False((await _roles.AssignAsync(_org, "not an email", new(null, premade, null))).Success);
 
 		_db.AddUser("t@example.com");
 		var otherType = _db.AddOrganizationType("Scouts");

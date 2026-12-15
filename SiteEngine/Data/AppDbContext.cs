@@ -18,7 +18,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
 	public DbSet<PortalConfig> PortalConfigs => Set<PortalConfig>();
 	public DbSet<Site> Sites => Set<Site>();
-	public DbSet<SiteUser> SiteUsers => Set<SiteUser>();
+	public DbSet<Person> People => Set<Person>();
 	public DbSet<CustomRole> CustomRoles => Set<CustomRole>();
 	public DbSet<OrganizationRole> OrganizationRoles => Set<OrganizationRole>();
 	public DbSet<PlatformRole> PlatformRoles => Set<PlatformRole>();
@@ -201,24 +201,35 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 		});
 
 		// ---------------------------
-		// SiteUser
+		// Person
 		// ---------------------------
-		modelBuilder.Entity<SiteUser>(entity =>
+		modelBuilder.Entity<Person>(entity =>
 		{
-			entity.ToTable("SiteUsers");
+			entity.ToTable("People");
 			entity.HasKey(x => x.Id);
 
 			entity.Property(x => x.FirstName).HasMaxLength(128).IsRequired();
 			entity.Property(x => x.LastName).HasMaxLength(128).IsRequired();
 			entity.Property(x => x.DisplayName).HasMaxLength(256).IsRequired();
 
-			entity.Property(x => x.PreferredEmail).HasMaxLength(255);
+			entity.Property(x => x.Email).HasMaxLength(255);
 			entity.Property(x => x.Phone).HasMaxLength(32);
 
+			// An Account is linked to at most one Person.
 			entity.HasOne(x => x.IdentityUser)
 				.WithMany()
 				.HasForeignKey(x => x.IdentityUserId)
 				.OnDelete(DeleteBehavior.Cascade);
+			entity.HasIndex(x => x.IdentityUserId).IsUnique().HasFilter("[IdentityUserId] IS NOT NULL");
+
+			// One record per email among people without an account; an account
+			// holder is found by their account (PersonService.ForEmailAsync).
+			entity.HasIndex(x => x.Email).IsUnique().HasFilter("[Email] IS NOT NULL AND [IdentityUserId] IS NULL");
+
+			entity.HasOne<Organization>()
+				.WithMany()
+				.HasForeignKey(x => x.AddedByOrganizationId)
+				.OnDelete(DeleteBehavior.NoAction);
 		});
 
 		// ---------------------------
@@ -268,9 +279,9 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 				.HasForeignKey(x => x.OrganizationId)
 				.OnDelete(DeleteBehavior.Cascade);
 
-			entity.HasOne(x => x.SiteUser)
+			entity.HasOne(x => x.Person)
 				.WithMany()
-				.HasForeignKey(x => x.SiteUserId)
+				.HasForeignKey(x => x.PersonId)
 				.OnDelete(DeleteBehavior.Cascade);
 
 			entity.HasOne(x => x.CustomRole)
@@ -291,11 +302,11 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 		{
 			entity.ToTable("PlatformRoles");
 			entity.HasKey(x => x.Id);
-			entity.HasIndex(x => new { x.SiteUserId, x.Role }).IsUnique();
+			entity.HasIndex(x => new { x.PersonId, x.Role }).IsUnique();
 
-			entity.HasOne(x => x.SiteUser)
+			entity.HasOne(x => x.Person)
 				.WithMany()
-				.HasForeignKey(x => x.SiteUserId)
+				.HasForeignKey(x => x.PersonId)
 				.OnDelete(DeleteBehavior.Cascade);
 		});
 
@@ -310,9 +321,9 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.PositionName).HasMaxLength(128).IsRequired();
 			entity.Property(x => x.SchoolYear).HasMaxLength(16).IsRequired();
 
-			entity.HasOne(x => x.SiteUser)
+			entity.HasOne(x => x.Person)
 				.WithMany()
-				.HasForeignKey(x => x.SiteUserId)
+				.HasForeignKey(x => x.PersonId)
 				.OnDelete(DeleteBehavior.Cascade);
 
 			entity.HasOne(x => x.Organization)

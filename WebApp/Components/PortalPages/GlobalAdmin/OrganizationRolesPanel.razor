@@ -54,18 +54,22 @@
 
         @* ---------------- Adding someone ---------------- *@
         <p class="text-muted small mb-2">
-            People only get actions through a role.
+            People only get actions through a role. They don't need an account yet: when they first sign in with that email, it's theirs.
             @if (cycles.HasCycles)
             {
                 <span>Roles are given for one @(cycles.CycleName ?? "cycle"), or ongoing until removed (for a Principal or staff).</span>
             }
         </p>
         <div class="row g-2 align-items-end mb-2">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label class="form-label" for="assign-email">Email</label>
                 <input id="assign-email" class="form-control form-control-sm" @bind="_assignEmail" placeholder="treasurer@example.com" />
             </div>
-            <div class="col-md-4">
+            <div class="col-md-2">
+                <label class="form-label" for="assign-name">Name <span class="text-muted small">(if new)</span></label>
+                <input id="assign-name" class="form-control form-control-sm" @bind="_assignName" placeholder="Pat Lee" />
+            </div>
+            <div class="col-md-3">
                 <label class="form-label" for="assign-role">Role</label>
                 <select id="assign-role" class="form-select form-select-sm" value="@_assignRole" @onchange="e => PickRole(e.Value as string)">
                     <option value="">Pick a role…</option>
@@ -128,7 +132,7 @@
                 @foreach (var h in shown)
                 {
                     <tr class="@(h.Counts ? "" : "text-muted")">
-                        <td>@h.DisplayName @if (h.DisplayName != h.Email) { <span class="text-muted small">@h.Email</span> }</td>
+                        <td>@h.DisplayName @if (h.DisplayName != h.Email) { <span class="text-muted small">@h.Email</span> }@if (!h.HasAccount) { <span class="badge text-bg-light border ms-1" title="Their account connects when they first sign in with this email.">hasn't signed in yet</span> }</td>
                         <td>@h.RoleName</td>
                         <td>
                             @h.CycleLabel
@@ -297,6 +301,7 @@
     private Sub _sub = Sub.People;
 
     private string _assignEmail = "";
+    private string _assignName = "";
     private string _assignRole = "";
     private string _assignTerm = "";
     private bool _showEarlier;
@@ -378,9 +383,10 @@
             _error = "Pick a role.";
             return;
         }
-        await Run(() => RoleService.AssignAsync(OrganizationId, _assignEmail, choice, Term()));
+        await Run(() => RoleService.AssignAsync(OrganizationId, _assignEmail, choice, Term(), _assignName));
         if (_error is null)
             _assignEmail = "";
+            _assignName = "";
     }
 
     private Task UnassignAsync(Guid id) => Run(() => RoleService.UnassignAsync(OrganizationId, id));

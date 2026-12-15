@@ -37,11 +37,11 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory, TimePro
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
-		var siteUserId = await SiteUserIdAsync(db, identityUserId, cancellationToken);
-		if (siteUserId is null)
+		var personId = await PersonIdAsync(db, identityUserId, cancellationToken);
+		if (personId is null)
 			return SiteRole.Viewer;
 
-		var platformRole = await PlatformRoleAsync(db, siteUserId.Value, cancellationToken);
+		var platformRole = await PlatformRoleAsync(db, personId.Value, cancellationToken);
 		if (platformRole == SiteRole.SuperAdmin || siteId == SeedData.DefaultPortalSiteId)
 			return platformRole;
 
@@ -52,7 +52,7 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory, TimePro
 
 		return organizationId is null
 			? SiteRole.Viewer
-			: await OrganizationRoleAsync(db, siteUserId.Value, organizationId.Value, cancellationToken);
+			: await OrganizationRoleAsync(db, personId.Value, organizationId.Value, cancellationToken);
 	}
 
 	// The same rules for an Organization directly (it may have no website).
@@ -60,32 +60,32 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory, TimePro
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
-		var siteUserId = await SiteUserIdAsync(db, identityUserId, cancellationToken);
-		if (siteUserId is null)
+		var personId = await PersonIdAsync(db, identityUserId, cancellationToken);
+		if (personId is null)
 			return SiteRole.Viewer;
 
-		if (await PlatformRoleAsync(db, siteUserId.Value, cancellationToken) == SiteRole.SuperAdmin)
+		if (await PlatformRoleAsync(db, personId.Value, cancellationToken) == SiteRole.SuperAdmin)
 			return SiteRole.SuperAdmin;
 
-		return await OrganizationRoleAsync(db, siteUserId.Value, organizationId, cancellationToken);
+		return await OrganizationRoleAsync(db, personId.Value, organizationId, cancellationToken);
 	}
 
-	private static Task<Guid?> SiteUserIdAsync(AppDbContext db, string identityUserId, CancellationToken cancellationToken) =>
-		db.SiteUsers
+	private static Task<Guid?> PersonIdAsync(AppDbContext db, string identityUserId, CancellationToken cancellationToken) =>
+		db.People
 			.Where(u => u.IdentityUserId == identityUserId)
 			.Select(u => (Guid?)u.Id)
 			.FirstOrDefaultAsync(cancellationToken);
 
-	private static async Task<SiteRole> PlatformRoleAsync(AppDbContext db, Guid siteUserId, CancellationToken cancellationToken)
+	private static async Task<SiteRole> PlatformRoleAsync(AppDbContext db, Guid personId, CancellationToken cancellationToken)
 	{
 		var roles = await db.PlatformRoles
-			.Where(r => r.SiteUserId == siteUserId)
+			.Where(r => r.PersonId == personId)
 			.Select(r => r.Role)
 			.ToListAsync(cancellationToken);
 		return roles.Count > 0 ? roles.Max() : SiteRole.Viewer;
 	}
 
-	private async Task<SiteRole> OrganizationRoleAsync(AppDbContext db, Guid siteUserId, Guid organizationId, CancellationToken cancellationToken)
+	private async Task<SiteRole> OrganizationRoleAsync(AppDbContext db, Guid personId, Guid organizationId, CancellationToken cancellationToken)
 	{
 		// Organizations whose admins are admins here: this one's
 		// Administrative grants.
@@ -96,7 +96,7 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory, TimePro
 		// An assignment's level is its own (Member, Officer, Admin) or its
 		// role's: a premade role or one of the group's own (md/Roles.md).
 		var roles = await db.OrganizationRoles
-			.Where(r => r.SiteUserId == siteUserId
+			.Where(r => r.PersonId == personId
 				&& (r.OrganizationId == organizationId || grantingParents.Contains(r.OrganizationId)))
 			.Select(r => new
 			{
@@ -126,7 +126,7 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory, TimePro
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
 		var rows = await db.OrganizationRoles
-			.Where(r => r.OrganizationId == organizationId && r.SiteUser.IdentityUserId == identityUserId)
+			.Where(r => r.OrganizationId == organizationId && r.Person.IdentityUserId == identityUserId)
 			.Select(r => new { r.OperationalCycleId, Actions = r.TypeRole != null ? r.TypeRole.Actions : r.CustomRole != null ? r.CustomRole.Actions : null })
 			.ToListAsync(cancellationToken);
 		var counting = await RoleTerms.CountingCyclesAsync(db, [organizationId], _clock.GetUtcNow(), cancellationToken);

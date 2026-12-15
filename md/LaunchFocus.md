@@ -604,7 +604,7 @@ data sits on top of it._
    a cycle, show who held each role and let the group carry people forward,
    end their terms or leave seats empty. That rollover *is* the board handoff.
    Luxford had a version of this (current/next school year plus a transition step).
-2. **A Person is not an Account (§0c), then membership records.** Today a
+2. **A Person is not an Account (§0c), then membership records.** _Split done 2026-12-15: `Person` with an optional account, one per email, connected on first sign-in; roles can go to people who haven't signed up. Membership records are next._ Today a
    role needs someone who has signed in. Luxford's member list showed why that
    fails: students and many staff have no email, and some only a phone number.
    Split Person from Account before real members are loaded. Then add

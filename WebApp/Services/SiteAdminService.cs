@@ -298,7 +298,7 @@ public class SiteAdminService(
 
 		var userCount = await db.OrganizationRoles
 			.Where(r => r.Organization.SiteId == siteId)
-			.Select(r => r.SiteUserId)
+			.Select(r => r.PersonId)
 			.Distinct()
 			.CountAsync(cancellationToken);
 
@@ -323,13 +323,13 @@ public class SiteAdminService(
 		// Primary contacts in each group's counting cycle (RoleTerms).
 		var contactRows = await db.OrganizationRoles
 			.Where(r => r.Organization.SiteId != null && siteIds.Contains(r.Organization.SiteId.Value) && r.IsPrimaryContact)
-			.Select(r => new { r.OrganizationId, r.OperationalCycleId, SiteId = r.Organization.SiteId!.Value, r.SiteUser.DisplayName, r.SiteUser.PreferredEmail })
+			.Select(r => new { r.OrganizationId, r.OperationalCycleId, SiteId = r.Organization.SiteId!.Value, r.Person.DisplayName, r.Person.Email })
 			.ToListAsync(cancellationToken);
 		var counting = await SiteEngine.Identity.RoleTerms.CountingCyclesAsync(
 			db, contactRows.Select(r => r.OrganizationId).Distinct().ToList(), DateTimeOffset.UtcNow, cancellationToken);
 		var contactsBySite = contactRows
 			.Where(r => SiteEngine.Identity.RoleTerms.Counts(r.OrganizationId, r.OperationalCycleId, counting))
-			.Select(r => new { r.SiteId, r.DisplayName, r.PreferredEmail })
+			.Select(r => new { r.SiteId, r.DisplayName, r.Email })
 			.GroupBy(x => x.SiteId)
 			.ToDictionary(g => g.Key, g => g.First());
 
@@ -342,7 +342,7 @@ public class SiteAdminService(
 		var adminUserIdsBySite = (await db.OrganizationRoles
 			.Where(r => r.Organization.SiteId != null && siteIds.Contains(r.Organization.SiteId.Value)
 				&& r.Role != null && r.Role >= SiteRole.SiteAdmin)
-			.Select(r => new { SiteId = r.Organization.SiteId!.Value, r.SiteUser.IdentityUserId })
+			.Select(r => new { SiteId = r.Organization.SiteId!.Value, r.Person.IdentityUserId })
 			.ToListAsync(cancellationToken))
 			.GroupBy(x => x.SiteId)
 			.ToDictionary(g => g.Key, g => g.Select(x => x.IdentityUserId).ToHashSet());
@@ -371,7 +371,7 @@ public class SiteAdminService(
 
 			return new SiteActivity(
 				contact?.DisplayName,
-				contact?.PreferredEmail,
+				contact?.Email,
 				lastLoginBySite.ContainsKey(id) ? lastLogin : null,
 				lastAdminLoginBySite.ContainsKey(id) ? lastAdminLogin : null);
 		});

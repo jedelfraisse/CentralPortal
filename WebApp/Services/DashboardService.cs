@@ -52,7 +52,7 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
 		var rows = await db.OrganizationRoles
-			.Where(r => r.SiteUser.IdentityUserId == identityUserId)
+			.Where(r => r.Person.IdentityUserId == identityUserId)
 			.Select(r => new
 			{
 				r.OrganizationId,
@@ -191,7 +191,7 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 			.Select(u => new UserSummary(
 				u.Id,
 				u.Email ?? "",
-				db.SiteUsers.Where(su => su.IdentityUserId == u.Id).Select(su => su.DisplayName).FirstOrDefault() ?? "",
+				db.People.Where(su => su.IdentityUserId == u.Id).Select(su => su.DisplayName).FirstOrDefault() ?? "",
 				u.EmailConfirmed,
 				u.FirstLoginUtc,
 				u.LastLoginUtc,
@@ -213,7 +213,7 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 		{
 			var text = search.Trim();
 			query = query.Where(u => (u.Email ?? "").Contains(text)
-				|| db.SiteUsers.Any(su => su.IdentityUserId == u.Id && su.DisplayName.Contains(text)));
+				|| db.People.Any(su => su.IdentityUserId == u.Id && su.DisplayName.Contains(text)));
 		}
 
 		var total = await query.CountAsync(cancellationToken);
@@ -224,7 +224,7 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 			.Select(u => new UserSummary(
 				u.Id,
 				u.Email ?? "",
-				db.SiteUsers.Where(su => su.IdentityUserId == u.Id).Select(su => su.DisplayName).FirstOrDefault() ?? "",
+				db.People.Where(su => su.IdentityUserId == u.Id).Select(su => su.DisplayName).FirstOrDefault() ?? "",
 				u.EmailConfirmed,
 				u.FirstLoginUtc,
 				u.LastLoginUtc,

@@ -11,8 +11,8 @@ public class PlatformRole
 {
 	public Guid Id { get; set; } = Guid.NewGuid();
 
-	public Guid SiteUserId { get; set; }
-	public SiteUser SiteUser { get; set; } = null!;
+	public Guid PersonId { get; set; }
+	public Person Person { get; set; } = null!;
 
 	// SuperAdmin or SiteAdmin.
 	public SiteRole Role { get; set; }

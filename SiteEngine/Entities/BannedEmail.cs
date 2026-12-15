@@ -1,6 +1,6 @@
 namespace SiteEngine.Entities;
 
-// Deliberately independent of ApplicationUser/SiteUser — a ban is keyed by
+// Deliberately independent of ApplicationUser/Person — a ban is keyed by
 // email, not by an account row. RequestCodeAsync auto-creates an account for
 // any email that doesn't have one yet, so a ban tied to the account would be
 // erased the moment that account was deleted (or would never apply at all to

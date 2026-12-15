@@ -47,8 +47,10 @@ groups under it would need a `ParentAccessGrant` and isn't built.
 
 `OrganizationRole` rows: a person, a group, an Operational Cycle (or none, for
 **ongoing**), and one of an access level, a premade role or one of the
-group's own roles. Add and remove them on the group's Roles tab → People (the
-person needs an account first). A person's roles in every group are on the
+group's own roles. Add and remove them on the group's Roles tab → People. The
+person needn't have signed up: a new email gets a Person record (with the name,
+if given) shown as "hasn't signed in yet", and their account connects to it
+when they first sign in with that email (`PersonLookup`). A person's roles in every group are on the
 User Directory pop-up.
 
 ## Cycles

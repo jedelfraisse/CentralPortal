@@ -72,7 +72,7 @@ public sealed class TestDb : IDisposable
 		return site;
 	}
 
-	// Creates an Identity user plus its SiteUser profile; returns the Identity
+	// Creates an Identity user plus its Person profile; returns the Identity
 	// user id (what SiteRoleResolver takes).
 	public string AddUser(string email = "parent@example.com", string? displayName = null)
 	{
@@ -85,7 +85,7 @@ public sealed class TestDb : IDisposable
 			NormalizedEmail = email.ToUpperInvariant(),
 		};
 		db.Users.Add(identity);
-		db.SiteUsers.Add(new SiteUser { IdentityUser = identity, DisplayName = displayName ?? email });
+		db.People.Add(new Person { IdentityUser = identity, Email = email.ToLowerInvariant(), DisplayName = displayName ?? email });
 		db.SaveChanges();
 		return identity.Id;
 	}
@@ -99,7 +99,7 @@ public sealed class TestDb : IDisposable
 			using var db = CreateContext();
 			db.PlatformRoles.Add(new PlatformRole
 			{
-				SiteUserId = db.SiteUsers.Single(u => u.IdentityUserId == identityUserId).Id,
+				PersonId = db.People.Single(u => u.IdentityUserId == identityUserId).Id,
 				Role = role,
 			});
 			db.SaveChanges();
@@ -116,7 +116,7 @@ public sealed class TestDb : IDisposable
 		db.OrganizationRoles.Add(new OrganizationRole
 		{
 			OrganizationId = organizationId,
-			SiteUserId = db.SiteUsers.Single(u => u.IdentityUserId == identityUserId).Id,
+			PersonId = db.People.Single(u => u.IdentityUserId == identityUserId).Id,
 			Role = role,
 			OperationalCycleId = cycleId,
 		});

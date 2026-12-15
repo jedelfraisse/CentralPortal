@@ -9,7 +9,7 @@ namespace SiteEngine.Identity;
 // site's roles are its Organization's (SiteRoleResolver). Access to another
 // Organization comes only from a ParentAccessGrant, never by cascade.
 //
-// SiteUserId will become PersonId when Person splits from Account
+// PersonId will become PersonId when Person splits from Account
 // (CLAUDE.md §0c); nothing else here needs re-keying for that.
 // Global Admin and Portal admin are PlatformRole rows, not these.
 public class OrganizationRole
@@ -19,8 +19,8 @@ public class OrganizationRole
 	public Guid OrganizationId { get; set; }
 	public Organization Organization { get; set; } = null!;
 
-	public Guid SiteUserId { get; set; }
-	public SiteUser SiteUser { get; set; } = null!;
+	public Guid PersonId { get; set; }
+	public Person Person { get; set; } = null!;
 
 	// Exactly one of: an access level on its own (Member, Officer, Admin), a
 	// premade role from the group's type, or one of the group's own roles.

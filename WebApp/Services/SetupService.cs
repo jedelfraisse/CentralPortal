@@ -200,18 +200,10 @@ public class SetupService
 		// setting the IdentityUser navigation would make db's change tracker treat
 		// it as a new, untracked entity and try to INSERT it again on SaveChanges,
 		// colliding with the row Identity already wrote (duplicate primary key).
-		var siteUser = new SiteUser
-		{
-			IdentityUserId = identityUser.Id,
-			DisplayName = displayName,
-			FirstName = displayName,
-			LastName = "",
-			PreferredEmail = email,
-			CreatedAtUtc = DateTimeOffset.UtcNow,
-			UpdatedAtUtc = DateTimeOffset.UtcNow
-		};
-
-		db.SiteUsers.Add(siteUser);
+		var person = await PersonLookup.ForNewAccountAsync(db, identityUser.Id, email);
+		person.DisplayName = displayName;
+		person.FirstName = displayName;
+		person.LastName = "";
 
 		try
 		{
@@ -219,14 +211,14 @@ public class SetupService
 		}
 		catch (DbUpdateException ex)
 		{
-			_logger.LogError(ex, "Failed to save SiteUser for {Email}: {InnerMessage}",
+			_logger.LogError(ex, "Failed to save Person for {Email}: {InnerMessage}",
 				email, ex.InnerException?.Message ?? ex.Message);
 			throw;
 		}
 
 		// Global Admin and Portal admin: platform roles, not roles in any Organization.
-		db.PlatformRoles.Add(new PlatformRole { SiteUserId = siteUser.Id, Role = SiteRole.SuperAdmin });
-		db.PlatformRoles.Add(new PlatformRole { SiteUserId = siteUser.Id, Role = SiteRole.SiteAdmin });
+		db.PlatformRoles.Add(new PlatformRole { PersonId = person.Id, Role = SiteRole.SuperAdmin });
+		db.PlatformRoles.Add(new PlatformRole { PersonId = person.Id, Role = SiteRole.SiteAdmin });
 
 		await db.SaveChangesAsync();
 

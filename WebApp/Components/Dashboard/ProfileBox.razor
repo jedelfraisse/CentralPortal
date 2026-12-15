@@ -64,9 +64,9 @@
         if (string.IsNullOrEmpty(_identityUserId))
             return;
 
-        var siteUser = await ProfileService.GetByIdentityUserIdAsync(_identityUserId);
-        if (siteUser is not null)
-            _displayName = siteUser.DisplayName;
+        var person = await ProfileService.GetByIdentityUserIdAsync(_identityUserId);
+        if (person is not null)
+            _displayName = person.DisplayName;
 
         _loaded = true;
     }

@@ -104,15 +104,15 @@ public class SetupStateService
 			if (status.HasAdminUser)
 			{
 				var adminRole = db.PlatformRoles
-					.Include(r => r.SiteUser)
+					.Include(r => r.Person)
 					.Where(r => r.Role == SiteRole.SuperAdmin || r.Role == SiteRole.SiteAdmin)
 					.OrderBy(r => r.CreatedAtUtc)
 					.FirstOrDefault();
 
-				if (adminRole?.SiteUser != null)
+				if (adminRole?.Person != null)
 				{
-					status.AdminEmail = adminRole.SiteUser.PreferredEmail;
-					status.AdminName = adminRole.SiteUser.DisplayName;
+					status.AdminEmail = adminRole.Person.Email;
+					status.AdminName = adminRole.Person.DisplayName;
 				}
 			}
 		}

@@ -6,8 +6,8 @@ public class BoardPosition
 {
 	public Guid Id { get; set; } = Guid.NewGuid();
 
-	public Guid SiteUserId { get; set; }
-	public SiteUser SiteUser { get; set; } = null!;
+	public Guid PersonId { get; set; }
+	public Person Person { get; set; } = null!;
 
 	// Board positions belong to the Organization, like its roles.
 	public Guid OrganizationId { get; set; }

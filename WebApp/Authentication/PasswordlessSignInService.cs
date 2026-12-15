@@ -73,11 +73,9 @@ public class PasswordlessSignInService(
 			// will try to re-insert the ApplicationUser row that CreateAsync
 			// just committed.
 			await using var db = await _dbFactory.CreateDbContextAsync();
-			db.SiteUsers.Add(new SiteUser
-			{
-				IdentityUserId = user.Id,
-				PreferredEmail = normalizedEmail
-			});
+			// A group may already have added this email (a role, a membership):
+			// connect to that record instead of starting another (PersonLookup).
+			await PersonLookup.ForNewAccountAsync(db, user.Id, normalizedEmail);
 			await db.SaveChangesAsync();
 		}
 
@@ -146,14 +144,14 @@ public class PasswordlessSignInService(
 
 		await _loginTracking.RecordLoginAsync(user.Id, _siteContext.CurrentSite?.Id, ipAddress, userAgent, referrer);
 
-		var siteUser = await _profileService.GetByIdentityUserIdAsync(user.Id);
-		var requiresProfileCompletion = !ProfileService.IsComplete(siteUser);
+		var person = await _profileService.GetByIdentityUserIdAsync(user.Id);
+		var requiresProfileCompletion = !ProfileService.IsComplete(person);
 
 		SiteRole? membershipRole = null;
-		if (siteUser is not null && _siteContext.CurrentSite is not null && !_siteContext.IsAdminContext)
+		if (person is not null && _siteContext.CurrentSite is not null && !_siteContext.IsAdminContext)
 		{
 			var membership = await _membershipLookup.FindCurrentMembershipAsync(
-				_siteContext.CurrentSite.Id, siteUser.Id);
+				_siteContext.CurrentSite.Id, person.Id);
 
 			if (membership is not null)
 				membershipRole = membership.Role ?? SiteRole.Member;

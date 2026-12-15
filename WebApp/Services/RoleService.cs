@@ -174,8 +174,9 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 		Guid? CopiedFromId, string? CopiedFromName, PremadeChanges? Changes, int HolderCount, bool IsOngoing);
 
 	// One assignment. CycleId null: ongoing. Counts: whether it applies now.
+	// HasAccount: false until they first sign in with that email.
 	public sealed record HolderView(Guid AssignmentId, string Email, string DisplayName, string RoleName,
-		Guid? CycleId, string CycleLabel, DateTimeOffset? CycleStart, bool Counts);
+		Guid? CycleId, string CycleLabel, DateTimeOffset? CycleStart, bool Counts, bool HasAccount = true);
 
 	public sealed record OrganizationRoles(Guid OrganizationId, int TypeId, string TypeName,
 		List<RoleView> Premade, List<OwnRoleView> Own, List<HolderView> Holders, CycleService.GroupCycles Cycles);
@@ -207,8 +208,9 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 				a.Id, a.Role, a.TypeRoleId, a.CustomRoleId, a.OperationalCycleId,
 				CycleLabel = a.OperationalCycle != null ? a.OperationalCycle.DisplayLabel : null,
 				CycleStart = a.OperationalCycle != null ? (DateTimeOffset?)a.OperationalCycle.StartDate : null,
-				Email = a.SiteUser.PreferredEmail ?? a.SiteUser.IdentityUser.Email ?? "",
-				a.SiteUser.DisplayName,
+				Email = a.Person.Email ?? (a.Person.IdentityUser != null ? a.Person.IdentityUser.Email : null) ?? "",
+				HasAccount = a.Person.IdentityUserId != null,
+				a.Person.DisplayName,
 				TypeRoleName = a.TypeRole != null ? a.TypeRole.Name : null,
 				CustomRoleName = a.CustomRole != null ? a.CustomRole.Name : null,
 			})
@@ -220,7 +222,7 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 			.Select(a => new HolderView(a.Id, a.Email, string.IsNullOrEmpty(a.DisplayName) ? a.Email : a.DisplayName,
 				a.CustomRoleName ?? a.TypeRoleName ?? LevelName(a.Role ?? SiteRole.Member),
 				a.OperationalCycleId, a.CycleLabel ?? "Ongoing", a.CycleStart,
-				RoleTerms.Counts(organizationId, a.OperationalCycleId, counting)))
+				RoleTerms.Counts(organizationId, a.OperationalCycleId, counting), a.HasAccount))
 			.OrderBy(h => h.RoleName).ThenBy(h => h.Email)
 			.ToList();
 
@@ -388,12 +390,18 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 		public static AssignTerm Default { get; } = new(false);
 	}
 
-	public async Task<RoleResult> AssignAsync(Guid organizationId, string email, RoleChoice choice, AssignTerm? term = null, CancellationToken ct = default)
+	// The person needn't have signed up: someone new gets a Person record (no
+	// account yet, belonging to this group) that their account connects to when
+	// they first sign in with that email (PersonLookup). name: theirs, if new.
+	public async Task<RoleResult> AssignAsync(Guid organizationId, string email, RoleChoice choice, AssignTerm? term = null,
+		string? name = null, CancellationToken ct = default)
 	{
 		term ??= AssignTerm.Default;
-		var normalized = email.Trim().ToUpperInvariant();
-		if (normalized.Length == 0)
+		email = email.Trim();
+		if (email.Length == 0)
 			return RoleResult.Fail("Enter the person's email.");
+		if (!System.Net.Mail.MailAddress.TryCreate(email, out _) || !email.Contains('.', StringComparison.Ordinal))
+			return RoleResult.Fail($"{email} doesn't look like an email address.");
 
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
 		var org = await db.Organizations.AsNoTracking()
@@ -402,13 +410,6 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 			.FirstOrDefaultAsync(ct);
 		if (org is null)
 			return RoleResult.Fail("Group not found.");
-
-		var userId = await db.SiteUsers
-			.Where(u => u.IdentityUser.NormalizedEmail == normalized)
-			.Select(u => (Guid?)u.Id)
-			.FirstOrDefaultAsync(ct);
-		if (userId is null)
-			return RoleResult.Fail($"No one has signed up with {email.Trim()} yet. They need an account first.");
 
 		if (choice.TypeRoleId is { } t && !await db.TypeRoles.AnyAsync(r => r.Id == t && r.OrganizationTypeId == org.TypeId, ct))
 			return RoleResult.Fail("That premade role isn't one of this group's type.");
@@ -428,7 +429,10 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 				cycleId = (await cycles.ForOrganizationAsync(organizationId, ct)).ForNewAssignments?.Id;
 		}
 
-		if (await db.OrganizationRoles.AnyAsync(a => a.OrganizationId == organizationId && a.SiteUserId == userId
+		var person = await PersonLookup.ForEmailAsync(db, email, organizationId, name, ct);
+		var userId = person.Id;
+
+		if (db.Entry(person).State != EntityState.Added && await db.OrganizationRoles.AnyAsync(a => a.OrganizationId == organizationId && a.PersonId == userId
 			&& a.Role == choice.Level && a.TypeRoleId == choice.TypeRoleId && a.CustomRoleId == choice.CustomRoleId
 			&& a.OperationalCycleId == cycleId, ct))
 			return RoleResult.Fail("They already hold that role.");
@@ -436,7 +440,7 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 		var assignment = new OrganizationRole
 		{
 			OrganizationId = organizationId,
-			SiteUserId = userId.Value,
+			PersonId = userId,
 			Role = choice.Level,
 			TypeRoleId = choice.TypeRoleId,
 			CustomRoleId = choice.CustomRoleId,
@@ -455,6 +459,7 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 			return RoleResult.Fail("Not found.");
 		db.OrganizationRoles.Remove(assignment);
 		await db.SaveChangesAsync(ct);
+		await PersonLookup.ForgetIfUnusedAsync(db, assignment.PersonId, ct);
 		return new RoleResult(true, null);
 	}
 
@@ -475,11 +480,11 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 		var rows = await db.OrganizationRoles
 			.Where(a => a.OrganizationId == organizationId
 				&& (a.TypeRoleId == premadeId || (a.CustomRole != null && a.CustomRole.CopiedFromTypeRoleId == premadeId)))
-			.Select(a => new { a.SiteUserId, a.OperationalCycleId })
+			.Select(a => new { a.PersonId, a.OperationalCycleId })
 			.ToListAsync(ct);
 		var counting = await RoleTerms.CountingCyclesAsync(db, [organizationId], _clock.GetUtcNow(), ct);
 		return rows.Where(r => RoleTerms.Counts(organizationId, r.OperationalCycleId, counting))
-			.Select(r => r.SiteUserId).Distinct().ToList();
+			.Select(r => r.PersonId).Distinct().ToList();
 	}
 
 	// Starts a new cycle for a group: copies the chosen people's roles from
@@ -506,13 +511,13 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 
 		var existing = await db.OrganizationRoles
 			.Where(a => a.OrganizationId == organizationId && a.OperationalCycleId == toCycleId)
-			.Select(a => new { a.SiteUserId, a.Role, a.TypeRoleId, a.CustomRoleId })
+			.Select(a => new { a.PersonId, a.Role, a.TypeRoleId, a.CustomRoleId })
 			.ToListAsync(ct);
-		foreach (var a in chosen.Where(a => !existing.Contains(new { a.SiteUserId, a.Role, a.TypeRoleId, a.CustomRoleId })))
+		foreach (var a in chosen.Where(a => !existing.Contains(new { a.PersonId, a.Role, a.TypeRoleId, a.CustomRoleId })))
 		{
 			db.OrganizationRoles.Add(new OrganizationRole
 			{
-				OrganizationId = organizationId, SiteUserId = a.SiteUserId, Role = a.Role, TypeRoleId = a.TypeRoleId,
+				OrganizationId = organizationId, PersonId = a.PersonId, Role = a.Role, TypeRoleId = a.TypeRoleId,
 				CustomRoleId = a.CustomRoleId, OperationalCycleId = toCycleId, IsPrimaryContact = a.IsPrimaryContact,
 			});
 		}

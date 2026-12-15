@@ -7,7 +7,7 @@ using SiteEngine.Identity;
 namespace WebApp.Services;
 
 // Ban and delete are deliberately separate lifecycles — see BannedEmail.
-// Delete removes the account (Identity + SiteUser + roles + login history,
+// Delete removes the account (Identity + Person + roles + login history,
 // all cascading via FK — see AppDbContext's OnDelete(DeleteBehavior.Cascade)
 // on each). If that email signs in again later, RequestCodeAsync just
 // creates a fresh, unprivileged account for it, same as any first-time

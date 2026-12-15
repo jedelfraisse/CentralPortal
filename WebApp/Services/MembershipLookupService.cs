@@ -18,7 +18,7 @@ public class MembershipLookupService(IDbContextFactory<AppDbContext> dbFactory, 
 
 	public async Task<OrganizationRole?> FindCurrentMembershipAsync(
 		Guid siteId,
-		Guid siteUserId,
+		Guid personId,
 		CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
@@ -27,7 +27,7 @@ public class MembershipLookupService(IDbContextFactory<AppDbContext> dbFactory, 
 			.Include(r => r.CustomRole)
 			.Where(r =>
 				r.Organization.SiteId == siteId &&
-				r.SiteUserId == siteUserId &&
+				r.PersonId == personId &&
 				(r.Role == SiteRole.Member || (r.CustomRole != null && r.CustomRole.Name == "Member")))
 			.ToListAsync(cancellationToken);
 		if (rows.Count == 0)

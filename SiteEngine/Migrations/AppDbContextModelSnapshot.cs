@@ -1387,6 +1387,9 @@ namespace SiteEngine.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("PositionName")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -1397,9 +1400,6 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
-                    b.Property<Guid>("SiteUserId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<DateTimeOffset?>("StartUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -1407,7 +1407,7 @@ namespace SiteEngine.Migrations
 
                     b.HasIndex("OrganizationId");
 
-                    b.HasIndex("SiteUserId");
+                    b.HasIndex("PersonId");
 
                     b.ToTable("BoardPositions", (string)null);
                 });
@@ -1485,11 +1485,11 @@ namespace SiteEngine.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int?>("Role")
                         .HasColumnType("int");
-
-                    b.Property<Guid>("SiteUserId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset?>("StartUtc")
                         .HasColumnType("datetimeoffset");
@@ -1505,40 +1505,20 @@ namespace SiteEngine.Migrations
 
                     b.HasIndex("OrganizationId");
 
-                    b.HasIndex("SiteUserId");
+                    b.HasIndex("PersonId");
 
                     b.HasIndex("TypeRoleId");
 
                     b.ToTable("OrganizationRoles", (string)null);
                 });
 
-            modelBuilder.Entity("SiteEngine.Identity.PlatformRole", b =>
+            modelBuilder.Entity("SiteEngine.Identity.Person", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("Role")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("SiteUserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SiteUserId", "Role")
-                        .IsUnique();
-
-                    b.ToTable("PlatformRoles", (string)null);
-                });
-
-            modelBuilder.Entity("SiteEngine.Identity.SiteUser", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<Guid?>("AddedByOrganizationId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
@@ -1549,13 +1529,16 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("IdentityUserId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("LastName")
@@ -1567,18 +1550,45 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
-                    b.Property<string>("PreferredEmail")
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IdentityUserId");
+                    b.HasIndex("AddedByOrganizationId");
 
-                    b.ToTable("SiteUsers", (string)null);
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("[Email] IS NOT NULL AND [IdentityUserId] IS NULL");
+
+                    b.HasIndex("IdentityUserId")
+                        .IsUnique()
+                        .HasFilter("[IdentityUserId] IS NOT NULL");
+
+                    b.ToTable("People", (string)null);
+                });
+
+            modelBuilder.Entity("SiteEngine.Identity.PlatformRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId", "Role")
+                        .IsUnique();
+
+                    b.ToTable("PlatformRoles", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1846,15 +1856,15 @@ namespace SiteEngine.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SiteEngine.Identity.SiteUser", "SiteUser")
+                    b.HasOne("SiteEngine.Identity.Person", "Person")
                         .WithMany()
-                        .HasForeignKey("SiteUserId")
+                        .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Organization");
 
-                    b.Navigation("SiteUser");
+                    b.Navigation("Person");
                 });
 
             modelBuilder.Entity("SiteEngine.Identity.CustomRole", b =>
@@ -1889,9 +1899,9 @@ namespace SiteEngine.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SiteEngine.Identity.SiteUser", "SiteUser")
+                    b.HasOne("SiteEngine.Identity.Person", "Person")
                         .WithMany()
-                        .HasForeignKey("SiteUserId")
+                        .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1906,31 +1916,35 @@ namespace SiteEngine.Migrations
 
                     b.Navigation("Organization");
 
-                    b.Navigation("SiteUser");
+                    b.Navigation("Person");
 
                     b.Navigation("TypeRole");
                 });
 
-            modelBuilder.Entity("SiteEngine.Identity.PlatformRole", b =>
+            modelBuilder.Entity("SiteEngine.Identity.Person", b =>
                 {
-                    b.HasOne("SiteEngine.Identity.SiteUser", "SiteUser")
+                    b.HasOne("SiteEngine.Entities.Organization", null)
                         .WithMany()
-                        .HasForeignKey("SiteUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("AddedByOrganizationId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
-                    b.Navigation("SiteUser");
-                });
-
-            modelBuilder.Entity("SiteEngine.Identity.SiteUser", b =>
-                {
                     b.HasOne("SiteEngine.Identity.ApplicationUser", "IdentityUser")
                         .WithMany()
                         .HasForeignKey("IdentityUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("IdentityUser");
+                });
+
+            modelBuilder.Entity("SiteEngine.Identity.PlatformRole", b =>
+                {
+                    b.HasOne("SiteEngine.Identity.Person", "Person")
+                        .WithMany()
+                        .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("IdentityUser");
+                    b.Navigation("Person");
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.Organization", b =>

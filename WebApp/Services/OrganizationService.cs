@@ -806,6 +806,16 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		db.BoardPositions.RemoveRange(db.BoardPositions.Where(b => b.OrganizationId == id));
 		db.CustomRoles.RemoveRange(db.CustomRoles.Where(c => c.OrganizationId == id));
 
+		// Records this group added for people who never signed in go with it,
+		// unless another group has a role for them; then they're nobody's and stay.
+		foreach (var person in await db.People.Where(p => p.AddedByOrganizationId == id).ToListAsync(cancellationToken))
+		{
+			if (person.IdentityUserId is null && !await db.OrganizationRoles.AnyAsync(r => r.PersonId == person.Id && r.OrganizationId != id, cancellationToken))
+				db.People.Remove(person);
+			else
+				person.AddedByOrganizationId = null;
+		}
+
 		db.Organizations.Remove(org);
 
 		try

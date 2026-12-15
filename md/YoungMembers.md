@@ -1,6 +1,6 @@
 # Young members, guardians and youth protection
 
-Status: design only. Nothing is built yet. This belongs in the membership move from Sites to
+Status: design only, except the base it stands on: **Person is split from Account** (2026-12-15, `Person`, `PersonLookup`). Guardianship and the young-member settings aren't built. This belongs in the membership move from Sites to
 Organizations (CLAUDE.md §1a): splitting Person from Account is easy during that move and hard after it.
 It doesn't block the first PTA unit site.
 
