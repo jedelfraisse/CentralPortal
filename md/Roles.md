@@ -109,6 +109,14 @@ actions each level brings show in the role form ("comes with Officer").
 - `BoardPosition` (no UI, no rows) is replaced by roles and will be dropped.
 - Roles per session (an APA team captain may change each session): a role
   could say which kind of cycle it follows. Not built; roles follow the main cycle.
+- **Cycle kinds stay flat, not nested** (decided 2026-12-15). A session
+  doesn't belong to a membership year: sessions cross the year boundary (APA's
+  Fall runs into January), and some groups have sessions with no year or kinds
+  that don't nest. Questions like "was this member paid up during this session"
+  are answered by overlapping dates. When a second kind is really used, make
+  kinds a list on the type (name, its own repeat pattern, whether roles follow
+  it) instead of a name typed on each cycle. Check designs against several
+  types (PTA, APA, a union, a civic league), not one.
 - **The actions list will get crowded** once every tool a type uses adds its
   actions. The role form needs grouping by tool (collapsed, with counts and
   "all of this tool"), a search, and only the tools the type or group has on.
