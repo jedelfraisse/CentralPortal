@@ -40,3 +40,27 @@ Luxford has a **started, unfinished** talent show (Jonathan: "not completed, sti
 
 ## Care with that folder
 `LuxfordPTA/` (outside the app's repo) also holds PTA bank exports, forms with personal details, and a plain-text passwords file. Don't copy any of it into a repo or a published page.
+
+## Second look: for Central Portal's foundation (2026-12-15)
+
+_From the inbox: "Is there anything else from the LuxfordPTA folder ... that we can pull things for? Once we are done, I plan to move it back where I had it." The events side is covered above. This pass covered the rest of the app (its project map, the backend report, the checklists, the membership drive spec and its summaries) and the names of the documents in the folder. I didn't open personal or financial files. Once these notes exist, the folder can move back; nothing in Central Portal reads from it._
+
+**Worth taking:**
+1. **Officer and treasurer checklists** (`Checklists/PTAOfficerChecklist.md`, `TreasurerCheckList.md`): monthly and yearly tasks for President, Vice President, Secretary and Treasurer, month by month for the Treasurer (July: final reconciliation, 990N or 990EZ by Aug 1, financial review, signature cards; August: set up the new year...). These are the first **milestone templates** for the PTA type (LaunchFocus "Foundation" #4), owned by the premade roles' Keys. Some items are Virginia PTA-specific (MemberHub, dues remitted to the state monthly), so later a state or council should be able to add its own items.
+2. **Membership drive** (`mdFiles/membershipdrive.md`, built Aug 2026). Lessons for Central Portal's membership records:
+   - Import in two steps: **preview** (errors and duplicates flagged, nothing saved), then **commit**, choosing whether duplicates are skipped or overwritten.
+   - Match duplicates by email, then phone digits, then first and last name. **Members may have no email or phone** (students, some staff), which is why Person must be split from Account.
+   - Member type and payment type stay free text, because every source names them differently.
+   - **Drive milestones:** a target count, beat last year, "100% staff", beat the best year. Targets are entered by an admin, not worked out.
+   - **Public sees only totals and milestone progress**, never names.
+   - "Growth" must be a percent change. Luxford once showed a drop from 116 to 61 as "+52.6%".
+3. **Board positions** (`BoardPositionTitle` with sort order and election details; `BoardPosition` per school year; a public board list): confirms the premade roles design. Add "shown on the public board list" and "elected" to roles.
+4. **Sponsors** (sponsor, levels with amounts, assigned per year and per event as main or other sponsor; profiles could say "I represent a sponsor"): fold into the Community Partners idea, with sponsor levels per group and cycle.
+5. **Program cards** (programs like Reflections: title, page, Markdown, media, active): a content kind for organization sites.
+6. **Communication preferences** (email updates and text alerts, with a warning when texts are on but no phone is saved): the seed of notification preferences (Foundation #5).
+7. **Bug reports** (submit, list, resolve by role): the "Report a problem" idea.
+8. **Backups on a schedule** were built there. Central Portal should check its own (Foundation, smaller items).
+9. **Document templates in the folder** (agenda, budget, event planning guide, event-day checklist, volunteer sign-up and invitation letter, tellers' report, nomination form, permanent record binder tabs, request for disbursement, record of deposit): a starting list of **document templates for the PTA type** (Foundation #6) and of the forms a future treasury tool would produce. Rewrite them as generic templates; don't copy the filled-in ones.
+10. **Profile flags** (parent, teacher, staff, sponsor): in Central Portal these become **member types per Organization Type**, on the membership, not on the account.
+
+**Leave behind:** bank statements and exports, deposit and withdrawal reports, member lists, filled-in forms, the passwords file, and the app's code (Blazor WebAssembly with controllers, built for one PTA). Take the ideas, as above.

@@ -591,6 +591,56 @@ type's rules can't name them. A group can hand a step to one of its own roles
 on its own copy of the step (§0b: instantiated per Organization per cycle,
 recording the owner).
 
+## Foundation: what's next after roles (asked 2026-12-15)
+
+_From the inbox: "The roles and actions are what I was talking about the
+foundation of the Central Portal. Any other suggestions we need to work on the
+foundation for?" Claude's suggestions, in the order I'd build them. Each is
+core platform, not a tool, and each gets harder to change once real groups'
+data sits on top of it._
+
+1. **Operational Cycles replace the `SchoolYear` string.** Roles (and soon
+   memberships and milestones) are keyed by "2026-2027", which assumes a July
+   school year. Scouts, leagues and unions run on other calendars. Point
+   assignments at a cycle instead, and add a **cycle rollover**: at the end of
+   a cycle, show who held each role and let the group carry people forward,
+   end their terms or leave seats empty. That rollover *is* the board handoff.
+   Luxford had a version of this (current/next school year plus a transition step).
+2. **A Person is not an Account (§0c), then membership records.** Today a
+   role needs someone who has signed in. Luxford's member list showed why that
+   fails: students and many staff have no email, and some only a phone number.
+   Split Person from Account before real members are loaded. Then add
+   membership as a core record (Person, group, cycle, member type, where it
+   came from per §0a), so a GiveBacks, MemberHub or CSV import is just a source
+   feeding it.
+3. **Groups run themselves.** Today only Global Admin can add roles, assign
+   people or turn tools on. Give each group's admins the same Roles tab
+   (and Tools, branding) on their own site's `/admin`, checked by actions, so
+   Central Portal doesn't need us for every change. This is also where Website
+   actions appear (edit pages, post news).
+4. **Milestones and checklists (§0b).** Now possible because rules can name
+   roles by Key. Start with PTA's officer and treasurer checklists from the
+   Luxford app (see md/SignalHub/FromLuxfordPTA.md), with due dates relative to
+   the cycle.
+5. **Notifications and preferences.** Milestones need reminders, and people need
+   to choose how they hear from a group: email now, text later, and one place
+   to turn things off. Depends on reliable sending email (already a launch blocker).
+6. **Documents.** A group's own files (bylaws, minutes, budgets, financial
+   reviews) belong to the Organization (§0d), with who can see each. Types
+   could carry document templates (agenda, budget, tellers' report). Luxford's
+   Documents page never got past "Coming soon", so this is a known gap.
+7. **History of changes.** A simple log of who changed what and when (roles
+   given and removed, settings changed, items completed). It's what lets a new
+   board trust what they inherit, and it's needed for support.
+
+Smaller, but worth deciding early:
+- **Which roles show publicly**, e.g. a "Meet the board" list on the group's
+  About page (Luxford had one). A flag on the role, never showing young members (§0c).
+- **"Report a problem"** in the account bar, feeding the planned support
+  tickets. Luxford had bug reports, and early users will find things.
+- **Backups we've tested restoring,** for live's database, before real groups'
+  data is there.
+
 ## Future idea: Funding Central Portal
 
 _Captured 2026-12-05. Post-launch; needs more research before any decision._
