@@ -19,6 +19,7 @@ namespace CentralPortal.Tests.Components;
 public class PortalPagesTests : Bunit.TestContext, IDisposable
 {
 	private readonly TestDb _db = new();
+	private readonly ToolListingService _toolListings;
 
 	public PortalPagesTests()
 	{
@@ -27,7 +28,11 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Services.AddSingleton<DashboardService>();
 		Services.AddSingleton<FastInfoService>();
 		Services.AddSingleton<TerminologyService>();
-		Services.AddSingleton(SiteEngine.Tools.ToolRegistry.FromHostAssembly(typeof(WebApp.Services.ToolAccess).Assembly));
+		var registry = SiteEngine.Tools.ToolRegistry.FromHostAssembly(typeof(ToolAccess).Assembly);
+		Services.AddSingleton(registry);
+		_toolListings = new ToolListingService(_db.Factory, registry);
+		_toolListings.SeedIfEmptyAsync().GetAwaiter().GetResult();
+		Services.AddSingleton(_toolListings);
 	}
 
 	void IDisposable.Dispose()
@@ -83,8 +88,11 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Assert.NotNull(cut.Find("a.cp-card[href='/tools/eventhub']"));
 		Assert.Contains("Concept tools", cut.Markup);
 		// The home page's "For organizers" tools are on this page too.
-		foreach (var tool in WebApp.Components.PortalPages.Tools.PlannedTools.OnHomePage)
-			Assert.Contains(System.Net.WebUtility.HtmlEncode(tool.Name), cut.Markup);
+		var homeTools = _toolListings.CatalogAsync(includeHidden: false).GetAwaiter().GetResult()
+			.Where(t => t.Listing.ShowOnHomePage).ToList();
+		Assert.NotEmpty(homeTools);
+		foreach (var tool in homeTools)
+			Assert.Contains(System.Net.WebUtility.HtmlEncode(tool.Listing.Name), cut.Markup);
 		Assert.Equal(cut.FindAll(".cp-card").Count, cut.FindAll(".cp-card .cp-tag").Count);
 	}
 

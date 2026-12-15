@@ -51,29 +51,24 @@ public class ToolsTests : IDisposable
 		new(extra.Prepend(new EventHubManifest()));
 
 	[Fact]
-	public void The_web_app_build_lists_EventHub_and_it_has_its_documents()
+	public void The_web_app_build_lists_EventHub()
 	{
 		var registry = ToolRegistry.FromHostAssembly(typeof(WebApp.Services.ToolAccess).Assembly);
 
 		var eventHub = Assert.Single(registry.Tools, t => t.Name == EventHubManifest.Name);
-		Assert.True(eventHub.Listed);
 		Assert.Equal("eventhub", eventHub.PageSlug);
-		Assert.NotNull(eventHub.About!.Get("summary"));
-		Assert.Contains("<h1", eventHub.About.Html);
-		Assert.NotNull(eventHub.Help);
 		Assert.Contains(registry.Assemblies, a => a == typeof(EventHubManifest).Assembly);
 	}
 
 	[Fact]
-	public void Front_matter_is_read_and_left_out_of_the_page()
+	public void Tool_markdown_never_lets_html_through()
 	{
-		var doc = new ToolDocument("---\nname: Bingo\nlisted: true\nsummary: Call numbers: fast.\n---\n\n# Bingo\n\nText <script>x</script>");
+		var html = ToolMarkdown.ToHtml("## Bingo\n\nText <script>x</script> **bold**");
 
-		Assert.Equal("Bingo", doc.Get("name"));
-		Assert.Equal("Call numbers: fast.", doc.Get("summary"));
-		Assert.StartsWith("# Bingo", doc.Markdown);
-		Assert.DoesNotContain("listed", doc.Html);
-		Assert.DoesNotContain("<script>", doc.Html);
+		Assert.Contains("<h2", html);
+		Assert.Contains("<strong>bold</strong>", html);
+		Assert.DoesNotContain("<script>", html);
+		Assert.Equal(string.Empty, ToolMarkdown.ToHtml("  "));
 	}
 
 	[Fact]

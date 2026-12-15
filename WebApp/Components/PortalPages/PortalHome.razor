@@ -7,6 +7,8 @@
    - What can I do as a visitor, and what more once I sign in?
    - What does it offer organizers (good standing, tools, community partners)? *@
 
+@inject WebApp.Services.ToolListingService ToolListings
+
 @* Loaded by SharedPages/Home.razor when SiteContext.CurrentSite.SiteType == SiteType.Portal.
    Layout follows the approved mockup (Central Portal Home Mockup). PortalLayout
    renders this page full-width so the colored bands reach the window edges;
@@ -214,14 +216,14 @@
                 <div class="tools-block">
                     <h3>Tools to run your group</h3>
                     <div class="card-grid tools">
-                        @foreach (var tool in WebApp.Components.PortalPages.Tools.PlannedTools.OnHomePage)
+                        @foreach (var tool in _homeTools)
                         {
                             <div class="tool-card">
                                 <div class="tool-head">
-                                    <strong>@tool.Name</strong>
-                                    <span class="@(tool.ArrivingFirst ? "soon soon-first" : "soon")">@(tool.ArrivingFirst ? "Arriving first" : "Coming soon")</span>
+                                    <strong>@tool.Listing.Name</strong>
+                                    <span class="@(tool.Listing.Highlight ? "soon soon-first" : "soon")">@(tool.Listing.Highlight ? tool.Listing.Status : "Coming soon")</span>
                                 </div>
-                                <p>@tool.Description</p>
+                                <p>@tool.Listing.Summary</p>
                             </div>
                         }
                     </div>
@@ -278,6 +280,12 @@
 </div>
 
 @code {
+    // "For organizers" tools: Global Admin → Tools, visible and marked for the home page.
+    private List<WebApp.Services.ToolListingService.ToolCard> _homeTools = [];
+
+    protected override async Task OnInitializedAsync() =>
+        _homeTools = (await ToolListings.CatalogAsync(includeHidden: false)).Where(t => t.Listing.ShowOnHomePage).ToList();
+
     private record Step(int Number, string Title, string Body, string Icon, (string Text, string Href)[] Links);
     private record Pillar(string Title, string Body, string Icon);
     private record FitPart(string Label, string Title, string Body, string Example, string Icon);

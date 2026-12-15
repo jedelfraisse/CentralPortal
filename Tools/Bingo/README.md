@@ -1,6 +1,6 @@
 # Bingo (tool)
 
-**Status: notes only (2026-12-14).** No project yet. First real use: Luxford PTA Bingo Night, **Jan 20, 2027, 5–7 PM**. The night itself is described in [md/SignalHub/eventscenarios.md §10](../../md/SignalHub/eventscenarios.md); this file is how the tool is built. Public description: [about.md](about.md) (see [ToolsArchitecture §7a](../../md/ToolsArchitecture.md)).
+**Status: notes only (2026-12-14).** No project yet. First real use: Luxford PTA Bingo Night, **Jan 20, 2027, 5–7 PM**. The night itself is described in [md/SignalHub/eventscenarios.md §10](../../md/SignalHub/eventscenarios.md); this file is how the tool is built. Public description: Global Admin → Tools on live (see [Tools-HowTo](../../md/Tools-HowTo.md)).
 
 ## What it is
 A tool **added to an event** (EventHub) that runs a bingo night: the list of games, calling numbers, checking a "Bingo!", and a main board people can see. It's the first tool built on EventHub, and smaller than the talent show, so it also proves the tool framework.

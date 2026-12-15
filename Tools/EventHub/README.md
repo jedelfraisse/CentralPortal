@@ -1,6 +1,6 @@
 # EventHub (tool)
 
-**Status: started (2026-12-14).** The project exists: events per Organization (draft / published / cancelled), admin pages at `/events/manage`, the public page `/events/{slug}`, and tools added per event. Its own tables are in the `eventhub` schema. Public page: [about.md](about.md); group help: [help.md](help.md). The rest of the working code is in the delfraisseapp repo (MainPortal) and is being copied in piece by piece, reworked for Central Portal's Organizations and permissions. Working notes and history: [md/SignalHub/](../../md/SignalHub/README.md).
+**Status: started (2026-12-14).** The project exists: events per Organization (draft / published / cancelled), admin pages at `/events/manage`, the public page `/events/{slug}`, and tools added per event. Its own tables are in the `eventhub` schema. Public page and group help: Global Admin → Tools on live ([Tools-HowTo](../../md/Tools-HowTo.md)). The rest of the working code is in the delfraisseapp repo (MainPortal) and is being copied in piece by piece, reworked for Central Portal's Organizations and permissions. Working notes and history: [md/SignalHub/](../../md/SignalHub/README.md).
 
 ## What it is
 An Organization's **events**: what happens when, where and with whom. One record shape fits a one-screen meetup, a one-day conference like DevFest, and later a meeting with an agenda or a bingo night.

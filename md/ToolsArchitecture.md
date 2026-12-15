@@ -17,7 +17,7 @@ Decisions made while building; they settle Open Questions 1, 2 and 7 for now.
 | Tool data (Q1) | `SiteEngine/Tools/ToolDatabase.cs` | **Option (a).** Each tool has its own DbContext in its own SQL schema (`eventhub`) with its own `__EFMigrationsHistory` there, built from `IConnectionStringSource` (the setup wizard's live connection string). Startup runs every `IToolDatabase` after AppDbContext; the setup wizard does too. Links to Organizations are plain ids. |
 | Turning on | `OrganizationTools` table, `OrganizationToolService`, Global Admin → Organizations → **Tools** tab | A tool needs a hosted site (if `RequiresHostedSite`) and its `Requires` on first; a required tool can't go off while another needs it. Off keeps the row. |
 | Permissions | `IToolAccess` (SiteEngine), `ToolAccess` (WebApp) | A tool page asks `ForCurrentSiteAsync(toolName)`: the site's Organization, whether the tool is on, the person's role, and the keys they hold. Each key has a `MinimumRole` until per-group grants exist; then grants refine it without changing tool code. |
-| Documents | per tool: `about.md`, `help.md`, `README.md` | `about.md` (front matter: name, summary, status, category, listed, image) is the public page `/tools/<name>` and the `/api/tools` entry; `help.md` is getting-started for a group using it, at `/tools/<name>/help`; both are embedded in the DLL. `README.md` is for developers and never shown. |
+| Tool text | `ToolListings` table, `ToolListingService`, Global Admin → **Tools** | What visitors read (card, About, features, help at `/tools/<key>/help`) is a database row per tool, edited on live and brought to dev and stage with **Copy from live** (`/api/tools/export`; hidden tools need `ToolSync:Token`). Changed 2026-12-14 from `about.md` / `help.md` files in the DLL, so text changes need no release. `Tools/<Key>/README.md` stays next to the code, for developers only. How-to: [Tools-HowTo.md](Tools-HowTo.md). |
 | Group admins | `/admin` on a group's site | Lists the tools on for that group (their `AdminHref`) with Help links. |
 
 **Not yet:** auto-generated config forms, per-group permission grants, tool availability by Organization Type, inheritance, runtime assembly load (option B), data export/delete for tool data (md/DataRights.md; EventHub holds no personal data yet, but talks and speakers will).
@@ -286,27 +286,28 @@ Decided 2026-12-14. Each tool is described **once**, in Central Portal, and both
 
 | Piece | Where | What |
 |---|---|---|
-| **About page** | `Tools/<ToolName>/about.md` | The tool's own write-up: what it does, who it's for, what it needs (e.g. "works with SignalHub, doesn't need it"), status. Kept next to the code so it changes with the tool. |
-| **Full page** | `centralportal.org/tools/<toolname>` | Renders `about.md`. `/portal-tools` lists all tools and links here. |
-| **Public list** | `centralportal.org/api/tools` | Public JSON array, one entry per tool that has an `about.md`, read from the `ToolRegistry`. Tool endpoints stay under `/api/tools/<ToolName>/…`, so the list doesn't clash with them. |
+| **About text** | `ToolListings` row, Global Admin → Tools on live | The tool's own write-up: what it does, who it's for, what it needs (e.g. "works with SignalHub, doesn't need it"), status. In the database so it can change without a release; dev and stage copy it from live ([Tools-HowTo.md](Tools-HowTo.md)). |
+| **Full page** | `centralportal.org/tools/<toolname>` | Shows the About text, features and a Help link. `/portal-tools` lists all tools and links here. |
+| **Public list** | `centralportal.org/api/tools` | Public JSON array, one entry per tool shown to visitors. Tool endpoints stay under `/api/tools/<ToolName>/…`, so the list doesn't clash with them (`/api/tools/export` is Copy from live's). |
 | **Summary cards elsewhere** | delfraisse.com project page | Shows the list as cards linking back to the full page. Tools sit **under the Central Portal project** there, not as their own projects. |
 
-**Feature list.** An `about.md` ends with a `## Features` section in three parts, `### Ready now`, `### Being built` and `### Planned`, kept up to date as work moves along. That's how a visitor sees what works today and what's coming.
+**Feature list.** Each tool has three lists, **Ready now**, **Being built** and **Planned**, one feature per line, kept up to date as work moves along. That's how a visitor sees what works today and what's coming.
 
 **List entry** (what delfraisse.com reads today; fields beyond these are ignored):
 
 ```json
 [
   { "name": "Bingo", "summary": "Run a bingo night: call numbers, check cards, show calls on screens.",
-    "status": "Planning", "url": "https://centralportal.org/tools/bingo",
-    "imageUrl": "https://centralportal.org/Tools/Bingo/card.png", "category": "Events" }
+    "status": "Planning", "category": "Events", "built": false,
+    "url": "https://centralportal.org/tools/bingo", "imageUrl": null }
 ]
 ```
 
-- `summary`, `status` and `category` come from `about.md`'s front matter, so the page and the card can't drift apart.
+- `summary`, `status` and `category` come from the same row as the page, so the page and the card can't drift apart.
 - Links and images must be **https**; anything else is dropped by the reader.
-- delfraisse.com caches the list for 15 minutes and keeps showing the last good copy if Central Portal is down. Set the project's **Tools list URL** to `https://centralportal.org/api/tools` once this endpoint exists.
-- Only tools ready to be seen go in the list (a `listed: true` front-matter flag or a status other than draft).
+- delfraisse.com caches the list for 15 minutes and keeps showing the last good copy if Central Portal is down. Set the project's **Tools list URL** to `https://centralportal.org/api/tools` once this version is on live (it isn't yet).
+- Only tools marked **Shown to visitors** go in the list.
+
 
 ---
 

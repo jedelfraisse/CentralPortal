@@ -23,11 +23,4 @@
     </PackageReference>
   </ItemGroup>
 
-  <!-- Public page (/tools/eventhub) and getting-started help, shipped inside the DLL. -->
-  <ItemGroup>
-    <EmbeddedResource Include="about.md" LogicalName="about.md" />
-    <EmbeddedResource Include="help.md" LogicalName="help.md" />
-    <None Remove="README.md" />
-  </ItemGroup>
-
 </Project>

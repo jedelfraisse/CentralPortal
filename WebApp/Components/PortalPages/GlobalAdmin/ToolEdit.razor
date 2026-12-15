@@ -1,0 +1,200 @@
+@page "/globaladmin/tools/new"
+@page "/globaladmin/tools/edit/{Key}"
+@* Questions this page answers:
+   - What does this tool's card and public page say?
+   - What's ready, being built and planned, and how does a group get started?
+   - Is it shown to visitors, and on the home page?
+   How-to: md/Tools-HowTo.md. *@
+@layout GlobalAdminLayout
+@using SiteEngine.Entities
+@using SiteEngine.Tools
+@using WebApp.Services
+@inject ToolListingService Listings
+@inject ToolRegistry Registry
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>@(_isNew ? "New tool" : _tool?.Name ?? "Tool") — Global Admin</PageTitle>
+
+<AdminPageHeader Title="@(_isNew ? "New tool" : _tool?.Name ?? "Tool")" BackHref="/globaladmin/tools" BackText="Tools"
+                 Description="@(_code is null ? "A concept: no code for it in this build yet." : "Its code is in this build, so visitors see it as being built.")" />
+
+@if (_tool is null)
+{
+    <p class="text-muted">@(_loaded ? "That tool wasn't found." : "Loading...")</p>
+}
+else
+{
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_saved)
+    {
+        <div class="alert alert-success">Saved. <a href="/tools/@_tool.Key.ToLowerInvariant()" target="_blank">View its page &#8599;</a></div>
+    }
+
+    <div style="max-width: 860px;">
+        <h3 class="h6 text-uppercase text-muted mt-2">Card</h3>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label" for="t-key">Key</label>
+                <input id="t-key" class="form-control" @bind="_tool.Key" disabled="@(!_isNew)" placeholder="WeeklyUpdates" />
+                <div class="form-text">Letters and digits. It's the page address (/tools/weeklyupdates) and must match the tool project's name when one is made. Can't be changed later.</div>
+            </div>
+            <div class="col-md-8">
+                <label class="form-label" for="t-name">Name</label>
+                <input id="t-name" class="form-control" @bind="_tool.Name" placeholder="Weekly updates" />
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="t-summary">Summary</label>
+                <input id="t-summary" class="form-control" @bind="_tool.Summary" placeholder="Post the newsletter link and events from a phone in minutes." />
+                <div class="form-text">One line, for cards and other sites' lists.</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="t-status">Status</label>
+                <input id="t-status" class="form-control" @bind="_tool.Status" list="t-status-list" placeholder="Concept" />
+                <datalist id="t-status-list">
+                    <option value="Concept" /><option value="Planning" /><option value="Arriving first" />
+                    <option value="In development" /><option value="Beta" /><option value="Ready" />
+                </datalist>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="t-category">Category</label>
+                <input id="t-category" class="form-control" @bind="_tool.Category" placeholder="Events" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="t-sort">Order</label>
+                <input id="t-sort" type="number" class="form-control" @bind="_tool.SortOrder" placeholder="100" />
+                <div class="form-text">Lower comes first.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="t-icon">Icon</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="@_tool.IconClass" aria-hidden="true"></i></span>
+                    <input id="t-icon" class="form-control" @bind="_tool.IconClass" @bind:event="oninput" placeholder="fa-solid fa-dice" />
+                </div>
+                <div class="form-text">A Font Awesome 6 free icon: find one at fontawesome.com/search?o=r&amp;m=free.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="t-tile">Card color</label>
+                <select id="t-tile" class="form-select" @bind="_tool.Tile">
+                    <option value="">Blue</option>
+                    <option value="green">Green</option>
+                    <option value="yellow">Yellow</option>
+                    <option value="purple">Purple</option>
+                    <option value="orange">Orange</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="t-types">For these kinds of group</label>
+                <input id="t-types" class="form-control" @bind="_tool.ForTypes" placeholder="PTA" />
+                <div class="form-text">Organization Type names, separated by commas. Leave empty for any group.</div>
+            </div>
+            <div class="col-md-6 d-flex flex-column justify-content-end gap-1">
+                <div class="form-check">
+                    <input id="t-visible" class="form-check-input" type="checkbox" @bind="_tool.IsVisible" />
+                    <label class="form-check-label" for="t-visible">Shown to visitors</label>
+                </div>
+                <div class="form-check">
+                    <input id="t-home" class="form-check-input" type="checkbox" @bind="_tool.ShowOnHomePage" />
+                    <label class="form-check-label" for="t-home">On the home page ("For organizers")</label>
+                </div>
+                <div class="form-check">
+                    <input id="t-highlight" class="form-check-input" type="checkbox" @bind="_tool.Highlight" />
+                    <label class="form-check-label" for="t-highlight">Highlight the status (yellow tag)</label>
+                </div>
+            </div>
+        </div>
+
+        <h3 class="h6 text-uppercase text-muted mt-4">Public page</h3>
+        <div class="mb-3">
+            <label class="form-label" for="t-about">About</label>
+            <textarea id="t-about" class="form-control font-monospace" rows="7" @bind="_tool.AboutMarkdown"></textarea>
+            <div class="form-text">Shown under the name and summary. Markdown: **bold**, *italic*, - lists, ## headings, [links](https://…).</div>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label" for="t-ready">Ready now</label>
+                <textarea id="t-ready" class="form-control" rows="7" @bind="_tool.FeaturesReady"></textarea>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="t-building">Being built</label>
+                <textarea id="t-building" class="form-control" rows="7" @bind="_tool.FeaturesBuilding"></textarea>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="t-planned">Planned</label>
+                <textarea id="t-planned" class="form-control" rows="7" @bind="_tool.FeaturesPlanned"></textarea>
+            </div>
+            <div class="col-12 form-text mt-1">One feature per line. Move a line from Planned to Being built to Ready now as work goes on. Empty lists aren't shown.</div>
+        </div>
+
+        <h3 class="h6 text-uppercase text-muted mt-4">Help</h3>
+        <div class="mb-3">
+            <label class="form-label" for="t-help">Getting started</label>
+            <textarea id="t-help" class="form-control font-monospace" rows="9" @bind="_tool.HelpMarkdown"></textarea>
+            <div class="form-text">For a group that has the tool turned on: who can do what, and the first steps. Markdown. Shown at /tools/@(_tool.Key.ToLowerInvariant())/help; leave empty until there's something to use.</div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-3 mb-5">
+            <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">@(_isNew ? "Add tool" : "Save")</button>
+            @if (!_isNew)
+            {
+                <button type="button" class="btn btn-outline-danger ms-auto" @onclick="DeleteAsync">Delete</button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Key { get; set; }
+
+    private ToolListing? _tool;
+    private RegisteredTool? _code;
+    private bool _isNew;
+    private bool _loaded;
+    private bool _saving;
+    private bool _saved;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _code = Registry.Find(Key);
+        var existing = Key is null ? null : await Listings.GetAsync(Key);
+        _isNew = existing is null;
+        _tool = existing
+            ?? (_code is not null
+                // Code with no text yet: start from its manifest.
+                ? new ToolListing { Key = _code.Name, Name = _code.Manifest.DisplayName, Category = _code.Manifest.Category, IconClass = _code.Manifest.IconClass, Status = "In development", SortOrder = 100 }
+                : Key is null ? new ToolListing { Status = "Concept", SortOrder = 100 } : null);
+        _loaded = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_tool is null)
+            return;
+        _saving = true;
+        _saved = false;
+        _error = await Listings.SaveAsync(_tool, _isNew);
+        _saving = false;
+        if (_error is not null)
+            return;
+        if (_isNew)
+            Nav.NavigateTo($"/globaladmin/tools/edit/{_tool.Key}");
+        _saved = true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_tool is null)
+            return;
+        var message = _code is null
+            ? $"Delete {_tool.Name}? Its card and page go away."
+            : $"Delete {_tool.Name}'s text? Its code stays, so it will show as \"No text yet\" until written again.";
+        if (!await JS.InvokeAsync<bool>("confirm", message))
+            return;
+        await Listings.DeleteAsync(_tool.Key);
+        Nav.NavigateTo("/globaladmin/tools");
+    }
+}

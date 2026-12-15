@@ -22,11 +22,7 @@ public sealed class ToolRegistry
 		{
 			Validate(manifest);
 			var assembly = manifest.GetType().Assembly;
-			tools.Add(new RegisteredTool(
-				manifest,
-				assembly,
-				ToolDocument.Load(assembly, "about.md"),
-				ToolDocument.Load(assembly, "help.md")));
+			tools.Add(new RegisteredTool(manifest, assembly));
 		}
 
 		var duplicate = tools.GroupBy(t => t.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
@@ -75,66 +71,25 @@ public sealed class ToolRegistry
 	}
 }
 
-public sealed record RegisteredTool(IToolManifest Manifest, Assembly Assembly, ToolDocument? About, ToolDocument? Help)
+// A tool whose code is in this build. What visitors read about it (name,
+// summary, about, features, help) is its ToolListing row, matched by ToolName.
+public sealed record RegisteredTool(IToolManifest Manifest, Assembly Assembly)
 {
 	public string Name => Manifest.ToolName;
 
 	// The public page: /tools/<toolname>, lower case.
 	public string PageSlug => Manifest.ToolName.ToLowerInvariant();
-
-	// Shown on /portal-tools and in /api/tools when about.md says listed: true.
-	public bool Listed => About?.Get("listed") is { } listed && bool.TryParse(listed, out var yes) && yes;
 }
 
-// A tool's about.md or help.md: optional "---" front matter of "key: value"
-// lines, then Markdown. Embedded in the tool's assembly (LogicalName about.md
-// / help.md) so the text ships with the code it describes.
-public sealed class ToolDocument
+// Markdown for tool pages (ToolListing.AboutMarkdown, HelpMarkdown). Raw HTML
+// is turned off, so text typed in Global Admin can't add scripts.
+public static class ToolMarkdown
 {
 	private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
 		.UseAdvancedExtensions()
 		.DisableHtml()
 		.Build();
 
-	private readonly Dictionary<string, string> _frontMatter;
-
-	public string Markdown { get; }
-	public string Html { get; }
-
-	public ToolDocument(string text)
-	{
-		(_frontMatter, Markdown) = Split(text);
-		Html = Markdig.Markdown.ToHtml(Markdown, Pipeline);
-	}
-
-	public string? Get(string key) => _frontMatter.TryGetValue(key, out var value) ? value : null;
-
-	public static ToolDocument? Load(Assembly assembly, string resourceName)
-	{
-		using var stream = assembly.GetManifestResourceStream(resourceName);
-		if (stream is null)
-			return null;
-		using var reader = new StreamReader(stream);
-		return new ToolDocument(reader.ReadToEnd());
-	}
-
-	private static (Dictionary<string, string>, string) Split(string text)
-	{
-		var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-		var lines = text.Replace("\r\n", "\n").Split('\n');
-		if (lines.Length == 0 || lines[0].Trim() != "---")
-			return (values, text);
-
-		var end = Array.FindIndex(lines, 1, l => l.Trim() == "---");
-		if (end < 0)
-			return (values, text);
-
-		foreach (var line in lines[1..end])
-		{
-			var colon = line.IndexOf(':');
-			if (colon > 0)
-				values[line[..colon].Trim()] = line[(colon + 1)..].Trim();
-		}
-		return (values, string.Join('\n', lines[(end + 1)..]).TrimStart('\n'));
-	}
+	public static string ToHtml(string? markdown) =>
+		string.IsNullOrWhiteSpace(markdown) ? string.Empty : Markdown.ToHtml(markdown, Pipeline);
 }

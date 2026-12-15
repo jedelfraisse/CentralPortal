@@ -90,6 +90,7 @@ public class SetupService
 		using var toolScope = _scopeFactory.CreateScope();
 		foreach (var toolDb in toolScope.ServiceProvider.GetServices<SiteEngine.Tools.IToolDatabase>())
 			await toolDb.MigrateAsync();
+		await toolScope.ServiceProvider.GetRequiredService<ToolListingService>().SeedIfEmptyAsync();
 	}
 
 	// ------------------------------------------------------------

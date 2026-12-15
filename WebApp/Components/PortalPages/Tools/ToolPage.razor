@@ -1,60 +1,121 @@
 @page "/tools/{Name}"
 @page "/tools/{Name}/help"
 @* Questions this page answers:
-   - What does this tool do, and who is it for? (about.md)
-   - How do I get started with it once it's turned on? (help.md, at /help)
-   Both come from the tool's own files, so this page and the summary cards
-   on other sites (/api/tools) never drift apart (md/ToolsArchitecture.md §7a). *@
+   - What does this tool do, and who is it for?
+   - What's ready now, what's being built, and what's planned?
+   - How do I get started with it once it's turned on? (/help)
+   Text comes from Global Admin → Tools (ToolListing), the same text the cards
+   and /api/tools use. A hidden tool shows only to Global Admins. *@
+@using System.Security.Claims
+@using SiteEngine.Data
+@using SiteEngine.Enums
 @using SiteEngine.Tools
-@inject ToolRegistry Registry
+@using WebApp.Services
+@inject ToolListingService Listings
+@inject SiteRoleResolver Roles
 @inject NavigationManager Nav
 
 <PageTitle>@Title — Central Portal</PageTitle>
 
 <div class="cp-page">
-    @if (_tool is null || _doc is null)
+    @if (!_loaded)
     {
-        <PageHero Eyebrow="Tools" Title="Tool not found">
-            <Subtitle>There's no page for that tool. <a href="/portal-tools">See all tools</a>.</Subtitle>
+        <p class="text-muted">Loading…</p>
+    }
+    else if (_tool is null || (_isHelp && string.IsNullOrWhiteSpace(_tool.Listing.HelpMarkdown)))
+    {
+        <PageHero Eyebrow="Tools" Title="Page not found">
+            <Subtitle>There's no page for that tool yet. <a href="/portal-tools">See all tools</a>.</Subtitle>
         </PageHero>
     }
     else
     {
+        var l = _tool.Listing;
         <section style="max-width: 760px;">
+            @if (!l.IsVisible)
+            {
+                <div class="alert alert-secondary small">Hidden: only Global Admins see this page. Show it in Global Admin → Tools.</div>
+            }
             <p class="small mb-2">
-                <a href="/portal-tools">All tools</a> &middot;
+                <a href="/portal-tools">All tools</a>
                 @if (_isHelp)
                 {
-                    <a href="/tools/@_tool.PageSlug">About @_tool.Manifest.DisplayName</a>
+                    <text> &middot; </text><a href="/tools/@_tool.Slug">About @l.Name</a>
                 }
-                else if (_tool.Help is not null)
+                else if (!string.IsNullOrWhiteSpace(l.HelpMarkdown))
                 {
-                    <a href="/tools/@_tool.PageSlug/help">Getting started</a>
+                    <text> &middot; </text><a href="/tools/@_tool.Slug/help">Getting started</a>
+                }
+                @if (_canEdit)
+                {
+                    <text> &middot; </text><a href="/globaladmin/tools/edit/@l.Key">Edit</a>
                 }
             </p>
-            @if (!_isHelp && _doc.Get("status") is { } status)
+
+            @if (_isHelp)
             {
-                <span class="cp-tag cp-tag--soon mb-2">@status</span>
+                <h1>Getting started with @l.Name</h1>
+                <div class="cp-tool-doc">@((MarkupString)ToolMarkdown.ToHtml(l.HelpMarkdown))</div>
             }
-            <div class="cp-tool-doc">@((MarkupString)_doc.Html)</div>
+            else
+            {
+                <span class="cp-tag @(l.Highlight ? "cp-tag--soon" : "") mb-2">@l.Status</span>
+                <h1>@l.Name</h1>
+                <p class="lead">@l.Summary</p>
+                <div class="cp-tool-doc">
+                    @((MarkupString)ToolMarkdown.ToHtml(l.AboutMarkdown))
+
+                    @if (_features.Any(f => f.Items.Count > 0))
+                    {
+                        <h2>Features</h2>
+                        @foreach (var (heading, items) in _features.Where(f => f.Items.Count > 0))
+                        {
+                            <h3>@heading</h3>
+                            <ul>
+                                @foreach (var item in items)
+                                {
+                                    <li>@item</li>
+                                }
+                            </ul>
+                        }
+                    }
+                </div>
+            }
         </section>
     }
 </div>
 
 @code {
     [Parameter] public string Name { get; set; } = string.Empty;
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    private RegisteredTool? _tool;
-    private ToolDocument? _doc;
+    private ToolListingService.ToolCard? _tool;
     private bool _isHelp;
+    private bool _loaded;
+    private bool _canEdit;
+    private List<(string Heading, List<string> Items)> _features = [];
 
-    private string Title => _tool is null ? "Tool not found" : _isHelp ? $"{_tool.Manifest.DisplayName} help" : _tool.Manifest.DisplayName;
+    private string Title => _tool is null ? "Tool not found" : _isHelp ? $"{_tool.Listing.Name} help" : _tool.Listing.Name;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         _isHelp = new Uri(Nav.Uri).AbsolutePath.TrimEnd('/').EndsWith("/help", StringComparison.OrdinalIgnoreCase);
-        _tool = Registry.Find(Name);
-        // about.md is public only when listed; help is for groups using the tool.
-        _doc = _tool is null ? null : _isHelp ? _tool.Help : _tool.Listed ? _tool.About : null;
+
+        var userId = AuthState is null ? null : (await AuthState).User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        _canEdit = !string.IsNullOrEmpty(userId)
+            && await Roles.ResolveAsync(userId, SeedData.DefaultPortalSiteId) >= SiteRole.SiteAdmin;
+
+        _tool = await Listings.FindAsync(Name, includeHidden: _canEdit);
+        if (_tool is not null)
+        {
+            var l = _tool.Listing;
+            _features =
+            [
+                ("Ready now", ToolListingService.FeatureLines(l.FeaturesReady).ToList()),
+                ("Being built", ToolListingService.FeatureLines(l.FeaturesBuilding).ToList()),
+                ("Planned", ToolListingService.FeatureLines(l.FeaturesPlanned).ToList()),
+            ];
+        }
+        _loaded = true;
     }
 }

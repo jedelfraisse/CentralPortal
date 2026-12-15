@@ -7,10 +7,10 @@
    - How do I get my group listed, or get a website here? (#talk-to-us, linked
      from the home page's Getting started) *@
 @using SiteEngine.Entities
-@using WebApp.Components.PortalPages.Tools
 @using WebApp.Services
 @inject DashboardService DashboardService
 @inject OrganizationService OrganizationService
+@inject ToolListingService ToolListings
 
 <PageTitle>Organization Types — Central Portal</PageTitle>
 
@@ -37,7 +37,7 @@
             @for (var i = 0; i < _organizationTypes.Count; i++)
             {
                 var org = _organizationTypes[i];
-                var tools = PlannedTools.For(org.Name).ToList();
+                var tools = _tools.Where(t => t.Suits(org.Name)).ToList();
                 var count = _publicCounts.GetValueOrDefault(org.Id);
                 <article class="cp-card cp-type">
                     <span class="cp-icon-tile @Tiles[i % Tiles.Length]">
@@ -61,7 +61,7 @@
                                 <ul class="cp-tool-chips">
                                     @foreach (var tool in tools)
                                     {
-                                        <li><i class="@tool.IconClass" aria-hidden="true"></i> @tool.Name</li>
+                                        <li><a class="text-reset text-decoration-none" href="/tools/@tool.Slug"><i class="@tool.Listing.IconClass" aria-hidden="true"></i> @tool.Listing.Name</a></li>
                                     }
                                 </ul>
                             </div>
@@ -106,12 +106,14 @@
 
     private bool _loaded;
     private string? _contactEmail;
+    private List<ToolListingService.ToolCard> _tools = [];
     private List<OrganizationType> _organizationTypes = new();
     // Only communities listed in the directory count, never private or pending ones.
     private Dictionary<int, int> _publicCounts = new();
 
     protected override async Task OnInitializedAsync()
     {
+        _tools = await ToolListings.CatalogAsync(includeHidden: false);
         _organizationTypes = await DashboardService.GetOrganizationTypesAsync();
         // The address our emails ask replies to; the contact address until
         // there's a proper one (or a request form).

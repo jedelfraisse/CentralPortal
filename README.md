@@ -247,16 +247,19 @@ The intent is for tools to be enabled or disabled depending on the organization 
 
 ---
 
-# Tools Architecture (Planned)
+# Tools
 
-**Status: Designed, not yet built.** See [md/ToolsArchitecture.md](md/ToolsArchitecture.md) for the full design.
+**Status: foundation built (2026-12-14); EventHub is the first tool.** Design: [md/ToolsArchitecture.md](md/ToolsArchitecture.md).
+
+**How to add a tool, and how to copy tool text from live to dev and stage: [md/Tools-HowTo.md](md/Tools-HowTo.md).** In short: add a new tool as a concept on live (Global Admin → Tools), use **Copy from live** on dev, then create `Tools/<Key>/` when it's time to build it.
 
 Every capability beyond the core platform — lunch menus (SchoolCafe), broadcasts, a morning show, volunteer and budget management, event management, digital signage, and integrations — is built as a **Tool**: a self-contained project under `/Tools` that compiles to its own DLL plus UI assets, registers itself with the engine through a `ToolManifest` class, and is enabled and configured **per organization**.
 
 - Tools are discovered automatically from their build output — nothing is edited into the core app to add one.
 - A tool can contribute pages, components, static assets, API endpoints, and background services.
 - Each organization turns tools on individually and holds its own configuration for each (an `OrganizationTools` record).
-- `SchoolCafeTool` (a PTA lunch-menu page backed by the SchoolCafe API) is the first tool being built against this architecture.
+- What visitors read about each tool (its card, page, features and help) is kept in the database and edited in Global Admin → Tools, so it can change without a release.
+- EventHub (events per group) is the first tool built; Bingo is next.
 
 ---
 

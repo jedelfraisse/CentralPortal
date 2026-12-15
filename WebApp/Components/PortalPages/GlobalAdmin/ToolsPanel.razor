@@ -4,6 +4,7 @@
    The "Tools" tab on OrganizationDetail (md/ToolsArchitecture.md §3). *@
 @using WebApp.Services
 @inject OrganizationToolService OrganizationTools
+@inject ToolListingService ToolListings
 
 <div style="max-width: 820px;">
     <p class="text-muted small">
@@ -37,7 +38,7 @@
                             <i class="@tool.Manifest.IconClass me-2" aria-hidden="true"></i>
                             <label class="fw-semibold" for="@id">@tool.Manifest.DisplayName</label>
                             <span class="text-muted small ms-1">@tool.Manifest.Category · v@(tool.Manifest.Version)</span>
-                            @if (tool.About?.Get("summary") is { } summary)
+                            @if (_summaries.GetValueOrDefault(tool.Name) is { } summary)
                             {
                                 <div class="small">@summary</div>
                             }
@@ -67,11 +68,17 @@
     [Parameter, EditorRequired] public Guid OrganizationId { get; set; }
 
     private List<OrganizationToolService.ToolState>? _tools;
+    private Dictionary<string, string> _summaries = new(StringComparer.OrdinalIgnoreCase);
     private bool _saving;
     private string? _error;
 
-    protected override async Task OnParametersSetAsync() =>
+    protected override async Task OnParametersSetAsync()
+    {
         _tools = await OrganizationTools.ListAsync(OrganizationId);
+        _summaries = (await ToolListings.CatalogAsync(includeHidden: true))
+            .Where(c => !c.IsPlaceholder)
+            .ToDictionary(c => c.Listing.Key, c => c.Listing.Summary, StringComparer.OrdinalIgnoreCase);
+    }
 
     private async Task SetAsync(string toolName, bool enabled)
     {

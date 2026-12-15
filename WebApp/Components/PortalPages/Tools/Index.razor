@@ -1,12 +1,14 @@
 @page "/portal-tools"
 @* Questions this page answers:
    - What tools does Central Portal offer, or plan to?
-   - What could my group use them for?
    - Which tools are being built now, and which are only ideas so far?
-   - Can my group suggest a tool it needs? *@
-@using SiteEngine.Tools
-@inject ToolRegistry Registry
-@inject WebApp.Services.DashboardService DashboardService
+   - What could my group use them for?
+   - Can my group suggest a tool it needs?
+   The list is Global Admin → Tools (visible ones). A tool whose code is in
+   this build is "Being built now"; the rest are concept tools. *@
+@using WebApp.Services
+@inject ToolListingService Listings
+@inject DashboardService DashboardService
 
 <PageTitle>Tools — Central Portal</PageTitle>
 
@@ -29,44 +31,36 @@
             <div class="cp-grid">
                 @foreach (var tool in _built)
                 {
-                    <a class="cp-card text-reset text-decoration-none" href="/tools/@tool.PageSlug">
-                        <span class="cp-icon-tile"><i class="@tool.Manifest.IconClass" aria-hidden="true"></i></span>
-                        <h3>@tool.Manifest.DisplayName</h3>
-                        <p>@tool.About!.Get("summary")</p>
-                        <span class="cp-tag cp-tag--soon">@(tool.About.Get("status") ?? "In development")</span>
-                    </a>
+                    <ToolCardView Tool="tool" />
                 }
             </div>
         </section>
     }
 
-    <section>
-        <h2 class="cp-section-title">Concept tools</h2>
-        <p class="cp-section-lead">
-            These tools are being planned and will have more information as time goes on.
-            If you wish to work on any of them, please
-            @if (string.IsNullOrWhiteSpace(_contactEmail))
-            {
-                <text>contact our team.</text>
-            }
-            else
-            {
-                <a href="@($"mailto:{_contactEmail}?subject={Uri.EscapeDataString("Central Portal: concept tools")}")">contact our team</a><text>.</text>
-            }
-        </p>
-
-        <div class="cp-grid">
-            @foreach (var tool in PlannedTools.All)
-            {
-                <div class="cp-card">
-                    <span class="cp-icon-tile @tool.Tile"><i class="@tool.IconClass" aria-hidden="true"></i></span>
-                    <h3>@tool.Name</h3>
-                    <p>@tool.Description</p>
-                    <span class="cp-tag @(tool.ArrivingFirst ? "cp-tag--soon" : "")">@(tool.ArrivingFirst ? "Arriving first" : "Concept")</span>
-                </div>
-            }
-        </div>
-    </section>
+    @if (_concepts.Count > 0)
+    {
+        <section>
+            <h2 class="cp-section-title">Concept tools</h2>
+            <p class="cp-section-lead">
+                These tools are being planned and will have more information as time goes on.
+                If you wish to work on any of them, please
+                @if (string.IsNullOrWhiteSpace(_contactEmail))
+                {
+                    <text>contact our team.</text>
+                }
+                else
+                {
+                    <a href="@($"mailto:{_contactEmail}?subject={Uri.EscapeDataString("Central Portal: concept tools")}")">contact our team</a><text>.</text>
+                }
+            </p>
+            <div class="cp-grid">
+                @foreach (var tool in _concepts)
+                {
+                    <ToolCardView Tool="tool" />
+                }
+            </div>
+        </section>
+    }
 
     <section class="cp-panel cp-panel-butter">
         <h2 class="cp-section-title">Have an idea for a tool?</h2>
@@ -78,12 +72,15 @@
 </div>
 
 @code {
-    private List<RegisteredTool> _built = [];
+    private List<ToolListingService.ToolCard> _built = [];
+    private List<ToolListingService.ToolCard> _concepts = [];
     private string? _contactEmail;
 
     protected override async Task OnInitializedAsync()
     {
-        _built = Registry.Tools.Where(t => t.Listed).ToList();
+        var all = await Listings.CatalogAsync(includeHidden: false);
+        _built = all.Where(t => t.IsBuilt).ToList();
+        _concepts = all.Where(t => !t.IsBuilt).ToList();
         // The address our emails ask replies to, as on /organizations.
         _contactEmail = (await DashboardService.GetPortalConfigAsync())?.SmtpReplyToAddress?.Trim();
     }

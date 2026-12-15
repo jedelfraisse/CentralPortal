@@ -1,0 +1,124 @@
+@page "/globaladmin/tools"
+@* Questions this page answers:
+   - Which tools do we show visitors, as concepts or as being built?
+   - Which are hidden, and which appear on the home page?
+   - Which tools have code in this build but no text yet?
+   - How do I add a concept tool, or bring this site's text in line with live?
+   How-to: md/Tools-HowTo.md. *@
+@layout GlobalAdminLayout
+@using WebApp.Services
+@inject ToolListingService Listings
+@inject IConfiguration Config
+@inject NavigationManager Nav
+
+<PageTitle>Tools — Global Admin</PageTitle>
+
+<AdminPageHeader Title="Tools" Description="What visitors read about each tool: its card, public page, features and help. A tool with code in this build shows as Being built now; the rest are concepts.">
+    @if (!_isLive)
+    {
+        <a class="btn btn-outline-secondary btn-sm" href="/globaladmin/tools/copy-from-live">Copy from live</a>
+    }
+    <a class="btn btn-primary btn-sm" href="/globaladmin/tools/new">+ Tool</a>
+</AdminPageHeader>
+
+@if (_isLive)
+{
+    <p class="small text-muted">This is live: edit tools here. Dev and stage copy them from this site.</p>
+}
+else
+{
+    <p class="small text-muted">
+        This isn't live (@_sourceHost is). Edits here stay here; make lasting changes on live, then use
+        <strong>Copy from live</strong>.
+    </p>
+}
+
+@if (_tools is null)
+{
+    <p class="text-muted">Loading...</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>Tool</th>
+                    <th>Status</th>
+                    <th>Code</th>
+                    <th>Shown</th>
+                    <th>Home page</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in _tools)
+                {
+                    var l = t.Listing;
+                    <tr class="@(l.IsVisible ? "" : "text-muted")">
+                        <td>
+                            <i class="@l.IconClass me-2" aria-hidden="true"></i><strong>@l.Name</strong>
+                            <div class="small text-muted">@l.Key@(string.IsNullOrEmpty(l.ForTypes) ? "" : $" · for {l.ForTypes}")</div>
+                        </td>
+                        <td><span class="badge @(l.Highlight ? "text-bg-warning" : "text-bg-light border")">@l.Status</span></td>
+                        <td>
+                            @if (t.IsBuilt)
+                            {
+                                <span class="badge text-bg-success">In this build</span>
+                            }
+                            else
+                            {
+                                <span class="small">Concept</span>
+                            }
+                        </td>
+                        <td>
+                            @if (t.IsPlaceholder)
+                            {
+                                <span class="small text-warning-emphasis">No text yet</span>
+                            }
+                            else
+                            {
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" aria-label="Shown to visitors"
+                                           checked="@l.IsVisible" @onchange="e => SetVisibleAsync(l.Key, e.Value is true)" />
+                                </div>
+                            }
+                        </td>
+                        <td>@(l.ShowOnHomePage ? "Yes" : "")</td>
+                        <td class="text-end text-nowrap">
+                            <a href="/globaladmin/tools/edit/@l.Key">@(t.IsPlaceholder ? "Write its text" : "Edit")</a>
+                            @if (!t.IsPlaceholder)
+                            {
+                                <text> · </text><a href="/tools/@t.Slug" target="_blank">View</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<ToolListingService.ToolCard>? _tools;
+    private bool _isLive;
+    private string _sourceHost = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        (_isLive, _sourceHost) = LiveSource.Check(Config, Nav);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => _tools = await Listings.CatalogAsync(includeHidden: true);
+
+    private async Task SetVisibleAsync(string key, bool visible)
+    {
+        var row = await Listings.GetAsync(key);
+        if (row is null)
+            return;
+        row.IsVisible = visible;
+        await Listings.SaveAsync(row, isNew: false);
+        await LoadAsync();
+    }
+}

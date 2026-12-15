@@ -13,6 +13,7 @@ namespace CentralPortal.Tests.Components;
 public class PortalHomeTests : Bunit.TestContext, IDisposable
 {
 	private readonly TestDb _db = new();
+	private readonly ToolListingService _toolListings;
 	private readonly TestAuthorizationContext _auth;
 
 	public PortalHomeTests()
@@ -20,6 +21,11 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 		Services.AddSingleton(_db.Factory);
 		Services.AddSingleton<OrganizationService>();
 		Services.AddSingleton<ProfileService>();
+		var registry = SiteEngine.Tools.ToolRegistry.FromHostAssembly(typeof(ToolAccess).Assembly);
+		Services.AddSingleton(registry);
+		_toolListings = new ToolListingService(_db.Factory, registry);
+		_toolListings.SeedIfEmptyAsync().GetAwaiter().GetResult();
+		Services.AddSingleton(_toolListings);
 		_auth = this.AddTestAuthorization();
 	}
 

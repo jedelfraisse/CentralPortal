@@ -1,0 +1,18 @@
+@* One tool's card on /portal-tools: icon, name, summary, status tag. Links to its page. *@
+@using WebApp.Services
+
+<a class="cp-card text-reset text-decoration-none" href="/tools/@Tool.Slug">
+    <span class="cp-icon-tile @(string.IsNullOrEmpty(Tool.Listing.Tile) ? "" : $"cp-icon-tile--{Tool.Listing.Tile}")">
+        @if (!string.IsNullOrWhiteSpace(Tool.Listing.IconClass))
+        {
+            <i class="@Tool.Listing.IconClass" aria-hidden="true"></i>
+        }
+    </span>
+    <h3>@Tool.Listing.Name</h3>
+    <p>@Tool.Listing.Summary</p>
+    <span class="cp-tag @(Tool.Listing.Highlight ? "cp-tag--soon" : "")">@Tool.Listing.Status</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public ToolListingService.ToolCard Tool { get; set; } = null!;
+}

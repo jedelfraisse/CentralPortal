@@ -16,6 +16,12 @@
     <ProjectReference Include="..\Tools\EventHub\EventHub.csproj" Tool="true" />
   </ItemGroup>
 
+  <!-- Starting text for Global Admin → Tools, used once when the table is empty. -->
+  <ItemGroup>
+    <Content Remove="Services\ToolListings.seed.json" />
+    <EmbeddedResource Include="Services\ToolListings.seed.json" LogicalName="ToolListings.seed.json" />
+  </ItemGroup>
+
   <Target Name="ListToolAssemblies" BeforeTargets="GetAssemblyAttributes">
     <ItemGroup>
       <AssemblyAttribute Include="SiteEngine.Tools.ToolAssemblyAttribute" Condition="'%(ProjectReference.Tool)' == 'true'">

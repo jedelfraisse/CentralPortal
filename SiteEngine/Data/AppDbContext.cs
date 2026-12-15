@@ -39,6 +39,7 @@ public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 public DbSet<OrganizationTool> OrganizationTools => Set<OrganizationTool>();
+public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -333,6 +334,21 @@ public DbSet<OrganizationTool> OrganizationTools => Set<OrganizationTool>();
 				.WithMany()
 				.HasForeignKey(x => x.OrganizationId)
 				.OnDelete(DeleteBehavior.Cascade);
+		});
+
+		// What visitors read about each tool (md/Tools-HowTo.md).
+		modelBuilder.Entity<ToolListing>(entity =>
+		{
+			entity.ToTable("ToolListings");
+			entity.HasKey(x => x.Key);
+			entity.Property(x => x.Key).HasMaxLength(100);
+			entity.Property(x => x.Name).HasMaxLength(150).IsRequired();
+			entity.Property(x => x.Summary).HasMaxLength(300).IsRequired();
+			entity.Property(x => x.Status).HasMaxLength(50).IsRequired();
+			entity.Property(x => x.Category).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.IconClass).HasMaxLength(100);
+			entity.Property(x => x.Tile).HasMaxLength(30);
+			entity.Property(x => x.ForTypes).HasMaxLength(500);
 		});
 
 		// Tools turned on per Organization (md/ToolsArchitecture.md §3).

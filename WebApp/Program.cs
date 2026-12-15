@@ -141,6 +141,7 @@ builder.Services.AddSingleton<SiteNoticeService>();
 builder.Services.AddScoped<SiteRoleResolver>();
 builder.Services.AddScoped<IToolAccess, ToolAccess>();
 builder.Services.AddScoped<OrganizationToolService>();
+builder.Services.AddScoped<ToolListingService>();
 
 // ------------------------------------------------------------
 // Graceful publish: update-warning banner and connected-user count
@@ -244,6 +245,9 @@ using (var startupScope = app.Services.CreateScope())
 				// still needs it, e.g. to add the built-in Community group type
 				// or move legacy site links (see SeedData).
 				SiteEngine.Data.SeedData.EnsureSeedData(startupDb);
+
+				// What visitors read about each tool: starting text, once, when empty.
+				await startupScope.ServiceProvider.GetRequiredService<ToolListingService>().SeedIfEmptyAsync();
 
 				// Tools with their own tables, each in its own schema. One failing
 				// doesn't stop the others or the site.
@@ -365,23 +369,36 @@ app.MapRazorComponents<App>()
 app.MapGet("/health", () => Results.Ok("OK"));
 
 // ------------------------------------------------------------
-// Public list of tools, from each tool's about.md (md/ToolsArchitecture.md
-// §7a). Read by other sites (delfraisse.com) to show summary cards that
-// link back here. Only tools whose about.md says listed: true.
+// Public list of tools (Global Admin → Tools, visible ones), read by other
+// sites (delfraisse.com) to show summary cards that link back here.
 // ------------------------------------------------------------
-app.MapGet("/api/tools", (HttpContext context, ToolRegistry registry) =>
+app.MapGet("/api/tools", async (HttpContext context, ToolListingService listings) =>
 {
 	var origin = $"{context.Request.Scheme}://{context.Request.Host}";
 	context.Response.Headers.CacheControl = "public, max-age=900";
-	return Results.Json(registry.Tools.Where(t => t.Listed).Select(t => new
+	return Results.Json((await listings.CatalogAsync(includeHidden: false)).Select(t => new
 	{
-		name = t.Manifest.DisplayName,
-		summary = t.About!.Get("summary"),
-		status = t.About.Get("status"),
-		category = t.About.Get("category") ?? t.Manifest.Category,
-		url = $"{origin}/tools/{t.PageSlug}",
-		imageUrl = t.About.Get("image") is { Length: > 0 } image ? $"{origin}{image}" : null,
+		name = t.Listing.Name,
+		summary = t.Listing.Summary,
+		status = t.Listing.Status,
+		category = t.Listing.Category,
+		built = t.IsBuilt,
+		url = $"{origin}/tools/{t.Slug}",
+		imageUrl = (string?)null,
 	}));
+}).AllowAnonymous();
+
+// ------------------------------------------------------------
+// Every tool's full text, for "Copy from live" on dev and stage
+// (md/Tools-HowTo.md). Hidden tools only when the caller sends the shared
+// ToolSync:Token (set in appsettings.json on both sites).
+// ------------------------------------------------------------
+app.MapGet("/api/tools/export", async (HttpContext context, ToolListingService listings, IConfiguration config) =>
+{
+	context.Response.Headers.CacheControl = "no-store";
+	var includeHidden = ToolListingService.TokenMatches(
+		config["ToolSync:Token"], context.Request.Headers[ToolListingService.ExportTokenHeader]);
+	return Results.Json(await listings.ExportAsync(includeHidden), ToolListingService.Json);
 }).AllowAnonymous();
 
 // ------------------------------------------------------------

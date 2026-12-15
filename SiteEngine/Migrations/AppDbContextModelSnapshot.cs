@@ -1061,6 +1061,79 @@ namespace SiteEngine.Migrations
                     b.ToTable("SiteContentItems", (string)null);
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.ToolListing", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("AboutMarkdown")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FeaturesBuilding")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FeaturesPlanned")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FeaturesReady")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ForTypes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("HelpMarkdown")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Highlight")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IconClass")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("ShowOnHomePage")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Tile")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("ToolListings", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.ToolPermission", b =>
                 {
                     b.Property<int>("Id")

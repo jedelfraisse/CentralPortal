@@ -1,0 +1,126 @@
+@page "/globaladmin/tools/copy-from-live"
+@* Questions this page answers:
+   - What would change here if I copy the tools' text from live?
+   - Copy it now.
+   Only ever copies live → here (dev or stage); nothing is sent to live.
+   Tools only on this site are kept. How-to: md/Tools-HowTo.md. *@
+@layout GlobalAdminLayout
+@using WebApp.Services
+@inject ToolListingService Listings
+@inject IHttpClientFactory HttpFactory
+@inject IConfiguration Config
+@inject NavigationManager Nav
+
+<PageTitle>Copy tools from live — Global Admin</PageTitle>
+
+<AdminPageHeader Title="Copy tools from live" BackHref="/globaladmin/tools" BackText="Tools"
+                 Description="Brings this site's tool text in line with live. Nothing is sent to live." />
+
+@if (_isLive)
+{
+    <div class="alert alert-info">This is live, the site others copy from. There's nothing to copy here.</div>
+}
+else
+{
+    <p class="small text-muted">
+        From <strong>@_sourceUrl</strong>.
+        @if (_hasToken)
+        {
+            <text>Hidden tools are included (ToolSync:Token is set).</text>
+        }
+        else
+        {
+            <text>Only tools shown on live are included. To include hidden ones, set the same ToolSync:Token in appsettings.json here and on live.</text>
+        }
+    </p>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_done is not null)
+    {
+        <div class="alert alert-success">@_done <a href="/globaladmin/tools">Back to Tools</a></div>
+    }
+
+    @if (_preview is null && _error is null)
+    {
+        <p class="text-muted">Checking live...</p>
+    }
+    else if (_preview is not null && _done is null)
+    {
+        @if (_preview.Added.Count == 0 && _preview.Changed.Count == 0)
+        {
+            <div class="alert alert-success">Already the same as live (@_preview.All.Count tools).</div>
+        }
+        else
+        {
+            <ul class="list-group mb-3" style="max-width: 760px;">
+                @foreach (var t in _preview.Added)
+                {
+                    <li class="list-group-item"><span class="badge text-bg-success me-2">New</span>@t.Name <span class="small text-muted">@t.Key</span></li>
+                }
+                @foreach (var t in _preview.Changed)
+                {
+                    <li class="list-group-item"><span class="badge text-bg-warning me-2">Changed</span>@t.Name <span class="small text-muted">@t.Key</span></li>
+                }
+            </ul>
+            <button type="button" class="btn btn-primary" disabled="@_applying" @onclick="ApplyAsync">
+                Copy @(_preview.Added.Count + _preview.Changed.Count) from live
+            </button>
+        }
+
+        @if (_preview.OnlyHere.Count > 0)
+        {
+            <p class="small text-muted mt-3">
+                Only on this site, kept as they are: @string.Join(", ", _preview.OnlyHere).
+                To have them on live, add them there.
+            </p>
+        }
+    }
+}
+
+@code {
+    private bool _isLive;
+    private string _sourceUrl = "";
+    private bool _hasToken;
+    private ToolListingService.SyncPreview? _preview;
+    private bool _applying;
+    private string? _error;
+    private string? _done;
+
+    protected override async Task OnInitializedAsync()
+    {
+        (_isLive, _) = LiveSource.Check(Config, Nav);
+        _sourceUrl = LiveSource.Url(Config);
+        _hasToken = !string.IsNullOrWhiteSpace(Config["ToolSync:Token"]);
+        if (_isLive)
+            return;
+
+        try
+        {
+            var http = HttpFactory.CreateClient();
+            http.Timeout = TimeSpan.FromSeconds(20);
+            var remote = await ToolListingService.FetchAsync(http, _sourceUrl, Config["ToolSync:Token"]);
+            _preview = await Listings.PreviewAsync(remote);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            _error = $"{_sourceUrl} doesn't offer its tools for copying yet. Publish this version of Central Portal there first.";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Couldn't read tools from {_sourceUrl}: {ex.Message}";
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (_preview is null)
+            return;
+        _applying = true;
+        var count = await Listings.ApplyAsync(_preview.All);
+        _applying = false;
+        _done = $"Copied {count} tool{(count == 1 ? "" : "s")} from live.";
+    }
+}
