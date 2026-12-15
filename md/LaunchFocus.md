@@ -647,6 +647,26 @@ Smaller, but worth deciding early:
 - **Backups we've tested restoring,** for live's database, before real groups'
   data is there.
 
+## Future idea: Business websites with client logins (decided 2026-12-15)
+
+_From a talk about a house cleaner's clients:_ a one-person service business
+(house cleaner, tutor, dog walker) keeps its **clients, schedule, visit timers
+and money owed in MoneyWeb** ("Clients & Work", jedelfraisse/moneyweb#121,
+optional and free for now). The money stays in MoneyWeb.
+
+If the business wants **a website with client logins** (clients see their
+visits and balance, maybe book), that website comes from Central Portal: a
+business is an Organization of a new type, its clients sign in as People, and
+the site shows what MoneyWeb holds for them. Without client logins, the
+business just uses money.delfraisse.com and needs nothing here.
+
+Open questions for when it's built: how Central Portal reads MoneyWeb's
+records for a client (an integration tool, §6, with source per §0a), and the
+type's words ("Clients" rather than "Members").
+
+**Paying for services:** anything paid, for any delfraisse.com project
+(Central Portal, MoneyWeb, others), is paid at **delfraisse.com**, one place.
+
 ## Future idea: Funding Central Portal
 
 _Captured 2026-12-05. Post-launch; needs more research before any decision._
