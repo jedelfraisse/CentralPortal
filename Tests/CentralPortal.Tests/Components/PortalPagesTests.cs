@@ -81,7 +81,11 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Assert.Contains("GiveBacks Membership Import Tool", cut.Markup);
 		Assert.Contains("EventHub", cut.Markup);
 		Assert.NotNull(cut.Find("a.cp-card[href='/tools/eventhub']"));
-		Assert.Equal(cut.FindAll(".cp-card").Count, cut.FindAll(".cp-tag--soon").Count);
+		Assert.Contains("Concept tools", cut.Markup);
+		// The home page's "For organizers" tools are on this page too.
+		foreach (var tool in WebApp.Components.PortalPages.Tools.PlannedTools.OnHomePage)
+			Assert.Contains(System.Net.WebUtility.HtmlEncode(tool.Name), cut.Markup);
+		Assert.Equal(cut.FindAll(".cp-card").Count, cut.FindAll(".cp-card .cp-tag").Count);
 	}
 
 	[Fact]

@@ -291,6 +291,8 @@ Decided 2026-12-14. Each tool is described **once**, in Central Portal, and both
 | **Public list** | `centralportal.org/api/tools` | Public JSON array, one entry per tool that has an `about.md`, read from the `ToolRegistry`. Tool endpoints stay under `/api/tools/<ToolName>/…`, so the list doesn't clash with them. |
 | **Summary cards elsewhere** | delfraisse.com project page | Shows the list as cards linking back to the full page. Tools sit **under the Central Portal project** there, not as their own projects. |
 
+**Feature list.** An `about.md` ends with a `## Features` section in three parts, `### Ready now`, `### Being built` and `### Planned`, kept up to date as work moves along. That's how a visitor sees what works today and what's coming.
+
 **List entry** (what delfraisse.com reads today; fields beyond these are ignored):
 
 ```json

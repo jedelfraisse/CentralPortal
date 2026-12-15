@@ -531,3 +531,16 @@ body:has(> .site-notice-banner) > .layout-shell {
 .cp-profile:not(:has(> .cp-profile-main)) { grid-template-columns: 1fr; }
 .cp-profile:not(:has(> .cp-profile-main)) .cp-fact-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px 28px; }
 .cp-fact-value { font-weight: 600; white-space: pre-line; }
+
+/* ---------- A tool's about / help page (/tools/<name>), from its about.md / help.md ---------- */
+.cp-tool-doc h2 { margin-top: 2rem; }
+.cp-tool-doc h3 {
+    margin-top: 1.25rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--cp-navy);
+}
+.cp-tool-doc ul { padding-left: 1.25rem; }
+.cp-tool-doc li { margin-bottom: .35rem; }

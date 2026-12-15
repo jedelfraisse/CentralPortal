@@ -2,9 +2,11 @@
 @* Questions this page answers:
    - What tools does Central Portal offer, or plan to?
    - What could my group use them for?
+   - Which tools are being built now, and which are only ideas so far?
    - Can my group suggest a tool it needs? *@
 @using SiteEngine.Tools
 @inject ToolRegistry Registry
+@inject WebApp.Services.DashboardService DashboardService
 
 <PageTitle>Tools — Central Portal</PageTitle>
 
@@ -21,7 +23,8 @@
         <section>
             <h2 class="cp-section-title">Being built now</h2>
             <p class="cp-section-lead">
-                Groups whose website we host can ask for these to be turned on.
+                Each tool's page shows what's ready and what's still to come. Groups whose website we
+                host can ask for them to be turned on.
             </p>
             <div class="cp-grid">
                 @foreach (var tool in _built)
@@ -38,10 +41,18 @@
     }
 
     <section>
-        <h2 class="cp-section-title">On the way</h2>
+        <h2 class="cp-section-title">Concept tools</h2>
         <p class="cp-section-lead">
-            These tools are planned and being built one at a time. Each one will be switched on per
-            community, so a PTA, a booster club and a council can each pick what fits.
+            These tools are being planned and will have more information as time goes on.
+            If you wish to work on any of them, please
+            @if (string.IsNullOrWhiteSpace(_contactEmail))
+            {
+                <text>contact our team.</text>
+            }
+            else
+            {
+                <a href="@($"mailto:{_contactEmail}?subject={Uri.EscapeDataString("Central Portal: concept tools")}")">contact our team</a><text>.</text>
+            }
         </p>
 
         <div class="cp-grid">
@@ -51,7 +62,7 @@
                     <span class="cp-icon-tile @tool.Tile"><i class="@tool.IconClass" aria-hidden="true"></i></span>
                     <h3>@tool.Name</h3>
                     <p>@tool.Description</p>
-                    <span class="cp-tag cp-tag--soon">Planned</span>
+                    <span class="cp-tag @(tool.ArrivingFirst ? "cp-tag--soon" : "")">@(tool.ArrivingFirst ? "Arriving first" : "Concept")</span>
                 </div>
             }
         </div>
@@ -68,7 +79,12 @@
 
 @code {
     private List<RegisteredTool> _built = [];
+    private string? _contactEmail;
 
-    protected override void OnInitialized() =>
+    protected override async Task OnInitializedAsync()
+    {
         _built = Registry.Tools.Where(t => t.Listed).ToList();
+        // The address our emails ask replies to, as on /organizations.
+        _contactEmail = (await DashboardService.GetPortalConfigAsync())?.SmtpReplyToAddress?.Trim();
+    }
 }

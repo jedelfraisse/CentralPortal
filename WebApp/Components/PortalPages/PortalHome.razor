@@ -214,14 +214,14 @@
                 <div class="tools-block">
                     <h3>Tools to run your group</h3>
                     <div class="card-grid tools">
-                        @foreach (var tool in Tools)
+                        @foreach (var tool in WebApp.Components.PortalPages.Tools.PlannedTools.OnHomePage)
                         {
                             <div class="tool-card">
                                 <div class="tool-head">
-                                    <strong>@tool.Title</strong>
-                                    <span class="@(tool.First ? "soon soon-first" : "soon")">@(tool.First ? "Arriving first" : "Coming soon")</span>
+                                    <strong>@tool.Name</strong>
+                                    <span class="@(tool.ArrivingFirst ? "soon soon-first" : "soon")">@(tool.ArrivingFirst ? "Arriving first" : "Coming soon")</span>
                                 </div>
-                                <p>@tool.Body</p>
+                                <p>@tool.Description</p>
                             </div>
                         }
                     </div>
@@ -279,7 +279,6 @@
 
 @code {
     private record Step(int Number, string Title, string Body, string Icon, (string Text, string Href)[] Links);
-    private record Tool(string Title, string Body, bool First = false);
     private record Pillar(string Title, string Body, string Icon);
     private record FitPart(string Label, string Title, string Body, string Example, string Icon);
 
@@ -350,13 +349,4 @@
         "Officer elections",
     ];
 
-    private static readonly Tool[] Tools =
-    [
-        new("Weekly updates", "Post the newsletter link and events from a phone in minutes.", First: true),
-        new("Meetings & minutes", "Agendas, minutes and votes, kept together and easy to find."),
-        new("Membership & dues", "Import member lists and see who has joined this year."),
-        new("Volunteer sign-ups", "Fill shifts for events without a separate sign-up site."),
-        new("Community partners", "Coordinate Spirit Nights, sponsors and local partners in one place."),
-        new("Board handoff", "Files, contacts and history pass cleanly to next year's officers."),
-    ];
 }
