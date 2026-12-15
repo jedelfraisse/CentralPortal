@@ -214,7 +214,38 @@ else
     private void Add()
     {
         ResetForm();
+        SuggestNext();
         _dialog = DialogKind.Cycle;
+    }
+
+    // Fills the form with the cycle that comes after the latest one: from the
+    // yearly pattern when the type repeats, otherwise the same length starting
+    // the day after, with the label's years moved on when cycles are a year long.
+    private void SuggestNext()
+    {
+        var latest = _cycles.MaxBy(c => c.StartDate);
+        if (_saved is { RepeatsYearly: true } r)
+        {
+            var type = new SiteEngine.Entities.OrganizationType
+            {
+                CycleRepeatsYearly = true, CycleStartMonth = r.StartMonth, CycleStartDay = r.StartDay, CycleLabelStyle = r.LabelStyle,
+            };
+            var next = SiteEngine.CycleSchedule.Containing(type, latest is null ? DateTimeOffset.UtcNow : latest.EndDate.AddDays(1));
+            _cycleTypeName = r.Name ?? latest?.CycleTypeName ?? "";
+            _displayLabel = next.Label;
+            _startDate = next.Start.Date;
+            _endDate = next.End.Date;
+            return;
+        }
+        if (latest is null) return;
+
+        var length = latest.EndDate.Date - latest.StartDate.Date;
+        _cycleTypeName = latest.CycleTypeName;
+        _startDate = latest.EndDate.Date.AddDays(1);
+        _endDate = _startDate + length;
+        _displayLabel = length.TotalDays is >= 360 and <= 370
+            ? System.Text.RegularExpressions.Regex.Replace(latest.DisplayLabel, @"(?<!\d)(19|20)\d\d(?!\d)", m => (int.Parse(m.Value) + 1).ToString())
+            : "";
     }
 
     private void CloseDialog()

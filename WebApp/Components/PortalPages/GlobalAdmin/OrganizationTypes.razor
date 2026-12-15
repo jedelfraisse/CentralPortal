@@ -14,6 +14,7 @@
 <PageTitle>Organization Types — Global Admin</PageTitle>
 
 <AdminPageHeader Title="Organization Types" Description="The kinds of communities the portal supports. Open one to set its levels, cycles, terminology and what its Info box shows.">
+    <button type="button" class="btn btn-primary btn-sm" @onclick="OpenAdd">+ Add organization type</button>
     @if (!_isLive)
     {
         <a class="btn btn-outline-secondary btn-sm" href="/globaladmin/organizations/types/copy-from-live">Copy from live</a>
@@ -32,46 +33,10 @@ else
     </p>
 }
 
-@if (_error is not null)
+@if (_error is not null && !_adding)
 {
     <div class="alert alert-danger">@_error</div>
 }
-
-<div class="card mb-3">
-    <div class="card-body">
-        <h6 class="card-title">Add Organization Type</h6>
-        <p class="small text-muted">A new type starts hidden, as a Concept. Show it once it's ready for groups.</p>
-        <div class="row g-2">
-            <div class="col-md-3">
-                <label class="form-label" for="ot-name">Name</label>
-                <input id="ot-name" class="form-control" @bind="_name" @bind:event="oninput" placeholder="Civic league" />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label" for="ot-key">Key</label>
-                <input id="ot-key" class="form-control" @bind="_key" placeholder="@SiteEngine.Entities.OrganizationType.KeyFrom(_name)" data-no-fill />
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="ot-description">Description</label>
-                <input id="ot-description" class="form-control" @bind="_description" placeholder="Neighbors working together on their streets, parks and schools." />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label" for="ot-icon">Icon Class</label>
-                <input id="ot-icon" class="form-control" @bind="_iconClass" placeholder="fa-solid fa-house-chimney" />
-            </div>
-            <div class="col-md-1">
-                <label class="form-label" for="ot-sort">Sort</label>
-                <input id="ot-sort" class="form-control" type="number" @bind="_sortOrder" />
-            </div>
-        </div>
-        <div class="form-text">
-            The key is letters and digits, made from the name if left empty. It's how dev and stage match
-            this type to live, so it can't be changed later.
-        </div>
-        <div class="mt-3">
-            <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="AddAsync">Add</button>
-        </div>
-    </div>
-</div>
 
 @if (!_loaded)
 {
@@ -126,10 +91,63 @@ else
     </div>
 }
 
+@if (_adding)
+{
+    <Dialog OnClose="CloseAdd" Size="">
+        <Title>Add Organization Type</Title>
+        <ChildContent>
+            @if (_error is not null) { <div class="alert alert-danger">@_error</div> }
+            <p class="small text-muted">A new type starts hidden, as a Concept. Show it once it's ready for groups.</p>
+            <div class="mb-2">
+                <label class="form-label" for="ot-name">Name</label>
+                <input id="ot-name" class="form-control" @bind="_name" @bind:event="oninput" placeholder="Civic league" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="ot-key">Key</label>
+                <input id="ot-key" class="form-control" @bind="_key" placeholder="@SiteEngine.Entities.OrganizationType.KeyFrom(_name)" data-no-fill />
+                <div class="form-text">
+                    Letters and digits, made from the name if left empty. It's how dev and stage match
+                    this type to live, so it can't be changed later.
+                </div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="ot-description">Description</label>
+                <input id="ot-description" class="form-control" @bind="_description" placeholder="Neighbors working together on their streets, parks and schools." />
+            </div>
+            <div class="row g-2">
+                <div class="col">
+                    <label class="form-label" for="ot-icon">Icon Class</label>
+                    <input id="ot-icon" class="form-control" @bind="_iconClass" placeholder="fa-solid fa-house-chimney" />
+                </div>
+                <div class="col-3">
+                    <label class="form-label" for="ot-sort">Sort</label>
+                    <input id="ot-sort" class="form-control" type="number" @bind="_sortOrder" />
+                </div>
+            </div>
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="AddAsync">Add</button>
+        </Footer>
+    </Dialog>
+}
+
 @code {
     private bool _loaded;
     private bool _saving;
     private string? _error;
+    private bool _adding;
+
+    private void OpenAdd()
+    {
+        _error = null;
+        _adding = true;
+    }
+
+    private void CloseAdd()
+    {
+        _adding = false;
+        _error = null;
+    }
     private bool _isLive;
     private string _sourceHost = "";
     private List<OrganizationTypeSummary> _types = new();
@@ -179,6 +197,7 @@ else
         _description = "";
         _iconClass = "";
         _sortOrder = 0;
+        _adding = false;
         await ReloadAsync();
     }
 }

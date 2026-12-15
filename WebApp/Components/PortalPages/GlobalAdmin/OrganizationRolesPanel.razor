@@ -159,12 +159,26 @@
         <h6>Our own roles</h6>
         @if (_form is not null)
         {
-            <RoleEditor Form="_form" Title="@(_form.Id is null ? "New role" : $"Edit {_form.Name}")"
+            @if (_form.Id is null && _view.Premade.Count > 0)
+            {
+                <div class="mb-2" style="max-width: 24rem;">
+                    <label class="form-label small mb-1" for="role-start">Start from</label>
+                    <select id="role-start" class="form-select form-select-sm" disabled="@_saving" @onchange="e => StartFromAsync(e.Value as string)">
+                        <option value="">Blank</option>
+                        @foreach (var p in _view.Premade)
+                        {
+                            <option value="@p.Id">A copy of the premade @p.Name</option>
+                        }
+                    </select>
+                    <div class="form-text">A copy is offered the premade role's later changes; you choose whether to take them.</div>
+                </div>
+            }
+            <RoleEditor Form="_form" Title="@(_form.Id is null ? "New custom role" : $"Edit {_form.Name}")"
                         Error="@_error" Saving="_saving" OnSave="SaveAsync" OnCancel="() => { _form = null; _error = null; }" />
         }
         else
         {
-            <button type="button" class="btn btn-sm btn-outline-primary mb-2" @onclick="Add">+ New role</button>
+            <button type="button" class="btn btn-sm btn-outline-primary mb-2" @onclick="Add">+ Add custom role</button>
         }
         @foreach (var r in _view.Own)
         {
@@ -382,6 +396,24 @@
     {
         _error = null;
         _form = new RoleEditor.RoleForm();
+    }
+
+    // "Start from" a premade role: copy it now (so the copy keeps its link
+    // and is offered later changes), then carry on editing the copy.
+    private async Task StartFromAsync(string? typeRoleId)
+    {
+        if (!Guid.TryParse(typeRoleId, out var id)) return;
+        _saving = true;
+        var result = await RoleService.CopyPremadeAsync(OrganizationId, id);
+        _saving = false;
+        if (!result.Success)
+        {
+            _error = result.Error;
+            return;
+        }
+        await LoadAsync();
+        if (_view?.Own.FirstOrDefault(r => r.Id == result.Id) is { } copy)
+            Edit(copy);
     }
 
     private void Edit(RoleService.OwnRoleView role)

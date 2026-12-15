@@ -30,8 +30,10 @@ through roles; no action is given straight to a person.
   get them with Copy from live (adds and updates, never removes).
 - **A group's own roles** (`CustomRole`) are made on the group's **Roles** tab
   (Global Admin → Organizations → (group) → Roles). A group can't change a
-  premade role. It uses one as is, ignores it, or presses **Copy to our own**
-  and changes the copy.
+  premade role. It uses one as is, ignores it, or copies it and changes the
+  copy: **+ Add custom role** starts blank or from a copy of a premade role
+  ("Start from"), and each premade role also has **Copy to our own**. (The
+  type's own tab only makes premade roles: custom roles always belong to a group.)
 - **A copy remembers the premade role as it was.** When the premade role
   changes later, the copy shows what changed (actions added or removed, a new
   level) with a tick box for each, and **Copy the ticked changes over**.
