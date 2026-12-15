@@ -613,6 +613,14 @@ data sits on top of it._
    membership as a core record (Person, group, cycle, member type, where it
    came from per §0a), so a GiveBacks, MemberHub or CSV import is just a source
    feeding it.
+
+   **Jonathan (2026-12-15): agreed.** Membership is **its own list, per
+   Operational Cycle** (who was a member in which cycle), separate from
+   accounts. Luxford's membership drive got its members from the **GiveBacks
+   Membership Import Tool**, so imports stay a tool feeding that list. A
+   member with an email who signs in is **connected to their membership
+   record** by that email; members without one (students, some staff) stay
+   on the list without an account.
 3. **Groups run themselves.** Today only Global Admin can add roles, assign
    people or turn tools on. Give each group's admins the same Roles tab
    (and Tools, branding) on their own site's `/admin`, checked by actions, so
