@@ -138,7 +138,9 @@ else
             @if (_error is not null) { <div class="alert alert-danger">@_error</div> }
             <div class="mb-2">
                 <label class="form-label" for="cy-type">Cycle Type</label>
-                <input id="cy-type" class="form-control" @bind="_cycleTypeName" placeholder="School Year" />
+                <input id="cy-type" class="form-control" list="cy-kinds" @bind="_cycleTypeName" @bind:after="KindChanged" placeholder="Session" />
+                <datalist id="cy-kinds">@foreach (var k in _cycles.Select(c => c.CycleTypeName).Distinct(StringComparer.OrdinalIgnoreCase)) { <option value="@k"></option> }</datalist>
+                <div class="form-text">Dates are suggested from this kind's past cycles. Roles and membership follow @(_saved is { RepeatsYearly: true } r ? $"the {r.Name ?? "Year"}" : "every cycle").</div>
             </div>
             <div class="mb-2">
                 <label class="form-label" for="cy-display">Display Label</label>
@@ -218,34 +220,31 @@ else
         _dialog = DialogKind.Cycle;
     }
 
-    // Fills the form with the cycle that comes after the latest one: from the
-    // yearly pattern when the type repeats, otherwise the same length starting
-    // the day after, with the label's years moved on when cycles are a year long.
     private void SuggestNext()
     {
-        var latest = _cycles.MaxBy(c => c.StartDate);
-        if (_saved is { RepeatsYearly: true } r)
+        if (_saved is null) return;
+        var type = new SiteEngine.Entities.OrganizationType
         {
-            var type = new SiteEngine.Entities.OrganizationType
-            {
-                CycleRepeatsYearly = true, CycleStartMonth = r.StartMonth, CycleStartDay = r.StartDay, CycleLabelStyle = r.LabelStyle,
-            };
-            var next = SiteEngine.CycleSchedule.Containing(type, latest is null ? DateTimeOffset.UtcNow : latest.EndDate.AddDays(1));
-            _cycleTypeName = r.Name ?? latest?.CycleTypeName ?? "";
-            _displayLabel = next.Label;
-            _startDate = next.Start.Date;
-            _endDate = next.End.Date;
+            CycleRepeatsYearly = _saved.RepeatsYearly, CycleName = _saved.Name,
+            CycleStartMonth = _saved.StartMonth, CycleStartDay = _saved.StartDay, CycleLabelStyle = _saved.LabelStyle,
+        };
+        var past = _cycles.Select(c => new SiteEngine.CycleSuggestion.Past(c.CycleTypeName, c.DisplayLabel, c.StartDate.Date, c.EndDate.Date)).ToList();
+        if (SiteEngine.CycleSuggestion.Next(type, past, _cycleTypeName, DateTime.Today) is not { } s)
+        {
+            _displayLabel = ""; // a new kind: nothing to learn from yet
             return;
         }
-        if (latest is null) return;
+        _cycleTypeName = s.Kind;
+        _displayLabel = s.Label;
+        _startDate = s.Start;
+        _endDate = s.End;
+    }
 
-        var length = latest.EndDate.Date - latest.StartDate.Date;
-        _cycleTypeName = latest.CycleTypeName;
-        _startDate = latest.EndDate.Date.AddDays(1);
-        _endDate = _startDate + length;
-        _displayLabel = length.TotalDays is >= 360 and <= 370
-            ? System.Text.RegularExpressions.Regex.Replace(latest.DisplayLabel, @"(?<!\d)(19|20)\d\d(?!\d)", m => (int.Parse(m.Value) + 1).ToString())
-            : "";
+    // Choosing another kind while adding suggests that kind's next cycle.
+    private void KindChanged()
+    {
+        if (_editingId is null)
+            SuggestNext();
     }
 
     private void CloseDialog()

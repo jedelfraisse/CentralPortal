@@ -152,6 +152,30 @@ public class CycleTests : IDisposable
 	}
 
 	[Fact]
+	public async Task Other_kinds_of_cycle_are_not_role_cycles()
+	{
+		// A session running today, alongside the school year.
+		Guid session;
+		using (var db = _db.CreateContext())
+		{
+			var s = new OperationalCycle
+			{
+				OrganizationTypeId = _typeId, CycleTypeName = "Session", DisplayLabel = "Fall 2026",
+				StartDate = new DateTimeOffset(2026, 9, 14, 0, 0, 0, TimeSpan.Zero), EndDate = new DateTimeOffset(2027, 1, 17, 0, 0, 0, TimeSpan.Zero),
+			};
+			db.OperationalCycles.Add(s);
+			db.SaveChanges();
+			session = s.Id;
+		}
+		_db.AddUser("p@example.com");
+
+		var group = await _cycles.ForOrganizationAsync(_org);
+		Assert.Equal("2026-2027", group.Running!.Label);
+		Assert.DoesNotContain(group.All, c => c.Id == session);
+		Assert.False((await _roles.AssignAsync(_org, "p@example.com", new(SiteRole.Member, null, null), new(false, session))).Success);
+	}
+
+	[Fact]
 	public async Task A_cycle_someone_holds_a_role_in_cant_be_deleted()
 	{
 		var cycle = _db.AddCycle(_typeId, 2025);

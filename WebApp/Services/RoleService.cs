@@ -420,8 +420,8 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 		{
 			if (term.CycleId is { } given)
 			{
-				if (!await db.OperationalCycles.AnyAsync(c => c.Id == given && c.OrganizationTypeId == org.TypeId, ct))
-					return RoleResult.Fail("That cycle isn't one of this group's type.");
+				if (!(await cycles.ForOrganizationAsync(organizationId, ct)).All.Any(c => c.Id == given))
+					return RoleResult.Fail("Roles can only be given for this group's cycles.");
 				cycleId = given;
 			}
 			else
@@ -493,8 +493,8 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 		var typeId = await db.Organizations.Where(o => o.Id == organizationId).Select(o => (int?)o.OrganizationTypeId).FirstOrDefaultAsync(ct);
 		if (typeId is null)
 			return RoleResult.Fail("Group not found.");
-		if (!await db.OperationalCycles.AnyAsync(c => c.Id == toCycleId && c.OrganizationTypeId == typeId, ct))
-			return RoleResult.Fail("That cycle isn't one of this group's type.");
+		if (!(await cycles.ForOrganizationAsync(organizationId, ct)).All.Any(c => c.Id == toCycleId))
+			return RoleResult.Fail("Roles can only be given for this group's cycles.");
 
 		var chosen = await db.OrganizationRoles
 			.Where(a => a.OrganizationId == organizationId && carryAssignmentIds.Contains(a.Id) && a.OperationalCycleId != null && a.OperationalCycleId != toCycleId)

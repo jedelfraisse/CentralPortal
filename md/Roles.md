@@ -72,6 +72,16 @@ history of who held what stays.
   rollover: a Principal or staff, who stay in place year to year. (From the inbox, 2026-12-15: "a flag to be outside the cycle until changed … a principal or staff doesn't really change per cycle". Their membership is still per cycle when membership records come; ongoing applies to the role only.) A premade or
   own role can be marked "Not renewed each cycle" so it is given as ongoing by
   default; the person can still be given it for one cycle instead.
+- **Only the main cycle.** When a type repeats, roles and memberships follow
+  that yearly cycle only (`OrganizationType.IsRoleCycle`). Its other kinds of
+  cycle are for programs and events: a pool league (APA) has a calendar-year
+  membership and Spring, Summer and Fall sessions, the Fall one running past
+  New Year. Roles ignore the sessions; a type that doesn't repeat uses all its cycles.
+- **Adding a cycle suggests the next one** of its kind (`CycleSuggestion`): the
+  main cycle from its yearly pattern; a rotation seen a year before (Spring
+  after Fall, on last year's dates, so breaks and seasons that cross New Year
+  carry over); otherwise the usual length, gap and start weekday (nine-week
+  sessions on Mondays), with "Session 4" after "Session 3".
 - A type with no cycles gives every role as ongoing. A cycle anyone holds a role
   in can't be deleted.
 
@@ -97,3 +107,8 @@ actions each level brings show in the role form ("comes with Officer").
 - Group admins managing roles from their own site's admin, not only Global Admin.
 - Website actions with the page editor.
 - `BoardPosition` (no UI, no rows) is replaced by roles and will be dropped.
+- Roles per session (an APA team captain may change each session): a role
+  could say which kind of cycle it follows. Not built; roles follow the main cycle.
+- **The actions list will get crowded** once every tool a type uses adds its
+  actions. The role form needs grouping by tool (collapsed, with counts and
+  "all of this tool"), a search, and only the tools the type or group has on.

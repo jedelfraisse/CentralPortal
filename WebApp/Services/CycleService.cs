@@ -15,7 +15,7 @@ public class CycleService(IDbContextFactory<AppDbContext> dbFactory, TimeProvide
 {
 	public sealed record CycleView(Guid Id, string Label, DateTimeOffset Start, DateTimeOffset End);
 
-	// A group's cycles as roles see them. Counting: the cycle whose roles
+	// A group's cycles as roles see them: only its type's main kind (IsRoleCycle). Counting: the cycle whose roles
 	// count now (RoleTerms). Running: the type's cycle for today. When they
 	// differ, the group hasn't started the new cycle yet.
 	public sealed record GroupCycles(string? CycleName, CycleView? Counting, CycleView? Running, CycleView? Next, List<CycleView> All)
@@ -45,8 +45,9 @@ public class CycleService(IDbContextFactory<AppDbContext> dbFactory, TimeProvide
 		var now = clock.GetUtcNow();
 		var running = CycleSchedule.Containing(type, now);
 		var next = CycleSchedule.For(type, running.Start.Year + 1);
-		var name = string.IsNullOrWhiteSpace(type.CycleName) ? "Year" : type.CycleName.Trim();
-		var labels = await db.OperationalCycles.Where(c => c.OrganizationTypeId == type.Id).Select(c => c.DisplayLabel).ToListAsync(ct);
+		var name = type.MainCycleName;
+		var labels = (await db.OperationalCycles.Where(c => c.OrganizationTypeId == type.Id).Select(c => new { c.CycleTypeName, c.DisplayLabel }).ToListAsync(ct))
+			.Where(c => type.IsRoleCycle(c.CycleTypeName)).Select(c => c.DisplayLabel).ToList();
 
 		var made = 0;
 		foreach (var cycle in new[] { running, next }.Where(c => !labels.Contains(c.Label)))
@@ -107,6 +108,7 @@ public class CycleService(IDbContextFactory<AppDbContext> dbFactory, TimeProvide
 
 		var now = clock.GetUtcNow();
 		var all = (await db.OperationalCycles.AsNoTracking().Where(c => c.OrganizationTypeId == type.Id).ToListAsync(ct))
+			.Where(c => type.IsRoleCycle(c.CycleTypeName))
 			.OrderBy(c => c.StartDate)
 			.Select(c => new CycleView(c.Id, c.DisplayLabel, c.StartDate, c.EndDate))
 			.ToList();

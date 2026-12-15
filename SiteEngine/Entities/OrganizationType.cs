@@ -76,4 +76,12 @@ public class OrganizationType
 	public int CycleStartMonth { get; set; } = 1;
 	public int CycleStartDay { get; set; } = 1;
 	public CycleLabelStyle CycleLabelStyle { get; set; } = CycleLabelStyle.YearSpan;
+
+	// The kind of cycle roles and memberships follow: the yearly one (CycleName)
+	// when the type repeats. Other kinds (a PTA's Fall Session) are for programs
+	// and events, and roles ignore them. A type that doesn't repeat uses all its cycles.
+	public string MainCycleName => string.IsNullOrWhiteSpace(CycleName) ? "Year" : CycleName.Trim();
+
+	public bool IsRoleCycle(string cycleTypeName) =>
+		!CycleRepeatsYearly || string.Equals(cycleTypeName.Trim(), MainCycleName, StringComparison.OrdinalIgnoreCase);
 }
