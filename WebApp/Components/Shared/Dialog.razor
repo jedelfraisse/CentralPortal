@@ -1,0 +1,49 @@
+@* A pop-up over the page (Bootstrap's modal look, driven by Blazor, no
+   script). Shown while the parent renders it; closes with the ✕, the Close
+   button, a click outside it, or Escape, each calling OnClose. *@
+
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="@_titleId"
+     @ref="_root" @onclick="CloseAsync" @onkeydown="KeyAsync">
+    <div class="modal-dialog modal-dialog-scrollable @SizeClass" @onclick:stopPropagation="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="@_titleId">@Title</h2>
+                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseAsync"></button>
+            </div>
+            <div class="modal-body">
+                @ChildContent
+            </div>
+            <div class="modal-footer">
+                @Footer
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="CloseAsync">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment Title { get; set; } = null!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // "lg" or "xl" for a wider dialog; empty for Bootstrap's default.
+    [Parameter] public string Size { get; set; } = "lg";
+
+    private readonly string _titleId = $"dialog-{Guid.NewGuid():N}";
+    private ElementReference _root;
+
+    private string SizeClass => string.IsNullOrEmpty(Size) ? "" : $"modal-{Size}";
+
+    // Focus the dialog so Escape works straight away.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await _root.FocusAsync();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task KeyAsync(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+}
