@@ -4,6 +4,7 @@
    - What does this tool's card and public page say?
    - What's ready, being built and planned, and how does a group get started?
    - Is it shown to visitors, and on the home page?
+   Tabs: Card, Public page, Help (one Save covers all three).
    How-to: md/Tools-HowTo.md. *@
 @layout GlobalAdminLayout
 @using SiteEngine.Entities
@@ -36,8 +37,18 @@ else
         <div class="alert alert-success">Saved. <a href="/tools/@_tool.Key.ToLowerInvariant()" target="_blank">View its page &#8599;</a></div>
     }
 
+    <ul class="nav nav-tabs mb-3">
+        @foreach (var (tab, label) in Tabs)
+        {
+            <li class="nav-item">
+                <button type="button" class="nav-link @(_tab == tab ? "active" : "")" @onclick="() => _tab = tab">@label</button>
+            </li>
+        }
+    </ul>
+
     <div style="max-width: 860px;">
-        <h3 class="h6 text-uppercase text-muted mt-2">Card</h3>
+        @if (_tab == Tab.Card)
+        {
         <div class="row g-3 mb-3">
             <div class="col-md-4">
                 <label class="form-label" for="t-key">Key</label>
@@ -126,8 +137,9 @@ else
                 </div>
             </div>
         </div>
-
-        <h3 class="h6 text-uppercase text-muted mt-4">Public page</h3>
+        }
+        else if (_tab == Tab.Page)
+        {
         <div class="mb-3">
             <label class="form-label" for="t-about">About</label>
             <textarea id="t-about" class="form-control font-monospace" rows="7" @bind="_tool.AboutMarkdown"></textarea>
@@ -148,13 +160,17 @@ else
             </div>
             <div class="col-12 form-text mt-1">One feature per line. Move a line from Planned to Being built to Ready now as work goes on. Empty lists aren't shown.</div>
         </div>
-
-        <h3 class="h6 text-uppercase text-muted mt-4">Help</h3>
+        }
+        else
+        {
         <div class="mb-3">
             <label class="form-label" for="t-help">Getting started</label>
             <textarea id="t-help" class="form-control font-monospace" rows="9" @bind="_tool.HelpMarkdown"></textarea>
             <div class="form-text">For a group that has the tool turned on: who can do what, and the first steps. Markdown. Shown at /tools/@(_tool.Key.ToLowerInvariant())/help; leave empty until there's something to use.</div>
         </div>
+        }
+
+        <p class="form-text mb-1">Save keeps your changes on every tab.</p>
 
         <div class="d-flex flex-wrap gap-2 mt-3 mb-5">
             <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">@(_isNew ? "Add tool" : "Save")</button>
@@ -169,6 +185,14 @@ else
 @code {
     [Parameter] public string? Key { get; set; }
 
+    // A long edit page is split into tabs (CLAUDE.md §7c).
+    private enum Tab { Card, Page, Help }
+    private static (Tab, string)[] Tabs => [(Tab.Card, "Card"), (Tab.Page, "Public page"), (Tab.Help, "Help")];
+    private Tab _tab = Tab.Card;
+
+    // ?tab=help opens a tab directly.
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabFromQuery { get; set; }
+
     private ToolListing? _tool;
     private RegisteredTool? _code;
     private bool _isNew;
@@ -181,6 +205,8 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        if (Enum.TryParse<Tab>(TabFromQuery, ignoreCase: true, out var tab))
+            _tab = tab;
         _code = Registry.Find(Key);
         var existing = Key is null ? null : await Listings.GetAsync(Key);
         _isNew = existing is null;

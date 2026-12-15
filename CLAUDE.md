@@ -193,6 +193,12 @@ A text box's `placeholder` is a real example value ("VA", "2026-2027", "(757) 55
 
 ---
 
+## **7c. Long Edit Pages Use Tabs or Sub-pages**
+
+When an edit page gets long (about more than a screen of fields, or clearly separate parts), split it rather than letting it scroll: **tabs** when the parts are edited together and saved with one Save (e.g. a tool's Card, Public page and Help), **sub-pages** when each part has its own list or its own save (e.g. Users and Banned emails). Use the pattern already in Global Admin: Bootstrap `nav-tabs` with an enum `Tab`, a `?tab=` query that opens a tab directly, and each tab's panel as its own component once it has its own logic (`OrganizationDetail`, `OrganizationTypeDetail`). The same goes for lists: page them (`Pager`) and keep an overview page short by linking to where the detail lives (Roles & Permissions points to each type's and group's Roles tab).
+
+---
+
 ## **SharedPages/Home.razor**
 
 SharedPages/Home.razor is the universal entry point for both kinds of website.  
