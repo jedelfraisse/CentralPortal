@@ -1,17 +1,18 @@
 @* A tool's status as a tag: green when groups can use it, yellow while it's
    being built or in preview, plain otherwise. Used on cards and tool pages. *@
+@using SiteEngine.Enums
 @using SiteEngine.Tools
 
 <span class="cp-tag @ToneClass @Class">@Status</span>
 
 @code {
-    [Parameter, EditorRequired] public string Status { get; set; } = ToolStatus.Concept;
+    [Parameter, EditorRequired] public string Status { get; set; } = ReleaseStatus.Concept;
     [Parameter] public string? Class { get; set; }
 
     private string ToneClass => Status switch
     {
-        ToolStatus.Available => "cp-tag--ready",
-        ToolStatus.Preview or ToolStatus.InDevelopment => "cp-tag--soon",
+        ReleaseStatus.Available => "cp-tag--ready",
+        ReleaseStatus.Preview or ReleaseStatus.InDevelopment => "cp-tag--soon",
         _ => "",
     };
 }

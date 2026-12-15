@@ -162,27 +162,17 @@ Each unit maintains:
 
 # Organization Types
 
-The platform is designed to support multiple organization types. This part is implemented — `OrganizationType` is a real, admin-editable list — though today it holds one entry.
+The platform supports many kinds of group. Each **Organization Type** (PTA, Scouts, Community group, and more) holds what groups of that kind share: their words, levels, operating cycles and Info fields. Types are edited in Global Admin on live, each has a status and can be hidden, and dev and stage copy them from live, the same way as tools.
 
-Current focus:
+**How to add a type and copy types from live: [md/OrganizationTypes.md](md/OrganizationTypes.md).**
 
-- PTA
+Current focus: PTA. Shown today: PTA, Scouts, Billiards Community and Community group (the catch-all). Waiting, hidden: Labor union and Workplace group.
 
-Future possibilities:
+Organization Types will also determine:
 
-- Scout Organizations
-- Booster Clubs
-- HOAs
-- Nonprofits
-- Civic Associations
-- Community Groups
-
-Organization types may eventually determine:
-
-- Available tools
+- Which tools suit them (already: a tool can name the types it suits)
+- Recommended workflows and governance templates (milestones, checklists, reminders)
 - Default branding
-- Recommended workflows
-- Governance templates
 
 ---
 

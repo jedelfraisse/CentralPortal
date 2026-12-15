@@ -1,0 +1,134 @@
+@page "/globaladmin/organizations/types/copy-from-live"
+@* Questions this page answers:
+   - What would change here if I copy the Organization Types from live?
+   - Copy them now.
+   Only ever copies live → here (dev or stage); nothing is sent to live.
+   Adds and updates types, levels, Info fields and cycles; never removes
+   anything, since groups here may use it. How-to: md/OrganizationTypes.md. *@
+@layout OrganizationsLayout
+@using WebApp.Services
+@inject OrganizationTypePackageService Packages
+@inject IHttpClientFactory HttpFactory
+@inject IConfiguration Config
+@inject NavigationManager Nav
+
+<PageTitle>Copy Organization Types from live — Global Admin</PageTitle>
+
+<AdminPageHeader Title="Copy Organization Types from live" BackHref="/globaladmin/organizations" BackText="Organization Types"
+                 Description="Brings this site's types (their levels, cycles, words and Info fields) in line with live. Nothing is sent to live." />
+
+@if (_isLive)
+{
+    <div class="alert alert-info">This is live, the site others copy from. There's nothing to copy here.</div>
+}
+else
+{
+    <p class="small text-muted">
+        From <strong>@_sourceUrl</strong>.
+        @if (_hasToken)
+        {
+            <text>Hidden types are included (ToolSync:Token is set).</text>
+        }
+        else
+        {
+            <text>Only types shown on live are included. To include hidden ones, set the same ToolSync:Token in appsettings.json here and on live.</text>
+        }
+    </p>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_done is not null)
+    {
+        <div class="alert alert-success">@_done <a href="/globaladmin/organizations">Back to Organization Types</a></div>
+    }
+
+    @if (_preview is null && _error is null)
+    {
+        <p class="text-muted">Checking live...</p>
+    }
+    else if (_preview is not null && _done is null)
+    {
+        @foreach (var conflict in _preview.Conflicts)
+        {
+            <div class="alert alert-warning small">@conflict</div>
+        }
+
+        @if (_preview.Changes.Count == 0)
+        {
+            <div class="alert alert-success">Already the same as live (@_remote.Count types).</div>
+        }
+        else
+        {
+            <ul class="list-group mb-3" style="max-width: 760px;">
+                @foreach (var change in _preview.Changes)
+                {
+                    <li class="list-group-item">
+                        <span class="badge @(change.IsNew ? "text-bg-success" : "text-bg-warning") me-2">@(change.IsNew ? "New" : "Changed")</span>
+                        @change.Name <span class="small text-muted">@change.Key</span>
+                        @if (change.Details.Count > 0)
+                        {
+                            <div class="small text-muted mt-1">@string.Join("; ", change.Details.Where(d => d.Length > 0))</div>
+                        }
+                    </li>
+                }
+            </ul>
+            <button type="button" class="btn btn-primary" disabled="@_applying" @onclick="ApplyAsync">
+                Copy @_preview.Changes.Count from live
+            </button>
+        }
+
+        @if (_preview.OnlyHere.Count > 0)
+        {
+            <p class="small text-muted mt-3">
+                Only on this site, kept as they are: @string.Join(", ", _preview.OnlyHere).
+                To have them on live, add them there.
+            </p>
+        }
+    }
+}
+
+@code {
+    private bool _isLive;
+    private string _sourceUrl = "";
+    private bool _hasToken;
+    private List<OrganizationTypePackage> _remote = [];
+    private OrganizationTypePackageService.SyncPreview? _preview;
+    private bool _applying;
+    private string? _error;
+    private string? _done;
+
+    protected override async Task OnInitializedAsync()
+    {
+        (_isLive, _) = LiveSource.Check(Config, Nav);
+        _sourceUrl = LiveSource.Url(Config);
+        _hasToken = !string.IsNullOrWhiteSpace(Config["ToolSync:Token"]);
+        if (_isLive)
+            return;
+
+        try
+        {
+            var http = HttpFactory.CreateClient();
+            http.Timeout = TimeSpan.FromSeconds(20);
+            _remote = await OrganizationTypePackageService.FetchAsync(http, _sourceUrl, Config["ToolSync:Token"]);
+            _preview = await Packages.PreviewAsync(_remote);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            _error = $"{_sourceUrl} doesn't offer its Organization Types for copying yet. Publish this version of Central Portal there first.";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Couldn't read Organization Types from {_sourceUrl}: {ex.Message}";
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        _applying = true;
+        var count = await Packages.ApplyAsync(_remote);
+        _applying = false;
+        _done = $"Copied {count} Organization Type{(count == 1 ? "" : "s")} from live.";
+    }
+}

@@ -4,6 +4,7 @@ using System.Text.Json;
 using CentralPortal.Tests.Support;
 using EventHub;
 using SiteEngine.Entities;
+using SiteEngine.Enums;
 using SiteEngine.Tools;
 using WebApp.Services;
 
@@ -65,20 +66,20 @@ public class ToolListingTests : IDisposable
 		var website = all.First();
 		Assert.Equal("Website", website.Listing.Key);
 		Assert.True(website.Listing.IsCore);
-		Assert.Equal(ToolStatus.Preview, website.Listing.Status);
+		Assert.Equal(ReleaseStatus.Preview, website.Listing.Status);
 		Assert.Null(website.CodeWarning);
-		Assert.All(all, t => Assert.Contains(t.Listing.Status, ToolStatus.All));
+		Assert.All(all, t => Assert.Contains(t.Listing.Status, ReleaseStatus.All));
 	}
 
 	[Fact]
 	public async Task Status_and_code_are_checked_against_each_other()
 	{
 		// Groups can use it, but no code: warn.
-		await _service.SaveAsync(new ToolListing { Key = "Trivia", Name = "Trivia", Summary = "x", Status = ToolStatus.Available }, isNew: true);
+		await _service.SaveAsync(new ToolListing { Key = "Trivia", Name = "Trivia", Summary = "x", Status = ReleaseStatus.Available }, isNew: true);
 		// Code in the build, but still on paper: warn.
-		await _service.SaveAsync(new ToolListing { Key = "EventHub", Name = "EventHub", Summary = "x", Status = ToolStatus.Planning }, isNew: true);
+		await _service.SaveAsync(new ToolListing { Key = "EventHub", Name = "EventHub", Summary = "x", Status = ReleaseStatus.Planning }, isNew: true);
 		// Being built without code here is normal (the code may be on dev only).
-		await _service.SaveAsync(new ToolListing { Key = "Raffle", Name = "Raffle", Summary = "x", Status = ToolStatus.InDevelopment }, isNew: true);
+		await _service.SaveAsync(new ToolListing { Key = "Raffle", Name = "Raffle", Summary = "x", Status = ReleaseStatus.InDevelopment }, isNew: true);
 
 		var all = await _service.CatalogAsync(includeHidden: true);
 		Assert.Contains("isn't in this build", all.Single(t => t.Listing.Key == "Trivia").CodeWarning);
@@ -89,7 +90,7 @@ public class ToolListingTests : IDisposable
 	[Fact]
 	public async Task Retired_tools_keep_their_page_but_leave_the_lists()
 	{
-		await _service.SaveAsync(new ToolListing { Key = "OldThing", Name = "Old thing", Summary = "x", Status = ToolStatus.Retired, IsVisible = true }, isNew: true);
+		await _service.SaveAsync(new ToolListing { Key = "OldThing", Name = "Old thing", Summary = "x", Status = ReleaseStatus.Retired, IsVisible = true }, isNew: true);
 
 		Assert.DoesNotContain(await _service.CatalogAsync(includeHidden: false), t => t.Listing.Key == "OldThing");
 		Assert.NotNull(await _service.FindAsync("oldthing", includeHidden: false));
@@ -104,9 +105,9 @@ public class ToolListingTests : IDisposable
 		await _service.SaveAsync(new ToolListing { Key = "Cased", Name = "Cased", Summary = "x", Status = "in DEVELOPMENT" }, isNew: true);
 		await _service.ApplyAsync([new ToolListingData { Key = "Copied", Name = "Copied", Summary = "x", Status = "Beta" }]);
 
-		Assert.Equal(ToolStatus.Concept, (await _service.GetAsync("Odd"))!.Status);
-		Assert.Equal(ToolStatus.InDevelopment, (await _service.GetAsync("Cased"))!.Status);
-		Assert.Equal(ToolStatus.Concept, (await _service.GetAsync("Copied"))!.Status);
+		Assert.Equal(ReleaseStatus.Concept, (await _service.GetAsync("Odd"))!.Status);
+		Assert.Equal(ReleaseStatus.InDevelopment, (await _service.GetAsync("Cased"))!.Status);
+		Assert.Equal(ReleaseStatus.Concept, (await _service.GetAsync("Copied"))!.Status);
 	}
 
 	[Fact]

@@ -91,6 +91,8 @@ Global Admin → Organizations → (the group) → **Tools** tab. A tool needs t
 
 ## Good to know
 
+- **For these kinds of group** in the tool editor lists the Organization Types (hidden ones greyed). Tick the ones a tool suits; none ticked means any group. They're stored by type Key, and the tool shows on those types' cards on `/organizations`. Organization Types are copied from live the same way: [OrganizationTypes.md](OrganizationTypes.md).
+
 - **The first start fills the table once.** When `ToolListings` is empty (a new database, or the first start after this feature arrived), it is filled from `WebApp/Services/ToolListings.seed.json`. After that, the database is the only copy, and the file is never read again. Don't edit the file to change a tool: edit it on live.
 - **Markdown only.** HTML typed into About or Help is shown as text, never run.
 - **Other sites** read the visible tools from `https://centralportal.org/api/tools` (delfraisse.com's project page does). Copy from live uses `/api/tools/export`, which leaves out hidden tools unless the request carries the `ToolSync:Token`.

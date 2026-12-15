@@ -25,6 +25,7 @@ public static class SeedData
 	};
 
 	public const string CommunityGroupTypeName = "Community group";
+	public const string CommunityGroupTypeKey = "CommunityGroup";
 
 	public static readonly Site DefaultPortalSite = new()
 	{
@@ -124,6 +125,7 @@ public static class SeedData
 		{
 			var pta = new OrganizationType
 			{
+				Key = "PTA",
 				Name = "PTA",
 				Description = "Parent Teacher Associations connect families, teachers, and " +
 					"schools — organizing everything from fundraisers and family events to " +
@@ -138,15 +140,20 @@ public static class SeedData
 			// under Global Admin → Organization Types → Levels.
 			db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = pta, Name = "Council", Rank = 1, IsSiteEligible = true });
 			db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = pta, Name = "School", Rank = 2, IsSiteEligible = true });
+
+			// Kinds of group we expect but don't offer yet: hidden, Concept. Existing
+			// databases got these from the OrganizationTypePackages migration.
+			AddHiddenStarterTypes(db);
 		}
 
 		// The catch-all type (CLAUDE.md §1a): for a group that doesn't fit a
 		// specific kind yet. One level, plain words, no processes. Added on any
 		// install that doesn't have it, not just a fresh one.
-		if (!db.OrganizationTypes.Any(t => t.Name == CommunityGroupTypeName))
+		if (!db.OrganizationTypes.Any(t => t.Key == CommunityGroupTypeKey || t.Name == CommunityGroupTypeName))
 		{
 			var communityGroup = new OrganizationType
 			{
+				Key = CommunityGroupTypeKey,
 				Name = CommunityGroupTypeName,
 				Description = "Any community group that doesn't fit a more specific kind yet: a civic " +
 					"league, a club, a neighborhood association. It gets its listing, members and " +
@@ -209,6 +216,41 @@ public static class SeedData
 	// Organization as ordinary OrganizationLinks, then clear the columns so
 	// this never copies twice. (Every site has an Organization: sites
 	// are only created from one, and the Phase 1 backfill linked the rest.)
+	// Workplace groups and labor unions (md/LaunchFocus.md, "Workplace groups,
+	// unions and buying groups"): hidden and Concept until we've talked to a
+	// real one. The OrganizationTypePackages migration adds the same two to
+	// databases that already had types; keep the text in step.
+	public const string LaborUnionDescription =
+		"Labor unions run by their members: a local, the council above it and the national or " +
+		"international union. Officers change, and elections, meetings, dues and yearly filings " +
+		"come round every year.";
+	public const string WorkplaceGroupDescription =
+		"Volunteer groups inside a workplace: a social committee, a giving campaign, an employee " +
+		"resource group or a club. Leaders change every year or two; what they know stays with the group.";
+
+	private static void AddHiddenStarterTypes(AppDbContext db)
+	{
+		var union = new OrganizationType
+		{
+			Key = "LaborUnion", Name = "Labor union", Description = LaborUnionDescription,
+			IconClass = "fa-solid fa-helmet-safety", SortOrder = 50,
+			Status = ReleaseStatus.Concept, IsVisible = false,
+		};
+		db.OrganizationTypes.Add(union);
+		db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = union, Name = "International union", Rank = 1, IsSiteEligible = true });
+		db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = union, Name = "Council", Rank = 2, IsSiteEligible = true });
+		db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = union, Name = "Local", Rank = 3, IsSiteEligible = true });
+
+		var workplace = new OrganizationType
+		{
+			Key = "WorkplaceGroup", Name = "Workplace group", Description = WorkplaceGroupDescription,
+			IconClass = "fa-solid fa-briefcase", SortOrder = 60,
+			Status = ReleaseStatus.Concept, IsVisible = false,
+		};
+		db.OrganizationTypes.Add(workplace);
+		db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = workplace, Name = "Group", Rank = 1, IsSiteEligible = true });
+	}
+
 	public static void MoveLegacySiteLinks(AppDbContext db)
 	{
 		var sites = db.Sites

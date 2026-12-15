@@ -255,6 +255,8 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 		return await db.OrganizationTypes
+			// Hidden and retired types never show publicly (md/OrganizationTypes.md).
+			.Where(t => t.IsVisible && t.Status != ReleaseStatus.Retired)
 			.OrderBy(t => t.SortOrder)
 			.ThenBy(t => t.Name)
 			.ToListAsync(cancellationToken);

@@ -1,14 +1,36 @@
 @page "/globaladmin/organizations"
 @* Questions this page answers:
-   - What kinds of communities does the portal support?
-   - How do I add or change a type? *@
+   - What kinds of communities does the portal support, and at what status?
+   - Which types are shown to visitors, and which are hidden ideas?
+   - How do I add or change a type, or bring this site's types in line with live?
+   How-to: md/OrganizationTypes.md. *@
 @layout OrganizationsLayout
+@using SiteEngine.Enums
 @using WebApp.Services
 @inject OrganizationService OrganizationService
+@inject IConfiguration Config
+@inject NavigationManager Nav
 
 <PageTitle>Organization Types — Global Admin</PageTitle>
 
-<AdminPageHeader Title="Organization Types" Description="The kinds of communities the portal supports. Open one to set its levels, cycles, terminology and what its Info box shows." />
+<AdminPageHeader Title="Organization Types" Description="The kinds of communities the portal supports. Open one to set its levels, cycles, terminology and what its Info box shows.">
+    @if (!_isLive)
+    {
+        <a class="btn btn-outline-secondary btn-sm" href="/globaladmin/organizations/types/copy-from-live">Copy from live</a>
+    }
+</AdminPageHeader>
+
+@if (_isLive)
+{
+    <p class="small text-muted">This is live: edit types here. Dev and stage copy them from this site.</p>
+}
+else
+{
+    <p class="small text-muted">
+        This isn't live (@_sourceHost is). Edits here stay here; make lasting changes on live, then use
+        <strong>Copy from live</strong>.
+    </p>
+}
 
 @if (_error is not null)
 {
@@ -18,23 +40,32 @@
 <div class="card mb-3">
     <div class="card-body">
         <h6 class="card-title">Add Organization Type</h6>
+        <p class="small text-muted">A new type starts hidden, as a Concept. Show it once it's ready for groups.</p>
         <div class="row g-2">
-            <div class="col-md-4">
-                <label class="form-label">Name</label>
-                <input class="form-control" @bind="_name" />
-            </div>
-            <div class="col-md-5">
-                <label class="form-label">Description</label>
-                <input class="form-control" @bind="_description" />
+            <div class="col-md-3">
+                <label class="form-label" for="ot-name">Name</label>
+                <input id="ot-name" class="form-control" @bind="_name" @bind:event="oninput" placeholder="Civic league" />
             </div>
             <div class="col-md-2">
-                <label class="form-label">Icon Class</label>
-                <input class="form-control" @bind="_iconClass" placeholder="fa-solid fa-..." />
+                <label class="form-label" for="ot-key">Key</label>
+                <input id="ot-key" class="form-control" @bind="_key" placeholder="@SiteEngine.Entities.OrganizationType.KeyFrom(_name)" data-no-fill />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="ot-description">Description</label>
+                <input id="ot-description" class="form-control" @bind="_description" placeholder="Neighbors working together on their streets, parks and schools." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="ot-icon">Icon Class</label>
+                <input id="ot-icon" class="form-control" @bind="_iconClass" placeholder="fa-solid fa-house-chimney" />
             </div>
             <div class="col-md-1">
-                <label class="form-label">Sort</label>
-                <input class="form-control" type="number" @bind="_sortOrder" />
+                <label class="form-label" for="ot-sort">Sort</label>
+                <input id="ot-sort" class="form-control" type="number" @bind="_sortOrder" />
             </div>
+        </div>
+        <div class="form-text">
+            The key is letters and digits, made from the name if left empty. It's how dev and stage match
+            this type to live, so it can't be changed later.
         </div>
         <div class="mt-3">
             <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="AddAsync">Add</button>
@@ -54,7 +85,8 @@ else
                 <tr>
                     <th></th>
                     <th>Name</th>
-                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Shown</th>
                     <th>Sort</th>
                     <th>Levels</th>
                     <th>Organizations</th>
@@ -64,15 +96,19 @@ else
             <tbody>
                 @foreach (var type in _types)
                 {
-                    <tr>
+                    <tr class="@(type.IsVisible ? "" : "text-muted")">
                         <td>
                             @if (!string.IsNullOrWhiteSpace(type.IconClass))
                             {
                                 <i class="@type.IconClass" aria-hidden="true"></i>
                             }
                         </td>
-                        <td><a href="@($"/globaladmin/organizations/types/{type.Id}")">@type.Name</a></td>
-                        <td class="text-muted small">@type.Description</td>
+                        <td>
+                            <a href="@($"/globaladmin/organizations/types/{type.Id}")">@type.Name</a>
+                            <div class="small text-muted">@type.Key</div>
+                        </td>
+                        <td><span class="badge @StatusBadge(type.Status)">@type.Status</span></td>
+                        <td>@(type.IsVisible ? "Yes" : "Hidden")</td>
                         <td>@type.SortOrder</td>
                         <td>@type.LevelCount</td>
                         <td>@type.OrganizationCount</td>
@@ -83,7 +119,7 @@ else
                 }
                 @if (_types.Count == 0)
                 {
-                    <tr><td colspan="7" class="text-muted">None yet.</td></tr>
+                    <tr><td colspan="8" class="text-muted">None yet.</td></tr>
                 }
             </tbody>
         </table>
@@ -94,14 +130,21 @@ else
     private bool _loaded;
     private bool _saving;
     private string? _error;
+    private bool _isLive;
+    private string _sourceHost = "";
     private List<OrganizationTypeSummary> _types = new();
 
     private string _name = "";
+    private string _key = "";
     private string _description = "";
     private string _iconClass = "";
     private int _sortOrder;
 
-    protected override async Task OnInitializedAsync() => await ReloadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        (_isLive, _sourceHost) = LiveSource.Check(Config, Nav);
+        await ReloadAsync();
+    }
 
     private async Task ReloadAsync()
     {
@@ -109,12 +152,20 @@ else
         _loaded = true;
     }
 
+    internal static string StatusBadge(string status) => status switch
+    {
+        ReleaseStatus.Available => "text-bg-success",
+        ReleaseStatus.Preview or ReleaseStatus.InDevelopment => "text-bg-warning",
+        ReleaseStatus.Retired => "text-bg-secondary",
+        _ => "text-bg-light border",
+    };
+
     private async Task AddAsync()
     {
         _saving = true;
         _error = null;
 
-        var result = await OrganizationService.CreateOrganizationTypeAsync(_name, _description, _iconClass, _sortOrder);
+        var result = await OrganizationService.CreateOrganizationTypeAsync(_name, _description, _iconClass, _sortOrder, key: _key);
         _saving = false;
 
         if (!result.Success)
@@ -124,6 +175,7 @@ else
         }
 
         _name = "";
+        _key = "";
         _description = "";
         _iconClass = "";
         _sortOrder = 0;

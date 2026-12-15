@@ -7,10 +7,12 @@
    How-to: md/Tools-HowTo.md. *@
 @layout GlobalAdminLayout
 @using SiteEngine.Entities
+@using SiteEngine.Enums
 @using SiteEngine.Tools
 @using WebApp.Services
 @inject ToolListingService Listings
 @inject ToolRegistry Registry
+@inject OrganizationService Organizations
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
@@ -54,7 +56,7 @@ else
             <div class="col-md-4">
                 <label class="form-label" for="t-status">Status</label>
                 <select id="t-status" class="form-select" @bind="_tool.Status">
-                    @foreach (var status in ToolStatus.All)
+                    @foreach (var status in ReleaseStatus.All)
                     {
                         <option value="@status">@status</option>
                     }
@@ -88,9 +90,19 @@ else
                 </select>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="t-types">For these kinds of group</label>
-                <input id="t-types" class="form-control" @bind="_tool.ForTypes" placeholder="PTA" />
-                <div class="form-text">Organization Type names, separated by commas. Leave empty for any group.</div>
+                <span class="form-label d-block">For these kinds of group</span>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var type in _types)
+                    {
+                        var id = $"t-type-{type.Key}";
+                        <div class="form-check m-0">
+                            <input id="@id" class="form-check-input" type="checkbox" checked="@_forTypes.Contains(type.Key)"
+                                   @onchange="e => ToggleType(type.Key, e.Value is true)" />
+                            <label class="form-check-label @(type.IsPublic ? "" : "text-muted")" for="@id">@type.Name</label>
+                        </div>
+                    }
+                </div>
+                <div class="form-text">None ticked means any group. Shown on each type's card on /organizations.</div>
             </div>
             <div class="col-md-6 d-flex flex-column justify-content-end gap-1">
                 <div class="form-check">
@@ -164,6 +176,8 @@ else
     private bool _saving;
     private bool _saved;
     private string? _error;
+    private List<OrganizationTypeSummary> _types = [];
+    private List<string> _forTypes = [];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -173,11 +187,25 @@ else
         _tool = existing
             ?? (_code is not null
                 // Code with no text yet: start from its manifest.
-                ? new ToolListing { Key = _code.Name, Name = _code.Manifest.DisplayName, Category = _code.Manifest.Category, IconClass = _code.Manifest.IconClass, Status = ToolStatus.InDevelopment, SortOrder = 100 }
-                : Key is null ? new ToolListing { Status = ToolStatus.Concept, SortOrder = 100 } : null);
+                ? new ToolListing { Key = _code.Name, Name = _code.Manifest.DisplayName, Category = _code.Manifest.Category, IconClass = _code.Manifest.IconClass, Status = ReleaseStatus.InDevelopment, SortOrder = 100 }
+                : Key is null ? new ToolListing { Status = ReleaseStatus.Concept, SortOrder = 100 } : null);
         if (_tool is not null)
-            _tool.Status = ToolStatus.Normalize(_tool.Status);
+        {
+            _tool.Status = ReleaseStatus.Normalize(_tool.Status);
+            _forTypes = (_tool.ForTypes ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        }
+        _types = await Organizations.GetOrganizationTypeSummariesAsync();
         _loaded = true;
+    }
+
+    // Kinds of group are stored by Organization Type Key, comma-separated.
+    private void ToggleType(string key, bool on)
+    {
+        _forTypes.Remove(key);
+        if (on)
+            _forTypes.Add(key);
+        if (_tool is not null)
+            _tool.ForTypes = _forTypes.Count == 0 ? null : string.Join(",", _forTypes);
     }
 
     private async Task SaveAsync()

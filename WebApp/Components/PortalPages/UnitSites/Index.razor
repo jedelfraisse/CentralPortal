@@ -110,7 +110,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _types = await OrganizationService.GetOrganizationTypeSummariesAsync();
+        _types = (await OrganizationService.GetOrganizationTypeSummariesAsync()).Where(t => t.IsPublic).ToList();
         if (TypeFromQuery is { } typeId && _types.Any(t => t.Id == typeId))
             _organizationTypeId = typeId;
         await LoadAsync();

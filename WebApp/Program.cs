@@ -142,6 +142,7 @@ builder.Services.AddScoped<SiteRoleResolver>();
 builder.Services.AddScoped<IToolAccess, ToolAccess>();
 builder.Services.AddScoped<OrganizationToolService>();
 builder.Services.AddScoped<ToolListingService>();
+builder.Services.AddScoped<OrganizationTypePackageService>();
 
 // ------------------------------------------------------------
 // Graceful publish: update-warning banner and connected-user count
@@ -399,6 +400,16 @@ app.MapGet("/api/tools/export", async (HttpContext context, ToolListingService l
 	var includeHidden = ToolListingService.TokenMatches(
 		config["ToolSync:Token"], context.Request.Headers[ToolListingService.ExportTokenHeader]);
 	return Results.Json(await listings.ExportAsync(includeHidden), ToolListingService.Json);
+}).AllowAnonymous();
+
+// Organization Types as packages, for Copy from live on dev and stage
+// (md/OrganizationTypes.md). Hidden types need the same ToolSync:Token.
+app.MapGet("/api/organization-types/export", async (HttpContext context, OrganizationTypePackageService packages, IConfiguration config) =>
+{
+	context.Response.Headers.CacheControl = "no-store";
+	var includeHidden = ToolListingService.TokenMatches(
+		config["ToolSync:Token"], context.Request.Headers[ToolListingService.ExportTokenHeader]);
+	return Results.Json(await packages.ExportAsync(includeHidden), OrganizationTypePackageService.Json);
 }).AllowAnonymous();
 
 // ------------------------------------------------------------

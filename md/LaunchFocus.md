@@ -405,6 +405,72 @@ PTA-tagged Coming Up event. No new work is needed to support the basic case.
 A new idea gets in before launch only if it helps a parent answer one of the
 unit site questions above.
 
+## Future idea: Workplace groups, unions and buying groups
+
+_Captured 2026-12-15 from the inbox. Post-launch, not in scope now._
+
+**Jonathan's note:** "Business is a group. Employees need tools too. While there
+are many, many tools out there, I am sure there might be a gap for Business
+Groups somewhere. We could even make it for Unions. We could also do a buying
+group, shared prices of other stores, etc. Nothing too fancy, as the market for
+some of it is already full."
+
+**Claude's thoughts:**
+
+- **The model already fits.** Each of these is just a new Organization Type with
+  its own words and levels (CLAUDE.md §1a), not new architecture. A union local
+  under a district council under an international union is the same shape as a
+  school PTA under a council under a state PTA.
+- **Where the gap is:** not the business itself, which is well served by HR,
+  payroll and chat tools. The gap is the **volunteer-run groups inside a
+  workplace**: social committees, charity and giving campaigns, employee
+  resource groups, sports and hobby clubs. They have the same problem as a PTA.
+  Leaders change every year or two, and what they know leaves with them. That's
+  §0b (organizational memory) exactly, and the home page's "groups that run on
+  volunteers" still holds.
+- **Unions fit best of the three.** Locals are run by elected volunteers, with
+  officers who change, elections, meetings and minutes, dues, and yearly filings
+  (in the US, reports to the Department of Labor). All of that is the Milestones
+  idea above.
+- **Ground rules unions would need:**
+  - Union membership is sensitive personal data (a special category under GDPR),
+    so it gets md/DataRights.md's strictest handling.
+  - A union must be fully separate from any employer. It is never a child of a
+    business Organization, no `ParentAccessGrant` ever joins them, and nothing
+    about who belongs is ever visible to an employer.
+  - Grievance case tracking (stewards' work) is the most sensitive part. Leave it
+    out unless a union asks and we're sure we can protect it.
+- **Buying groups:** comparing prices across stores is a crowded market, as you
+  said. A lighter version that fits any group is a **Member perks** list:
+  discounts a group's members get (a local business gives PTA families 10% off).
+  It sits naturally next to the Community Partners directory above, and works for
+  PTAs, unions and workplace groups alike.
+- **Funding link:** businesses can pay where volunteers can't. An optional paid
+  plan for workplace groups could help keep Central Portal free for volunteer
+  groups (see Funding Central Portal below).
+
+**Neighborhoods (added 2026-12-15):** an HOA, a civic league or just a
+neighborhood may want to share local businesses **and people who do things**:
+the handyman everyone uses, a lawn service, a sitter, a plumber who answered on a
+Sunday. That's the Community Partners directory widened from "businesses that
+help the group" to "who we'd recommend to each other". Things to settle when it's
+built:
+
+- People listed are private individuals, so they're listed only with their own
+  OK, can ask to be removed, and are covered by md/DataRights.md.
+- Recommendations, not reviews: no star ratings or complaints about named people.
+- Shown to the group's members only, unless the business itself asks to be public.
+
+**Decided 2026-12-15:**
+
+1. **Organization Types get the same treatment as tools** (status, shown or
+   hidden, copied from live). Built 2026-12-15: md/OrganizationTypes.md.
+2. **Member perks** waits.
+3. **Workplace group** and **Labor union** (levels: International union,
+   Council, Local) are in as **hidden** Concept types (done 2026-12-15).
+4. Talk to one real union local or workplace committee before building anything
+   for them, as Luxford PTA is the real first user for the PTA side.
+
 ## Future idea: Funding Central Portal
 
 _Captured 2026-12-05. Post-launch; needs more research before any decision._

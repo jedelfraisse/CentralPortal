@@ -37,7 +37,7 @@
             @for (var i = 0; i < _organizationTypes.Count; i++)
             {
                 var org = _organizationTypes[i];
-                var tools = _tools.Where(t => t.Suits(org.Name)).ToList();
+                var tools = _tools.Where(t => t.Suits(org.Key)).ToList();
                 var count = _publicCounts.GetValueOrDefault(org.Id);
                 <article class="cp-card cp-type">
                     <span class="cp-icon-tile @Tiles[i % Tiles.Length]">
@@ -51,6 +51,10 @@
                         }
                     </span>
                     <div class="cp-type-body">
+                        @if (org.Status != SiteEngine.Enums.ReleaseStatus.Available)
+                        {
+                            <WebApp.Components.PortalPages.Tools.ToolStatusTag Status="@org.Status" Class="mb-1" />
+                        }
                         <h2>@org.Name</h2>
                         <p>@org.Description</p>
 

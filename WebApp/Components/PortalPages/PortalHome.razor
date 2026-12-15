@@ -289,8 +289,8 @@
     // Green when groups can use it, yellow while it's being built, plain otherwise.
     private static string HomeTagClass(string status) => status switch
     {
-        SiteEngine.Tools.ToolStatus.Available => "soon-first",
-        SiteEngine.Tools.ToolStatus.Preview or SiteEngine.Tools.ToolStatus.InDevelopment => "soon-butter",
+        SiteEngine.Enums.ReleaseStatus.Available => "soon-first",
+        SiteEngine.Enums.ReleaseStatus.Preview or SiteEngine.Enums.ReleaseStatus.InDevelopment => "soon-butter",
         _ => "",
     };
 

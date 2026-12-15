@@ -150,6 +150,9 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.Description).HasMaxLength(2000).IsRequired();
 			entity.Property(x => x.IconClass).HasMaxLength(100);
 			entity.Property(x => x.IdentifierLabel).HasMaxLength(100);
+			entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+			entity.HasIndex(x => x.Key).IsUnique();
+			entity.Property(x => x.Status).HasMaxLength(50).IsRequired();
 		});
 
 		// ---------------------------

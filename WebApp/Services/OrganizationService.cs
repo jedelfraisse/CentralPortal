@@ -9,7 +9,13 @@ public record OrgOpResult(bool Success, string? Error);
 
 public record OrganizationTypeSummary(
 	int Id, string Name, string Description, string? IconClass, int SortOrder, int LevelCount, int OrganizationCount,
-	IdentifierRequirement IdentifierRequirement, string? IdentifierLabel);
+	IdentifierRequirement IdentifierRequirement, string? IdentifierLabel,
+	string Key = "", string Status = ReleaseStatus.Available, bool IsVisible = true)
+{
+	// Shown on public pages (/organizations, the directory's filters). Global
+	// Admin sees every type.
+	public bool IsPublic => IsVisible && ReleaseStatus.IsListed(Status);
+}
 public record OrganizationLevelSummary(Guid Id, int OrganizationTypeId, string Name, int Rank, bool IsSiteEligible, int OrganizationCount);
 public record OperationalCycleSummary(Guid Id, int OrganizationTypeId, string CycleTypeName, string DisplayLabel, DateTimeOffset StartDate, DateTimeOffset EndDate);
 public record OrganizationSummary(
@@ -70,7 +76,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				t.Id, t.Name, t.Description, t.IconClass, t.SortOrder,
 				db.OrganizationLevels.Count(l => l.OrganizationTypeId == t.Id),
 				db.Organizations.Count(o => o.OrganizationTypeId == t.Id),
-				t.IdentifierRequirement, t.IdentifierLabel))
+				t.IdentifierRequirement, t.IdentifierLabel, t.Key, t.Status, t.IsVisible))
 			.ToListAsync(cancellationToken);
 	}
 
@@ -84,26 +90,38 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				t.Id, t.Name, t.Description, t.IconClass, t.SortOrder,
 				db.OrganizationLevels.Count(l => l.OrganizationTypeId == t.Id),
 				db.Organizations.Count(o => o.OrganizationTypeId == t.Id),
-				t.IdentifierRequirement, t.IdentifierLabel))
+				t.IdentifierRequirement, t.IdentifierLabel, t.Key, t.Status, t.IsVisible))
 			.FirstOrDefaultAsync(cancellationToken);
 	}
 
 	public async Task<OrgOpResult> CreateOrganizationTypeAsync(
 		string name, string description, string? iconClass, int sortOrder,
 		IdentifierRequirement identifierRequirement = IdentifierRequirement.NotUsed, string? identifierLabel = null,
+		string? key = null, string status = ReleaseStatus.Concept, bool isVisible = false,
 		CancellationToken cancellationToken = default)
 	{
 		name = name.Trim();
 		if (string.IsNullOrWhiteSpace(name))
 			return new OrgOpResult(false, "Name is required.");
 
+		// A new kind of group starts as a hidden Concept unless the caller says
+		// otherwise (md/OrganizationTypes.md).
+		key = string.IsNullOrWhiteSpace(key) ? OrganizationType.KeyFrom(name) : key.Trim();
+		if (!OrganizationType.IsValidKey(key))
+			return new OrgOpResult(false, "The key must be letters and digits only, e.g. LaborUnion.");
+
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
 		if (await db.OrganizationTypes.AnyAsync(t => t.Name == name, cancellationToken))
 			return new OrgOpResult(false, $"An Organization Type named \"{name}\" already exists.");
+		if (await db.OrganizationTypes.AnyAsync(t => t.Key == key, cancellationToken))
+			return new OrgOpResult(false, $"An Organization Type with the key {key} already exists.");
 
 		db.OrganizationTypes.Add(new OrganizationType
 		{
+			Key = key,
+			Status = ReleaseStatus.Normalize(status),
+			IsVisible = isVisible,
 			Name = name,
 			Description = description.Trim(),
 			IconClass = string.IsNullOrWhiteSpace(iconClass) ? null : iconClass.Trim(),
@@ -119,6 +137,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 	public async Task<OrgOpResult> UpdateOrganizationTypeAsync(
 		int id, string name, string description, string? iconClass, int sortOrder,
 		IdentifierRequirement identifierRequirement, string? identifierLabel,
+		string? status = null, bool? isVisible = null,
 		CancellationToken cancellationToken = default)
 	{
 		name = name.Trim();
@@ -128,6 +147,13 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
 		var type = await db.OrganizationTypes.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+		if (type is not null)
+		{
+			if (status is not null)
+				type.Status = ReleaseStatus.Normalize(status);
+			if (isVisible is not null)
+				type.IsVisible = isVisible.Value;
+		}
 		if (type is null)
 			return new OrgOpResult(false, "Organization Type not found.");
 

@@ -1,9 +1,10 @@
-namespace SiteEngine.Tools;
+namespace SiteEngine.Enums;
 
-// Where a tool is in its life. A fixed list, chosen in Global Admin → Tools,
-// stored as the text below (ToolListing.Status). Decided 2026-12-15; see
+// Where a tool or an Organization Type is in its life. A fixed list, chosen
+// in Global Admin (Tools, Organization Types) and stored as the text below
+// (ToolListing.Status, OrganizationType.Status). Decided 2026-12-15; see
 // md/Tools-HowTo.md.
-public static class ToolStatus
+public static class ReleaseStatus
 {
 	// An idea we've written down. No plan or date yet.
 	public const string Concept = "Concept";

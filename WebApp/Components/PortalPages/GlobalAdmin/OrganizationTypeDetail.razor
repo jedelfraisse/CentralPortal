@@ -1,7 +1,8 @@
 @page "/globaladmin/organizations/types/{Id:int}"
 @* Questions this page answers:
    - How is this Organization Type structured (Levels)?
-   - What are its operating periods (Operational Cycles)? *@
+   - What are its operating periods (Operational Cycles)?
+   - Is it shown to visitors, and at what status? (md/OrganizationTypes.md) *@
 @layout OrganizationsLayout
 @using SiteEngine.Enums
 @using WebApp.Services
@@ -80,6 +81,32 @@ else
                 <label class="form-label">Sort Order</label>
                 <input class="form-control" type="number" @bind="_sortOrder" />
             </div>
+            <div class="col-md-4">
+                <label class="form-label" for="ot-status">Status</label>
+                <select id="ot-status" class="form-select" @bind="_status">
+                    @foreach (var status in ReleaseStatus.All)
+                    {
+                        <option value="@status">@status</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input id="ot-visible" class="form-check-input" type="checkbox" @bind="_isVisible" />
+                    <label class="form-check-label" for="ot-visible">Shown to visitors</label>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="ot-key">Key</label>
+                <input id="ot-key" class="form-control" value="@_type.Key" disabled />
+            </div>
+            <div class="col-12">
+                <div class="form-text">
+                    Hidden types appear only in Global Admin: not on /organizations, the directory's filters or
+                    anywhere a group picks its kind. You can still set up a pilot group with one.
+                    The key is how dev and stage match this type to live.
+                </div>
+            </div>
             <div class="col-md-6">
                 <label class="form-label">Organization ID</label>
                 <select class="form-select" @bind="_identifierRequirement">
@@ -140,6 +167,8 @@ else
     private int _sortOrder;
     private IdentifierRequirement _identifierRequirement;
     private string _identifierLabel = "";
+    private string _status = ReleaseStatus.Available;
+    private bool _isVisible = true;
 
     protected override async Task OnInitializedAsync()
     {
@@ -152,6 +181,8 @@ else
             _sortOrder = _type.SortOrder;
             _identifierRequirement = _type.IdentifierRequirement;
             _identifierLabel = _type.IdentifierLabel ?? "";
+            _status = ReleaseStatus.Normalize(_type.Status);
+            _isVisible = _type.IsVisible;
         }
         _loaded = true;
     }
@@ -164,7 +195,8 @@ else
         _error = null;
 
         var result = await OrganizationService.UpdateOrganizationTypeAsync(
-            _type.Id, _name, _description, _iconClass, _sortOrder, _identifierRequirement, _identifierLabel);
+            _type.Id, _name, _description, _iconClass, _sortOrder, _identifierRequirement, _identifierLabel,
+            status: _status, isVisible: _isVisible);
         _saving = false;
 
         if (!result.Success)

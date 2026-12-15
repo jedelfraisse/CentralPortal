@@ -1,4 +1,4 @@
-using SiteEngine.Tools;
+using SiteEngine.Enums;
 
 namespace SiteEngine.Entities;
 
@@ -7,7 +7,7 @@ namespace SiteEngine.Entities;
 // in Global Admin → Tools; dev and stage copy it from live (md/Tools-HowTo.md).
 //
 // Key is the link to code: a tool project whose IToolManifest.ToolName equals
-// Key is this tool's code. Status (ToolStatus) decides where it's listed.
+// Key is this tool's code. Status (ReleaseStatus) decides where it's listed.
 public class ToolListing
 {
 	// Stable identity, letters and digits only, e.g. "Bingo". Never rename
@@ -19,9 +19,9 @@ public class ToolListing
 	// One line, for cards and the /api/tools list.
 	public string Summary { get; set; } = string.Empty;
 
-	// One of ToolStatus.All: Concept, Planning, In development, Preview,
+	// One of ReleaseStatus.All: Concept, Planning, In development, Preview,
 	// Available, Retired.
-	public string Status { get; set; } = ToolStatus.Concept;
+	public string Status { get; set; } = ReleaseStatus.Concept;
 
 	// Part of Central Portal itself (e.g. Website): no tool project, and groups
 	// don't turn it on in the Tools tab.
@@ -41,7 +41,8 @@ public class ToolListing
 	// Also listed in the home page's "For organizers" section.
 	public bool ShowOnHomePage { get; set; }
 
-	// Organization Type names it's meant for, comma-separated; empty = any group.
+	// Organization Type Keys it suits, comma-separated (e.g. "PTA"); empty =
+	// any group. Picked by checkbox in Global Admin → Tools.
 	public string? ForTypes { get; set; }
 
 	// Markdown for the public page, below the name.

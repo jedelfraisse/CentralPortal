@@ -10,11 +10,36 @@ namespace SiteEngine.Entities;
 // code change. Deliberately minimal for now (no rules/tasks/branding link
 // yet) — those are real future work once there's more than one group to
 // actually need per-type behavior for.
+//
+// A type is a package, like a tool's text (md/OrganizationTypes.md): its words,
+// levels, cycles and Info fields travel together, edited on live and copied
+// to dev and stage by Key (Ids differ per database).
 public class OrganizationType
 {
 	public int Id { get; set; }
 
+	// Stable identity across databases, letters and digits only, e.g. "PTA",
+	// "LaborUnion". Never changed once set; Copy from live matches on it.
+	public string Key { get; set; } = string.Empty;
+
 	public string Name { get; set; } = string.Empty;
+
+	// One of ReleaseStatus.All. Existing types are Available; a new idea
+	// starts as Concept.
+	public string Status { get; set; } = ReleaseStatus.Available;
+
+	// Hidden types appear only in Global Admin: not on /organizations, the
+	// directory's filters or anywhere a group picks its kind. A Global Admin
+	// can still set up a pilot group with one.
+	public bool IsVisible { get; set; } = true;
+
+	// A Key made from a name, each word capitalized: "Community group" →
+	// "CommunityGroup".
+	public static string KeyFrom(string name) => string.Concat(
+		System.Text.RegularExpressions.Regex.Matches(name, "[A-Za-z0-9]+")
+			.Select(m => char.ToUpperInvariant(m.Value[0]) + m.Value[1..]));
+
+	public static bool IsValidKey(string key) => key.Length > 0 && key.All(char.IsAsciiLetterOrDigit);
 
 	public string Description { get; set; } = string.Empty;
 

@@ -5,7 +5,8 @@
    - What could my group use them for?
    - Can my group suggest a tool it needs?
    The list is Global Admin → Tools (visible ones), sectioned by each tool's
-   status (SiteEngine/Tools/ToolStatus.cs). Retired tools aren't listed. *@
+   status (SiteEngine/Tools/ReleaseStatus.cs). Retired tools aren't listed. *@
+@using SiteEngine.Enums
 @using SiteEngine.Tools
 @using WebApp.Services
 @inject ToolListingService Listings
@@ -110,10 +111,10 @@
     protected override async Task OnInitializedAsync()
     {
         var all = await Listings.CatalogAsync(includeHidden: false);
-        _ready = all.Where(t => t.Listing.Status == ToolStatus.Available).ToList();
-        _building = all.Where(t => t.Listing.Status is ToolStatus.Preview or ToolStatus.InDevelopment).ToList();
-        _planning = all.Where(t => t.Listing.Status == ToolStatus.Planning).ToList();
-        _concepts = all.Where(t => t.Listing.Status == ToolStatus.Concept).ToList();
+        _ready = all.Where(t => t.Listing.Status == ReleaseStatus.Available).ToList();
+        _building = all.Where(t => t.Listing.Status is ReleaseStatus.Preview or ReleaseStatus.InDevelopment).ToList();
+        _planning = all.Where(t => t.Listing.Status == ReleaseStatus.Planning).ToList();
+        _concepts = all.Where(t => t.Listing.Status == ReleaseStatus.Concept).ToList();
         // The address our emails ask replies to, as on /organizations.
         _contactEmail = (await DashboardService.GetPortalConfigAsync())?.SmtpReplyToAddress?.Trim();
     }

@@ -121,9 +121,9 @@ else
 
     private static string StatusBadge(string status) => status switch
     {
-        SiteEngine.Tools.ToolStatus.Available => "text-bg-success",
-        SiteEngine.Tools.ToolStatus.Preview or SiteEngine.Tools.ToolStatus.InDevelopment => "text-bg-warning",
-        SiteEngine.Tools.ToolStatus.Retired => "text-bg-secondary",
+        SiteEngine.Enums.ReleaseStatus.Available => "text-bg-success",
+        SiteEngine.Enums.ReleaseStatus.Preview or SiteEngine.Enums.ReleaseStatus.InDevelopment => "text-bg-warning",
+        SiteEngine.Enums.ReleaseStatus.Retired => "text-bg-secondary",
         _ => "text-bg-light border",
     };
 

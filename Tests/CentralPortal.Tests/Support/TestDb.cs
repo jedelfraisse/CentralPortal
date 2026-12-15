@@ -133,7 +133,7 @@ public sealed class TestDb : IDisposable
 		var level = type is null ? null : db.OrganizationLevels.FirstOrDefault(l => l.OrganizationTypeId == type.Id);
 		if (type is null || level is null)
 		{
-			type = new OrganizationType { Name = "Test type", Description = "Test type" };
+			type = new OrganizationType { Key = "TestType", Name = "Test type", Description = "Test type" };
 			level = new OrganizationLevel { OrganizationType = type, Name = "Group", Rank = 1, IsSiteEligible = true };
 			db.OrganizationLevels.Add(level);
 		}
@@ -161,7 +161,7 @@ public sealed class TestDb : IDisposable
 	public (int TypeId, Guid LevelId) AddOrganizationType(string name = "PTA", string levelName = "Unit")
 	{
 		using var db = CreateContext();
-		var type = new OrganizationType { Name = name, Description = $"{name} description" };
+		var type = new OrganizationType { Key = OrganizationType.KeyFrom(name), Name = name, Description = $"{name} description" };
 		var level = new OrganizationLevel { OrganizationType = type, Name = levelName, Rank = 1, IsSiteEligible = true };
 		db.OrganizationLevels.Add(level);
 		db.SaveChanges();

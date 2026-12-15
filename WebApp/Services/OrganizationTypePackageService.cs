@@ -1,0 +1,244 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using SiteEngine.Data;
+using SiteEngine.Entities;
+using SiteEngine.Enums;
+
+namespace WebApp.Services;
+
+// An Organization Type as a package: its description, status, levels, Info
+// fields and cycles, matched across databases by Key. Live is where types
+// are edited; dev and stage use Copy from live, which adds and updates but
+// never removes anything a group here might be using. md/OrganizationTypes.md.
+public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFactory)
+{
+	// What copying would do to one type: new here, or the parts that differ.
+	public sealed record TypeChange(string Key, string Name, bool IsNew, List<string> Details);
+
+	public sealed record SyncPreview(List<TypeChange> Changes, List<string> OnlyHere, List<string> Conflicts);
+
+	// ------------------------------------------------------------------
+	// Export (/api/organization-types/export)
+	// ------------------------------------------------------------------
+
+	// Hidden types only for a caller that proved the shared ToolSync:Token.
+	public async Task<List<OrganizationTypePackage>> ExportAsync(bool includeHidden, CancellationToken ct = default)
+	{
+		await using var db = await dbFactory.CreateDbContextAsync(ct);
+		var types = await db.OrganizationTypes.AsNoTracking()
+			.Where(t => includeHidden || t.IsVisible)
+			.OrderBy(t => t.SortOrder).ThenBy(t => t.Key)
+			.ToListAsync(ct);
+		var ids = types.Select(t => t.Id).ToList();
+		var levels = await db.OrganizationLevels.AsNoTracking().Where(l => ids.Contains(l.OrganizationTypeId)).ToListAsync(ct);
+		var fields = await db.OrganizationTypeInfoFields.AsNoTracking().Where(f => ids.Contains(f.OrganizationTypeId)).ToListAsync(ct);
+		var cycles = await db.OperationalCycles.AsNoTracking().Where(c => ids.Contains(c.OrganizationTypeId)).ToListAsync(ct);
+
+		return types.Select(t => OrganizationTypePackage.From(t,
+			levels.Where(l => l.OrganizationTypeId == t.Id),
+			fields.Where(f => f.OrganizationTypeId == t.Id),
+			cycles.Where(c => c.OrganizationTypeId == t.Id))).ToList();
+	}
+
+	// ------------------------------------------------------------------
+	// Copy from live
+	// ------------------------------------------------------------------
+
+	public async Task<SyncPreview> PreviewAsync(IReadOnlyList<OrganizationTypePackage> remote, CancellationToken ct = default)
+	{
+		// Run the copy on a context that is never saved: the preview is exactly
+		// what Apply would do.
+		await using var db = await dbFactory.CreateDbContextAsync(ct);
+		return await MergeAsync(db, remote, ct);
+	}
+
+	// Returns the types added or changed.
+	public async Task<int> ApplyAsync(IReadOnlyList<OrganizationTypePackage> remote, CancellationToken ct = default)
+	{
+		await using var db = await dbFactory.CreateDbContextAsync(ct);
+		var result = await MergeAsync(db, remote, ct);
+		await db.SaveChangesAsync(ct);
+		return result.Changes.Count;
+	}
+
+	private static async Task<SyncPreview> MergeAsync(AppDbContext db, IReadOnlyList<OrganizationTypePackage> remote, CancellationToken ct)
+	{
+		var types = await db.OrganizationTypes.ToListAsync(ct);
+		var levels = await db.OrganizationLevels.ToListAsync(ct);
+		var fields = await db.OrganizationTypeInfoFields.ToListAsync(ct);
+		var cycles = await db.OperationalCycles.ToListAsync(ct);
+
+		var changes = new List<TypeChange>();
+		var conflicts = new List<string>();
+
+		foreach (var package in remote.Where(p => OrganizationType.IsValidKey(p.Key)))
+		{
+			var type = types.FirstOrDefault(t => t.Key == package.Key);
+			var details = new List<string>();
+			var isNew = type is null;
+
+			if (type is null)
+			{
+				// Same name under another key: leave both alone and say so.
+				if (types.FirstOrDefault(t => string.Equals(t.Name, package.Name, StringComparison.OrdinalIgnoreCase)) is { } sameName)
+				{
+					conflicts.Add($"{package.Name}: live's key is {package.Key}, but here it's {sameName.Key}. Change one so they match, then copy again.");
+					continue;
+				}
+				type = new OrganizationType { Key = package.Key };
+				db.OrganizationTypes.Add(type);
+				types.Add(type);
+			}
+
+			Set(details, "name", type.Name, package.Name.Trim(), v => type.Name = v);
+			Set(details, "description", type.Description, package.Description.Trim(), v => type.Description = v);
+			Set(details, "icon", type.IconClass, Clean(package.IconClass), v => type.IconClass = v);
+			Set(details, "order", type.SortOrder, package.SortOrder, v => type.SortOrder = v);
+			Set(details, "status", type.Status, ReleaseStatus.Normalize(package.Status), v => type.Status = v);
+			Set(details, "shown", type.IsVisible, package.IsVisible, v => type.IsVisible = v);
+			Set(details, "organization ID", type.IdentifierRequirement, package.IdentifierRequirement, v => type.IdentifierRequirement = v);
+			Set(details, "ID label", type.IdentifierLabel, Clean(package.IdentifierLabel), v => type.IdentifierLabel = v);
+			Set(details, "member ID", type.MemberIdentifierRequirement, package.MemberIdentifierRequirement, v => type.MemberIdentifierRequirement = v);
+			Set(details, "member ID label", type.MemberIdentifierLabel, Clean(package.MemberIdentifierLabel), v => type.MemberIdentifierLabel = v);
+
+			// Levels, by name. One only here stays: a group may be using it.
+			foreach (var l in package.Levels.Where(l => !string.IsNullOrWhiteSpace(l.Name)))
+			{
+				var level = levels.FirstOrDefault(x => x.OrganizationType == type && string.Equals(x.Name, l.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+				var levelDetails = new List<string>();
+				if (level is null)
+				{
+					level = new OrganizationLevel { OrganizationType = type, Name = l.Name.Trim() };
+					db.OrganizationLevels.Add(level);
+					levels.Add(level);
+				}
+				Set(levelDetails, "", level.PluralName, Clean(l.PluralName), v => level.PluralName = v);
+				Set(levelDetails, "", level.IdentifierLabel, Clean(l.IdentifierLabel), v => level.IdentifierLabel = v);
+				Set(levelDetails, "", level.Rank, l.Rank, v => level.Rank = v);
+				Set(levelDetails, "", level.IsSiteEligible, l.IsSiteEligible, v => level.IsSiteEligible = v);
+				if (db.Entry(level).State == EntityState.Added)
+					details.Add($"level {level.Name} added");
+				else if (levelDetails.Count > 0)
+				{
+					details.Add($"level {level.Name} changed");
+					level.UpdatedAtUtc = DateTimeOffset.UtcNow;
+				}
+			}
+
+			// Info fields, by field key.
+			foreach (var f in package.InfoFields.Where(f => !string.IsNullOrWhiteSpace(f.FieldKey)))
+			{
+				var field = fields.FirstOrDefault(x => x.OrganizationType == type && x.FieldKey == f.FieldKey);
+				var fieldDetails = new List<string>();
+				if (field is null)
+				{
+					field = new OrganizationTypeInfoField { OrganizationType = type, FieldKey = f.FieldKey };
+					db.OrganizationTypeInfoFields.Add(field);
+					fields.Add(field);
+				}
+				Set(fieldDetails, "", field.Label, Clean(f.Label), v => field.Label = v);
+				Set(fieldDetails, "", field.ShowOnProfile, f.ShowOnProfile, v => field.ShowOnProfile = v);
+				Set(fieldDetails, "", field.ShowOnCard, f.ShowOnCard, v => field.ShowOnCard = v);
+				Set(fieldDetails, "", field.SortOrder, f.SortOrder, v => field.SortOrder = v);
+				if (db.Entry(field).State == EntityState.Added)
+					details.Add($"Info field {f.FieldKey} added");
+				else if (fieldDetails.Count > 0)
+					details.Add($"Info field {f.FieldKey} changed");
+			}
+
+			// Cycles, by label and kind.
+			foreach (var c in package.Cycles.Where(c => !string.IsNullOrWhiteSpace(c.DisplayLabel)))
+			{
+				var cycle = cycles.FirstOrDefault(x => x.OrganizationType == type && x.DisplayLabel == c.DisplayLabel && x.CycleTypeName == c.CycleTypeName);
+				var cycleDetails = new List<string>();
+				if (cycle is null)
+				{
+					cycle = new OperationalCycle { OrganizationType = type, DisplayLabel = c.DisplayLabel, CycleTypeName = c.CycleTypeName };
+					db.OperationalCycles.Add(cycle);
+					cycles.Add(cycle);
+				}
+				Set(cycleDetails, "", cycle.StartDate, c.StartDate, v => cycle.StartDate = v);
+				Set(cycleDetails, "", cycle.EndDate, c.EndDate, v => cycle.EndDate = v);
+				if (db.Entry(cycle).State == EntityState.Added)
+					details.Add($"cycle {c.DisplayLabel} added");
+				else if (cycleDetails.Count > 0)
+					details.Add($"cycle {c.DisplayLabel} changed");
+			}
+
+			if (isNew)
+				changes.Add(new TypeChange(type.Key, type.Name, true, details.Where(d => d.EndsWith(" added")).ToList()));
+			else if (details.Count > 0)
+				changes.Add(new TypeChange(type.Key, type.Name, false, details));
+		}
+
+		var onlyHere = types
+			.Where(t => db.Entry(t).State != EntityState.Added && !remote.Any(r => r.Key == t.Key))
+			.Select(t => t.Name).OrderBy(n => n).ToList();
+		return new SyncPreview(changes, onlyHere, conflicts);
+	}
+
+	// Sets a value when it differs, noting what changed.
+	private static void Set<T>(List<string> details, string what, T current, T wanted, Action<T> set)
+	{
+		if (EqualityComparer<T>.Default.Equals(current, wanted))
+			return;
+		set(wanted);
+		details.Add(what);
+	}
+
+	private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+	// Reads another site's /api/organization-types/export (live, normally).
+	public static async Task<List<OrganizationTypePackage>> FetchAsync(HttpClient http, string sourceUrl, string? token, CancellationToken ct = default)
+	{
+		using var request = new HttpRequestMessage(HttpMethod.Get, sourceUrl.TrimEnd('/') + "/api/organization-types/export");
+		if (!string.IsNullOrEmpty(token))
+			request.Headers.Add(ToolListingService.ExportTokenHeader, token);
+		using var response = await http.SendAsync(request, ct);
+		response.EnsureSuccessStatusCode();
+		await using var stream = await response.Content.ReadAsStreamAsync(ct);
+		return await JsonSerializer.DeserializeAsync<List<OrganizationTypePackage>>(stream, Json, ct) ?? [];
+	}
+
+	public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+	{
+		WriteIndented = true,
+		Converters = { new JsonStringEnumConverter() },
+	};
+}
+
+// One Organization Type and everything that describes it, as plain data.
+public sealed record OrganizationTypePackage
+{
+	public string Key { get; init; } = string.Empty;
+	public string Name { get; init; } = string.Empty;
+	public string Description { get; init; } = string.Empty;
+	public string? IconClass { get; init; }
+	public int SortOrder { get; init; }
+	public string Status { get; init; } = ReleaseStatus.Concept;
+	public bool IsVisible { get; init; }
+	public IdentifierRequirement IdentifierRequirement { get; init; }
+	public string? IdentifierLabel { get; init; }
+	public IdentifierRequirement MemberIdentifierRequirement { get; init; }
+	public string? MemberIdentifierLabel { get; init; }
+	public List<Level> Levels { get; init; } = [];
+	public List<InfoField> InfoFields { get; init; } = [];
+	public List<Cycle> Cycles { get; init; } = [];
+
+	public sealed record Level(string Name, string? PluralName, string? IdentifierLabel, int Rank, bool IsSiteEligible);
+	public sealed record InfoField(string FieldKey, string? Label, bool ShowOnProfile, bool ShowOnCard, int SortOrder);
+	public sealed record Cycle(string CycleTypeName, string DisplayLabel, DateTimeOffset StartDate, DateTimeOffset EndDate);
+
+	public static OrganizationTypePackage From(OrganizationType t, IEnumerable<OrganizationLevel> levels,
+		IEnumerable<OrganizationTypeInfoField> fields, IEnumerable<OperationalCycle> cycles) => new()
+	{
+		Key = t.Key, Name = t.Name, Description = t.Description, IconClass = t.IconClass, SortOrder = t.SortOrder,
+		Status = t.Status, IsVisible = t.IsVisible,
+		IdentifierRequirement = t.IdentifierRequirement, IdentifierLabel = t.IdentifierLabel,
+		MemberIdentifierRequirement = t.MemberIdentifierRequirement, MemberIdentifierLabel = t.MemberIdentifierLabel,
+		Levels = levels.OrderBy(l => l.Rank).Select(l => new Level(l.Name, l.PluralName, l.IdentifierLabel, l.Rank, l.IsSiteEligible)).ToList(),
+		InfoFields = fields.OrderBy(f => f.SortOrder).Select(f => new InfoField(f.FieldKey, f.Label, f.ShowOnProfile, f.ShowOnCard, f.SortOrder)).ToList(),
+		Cycles = cycles.OrderBy(c => c.StartDate).Select(c => new Cycle(c.CycleTypeName, c.DisplayLabel, c.StartDate, c.EndDate)).ToList(),
+	};
+}

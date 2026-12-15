@@ -538,6 +538,14 @@ namespace SiteEngine.Migrations
                     b.Property<int>("IdentifierRequirement")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("MemberIdentifierLabel")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -553,7 +561,15 @@ namespace SiteEngine.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
 
                     b.ToTable("OrganizationTypes", (string)null);
                 });

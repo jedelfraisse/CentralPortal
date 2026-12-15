@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SiteEngine.Data;
 using SiteEngine.Entities;
+using SiteEngine.Enums;
 using SiteEngine.Tools;
 
 namespace WebApp.Services;
@@ -22,14 +23,14 @@ public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolR
 		public bool IsBuilt => Code is not null;
 		public string Slug => Listing.Key.ToLowerInvariant();
 		public IEnumerable<string> ForTypes => Split(Listing.ForTypes, ',');
-		public bool Suits(string typeName) => !ForTypes.Any() || ForTypes.Contains(typeName, StringComparer.OrdinalIgnoreCase);
+		public bool Suits(string typeKey) => !ForTypes.Any() || ForTypes.Contains(typeKey, StringComparer.OrdinalIgnoreCase);
 
 		// Status and code disagree: a tool groups can use has no code here, or a
 		// tool still on paper has code. Core parts (Website) have no tool project.
 		public string? CodeWarning =>
 			Listing.IsCore || IsPlaceholder ? null
-			: !IsBuilt && ToolStatus.NeedsCode(Listing.Status) ? $"Marked {Listing.Status}, but its code isn't in this build."
-			: IsBuilt && ToolStatus.IsOnPaper(Listing.Status) ? $"Its code is in this build, but it's marked {Listing.Status}."
+			: !IsBuilt && ReleaseStatus.NeedsCode(Listing.Status) ? $"Marked {Listing.Status}, but its code isn't in this build."
+			: IsBuilt && ReleaseStatus.IsOnPaper(Listing.Status) ? $"Its code is in this build, but it's marked {Listing.Status}."
 			: null;
 	}
 
@@ -39,7 +40,7 @@ public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolR
 		var listings = await db.ToolListings.AsNoTracking().ToListAsync(ct);
 
 		var cards = listings
-			.Where(l => includeHidden || (l.IsVisible && ToolStatus.IsListed(l.Status)))
+			.Where(l => includeHidden || (l.IsVisible && ReleaseStatus.IsListed(l.Status)))
 			.Select(l => new ToolCard(l, registry.Find(l.Key), false))
 			.ToList();
 
@@ -208,7 +209,7 @@ public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolR
 		Key = tool.Name,
 		Name = tool.Manifest.DisplayName,
 		Summary = "No description yet.",
-		Status = ToolStatus.InDevelopment,
+		Status = ReleaseStatus.InDevelopment,
 		Category = tool.Manifest.Category,
 		IconClass = tool.Manifest.IconClass,
 		IsVisible = false,
@@ -219,7 +220,7 @@ public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolR
 	{
 		to.Name = from.Name.Trim();
 		to.Summary = from.Summary.Trim();
-		to.Status = ToolStatus.Normalize(from.Status);
+		to.Status = ReleaseStatus.Normalize(from.Status);
 		to.IsCore = from.IsCore;
 		to.Category = from.Category?.Trim() ?? string.Empty;
 		to.IconClass = Clean(from.IconClass);
@@ -245,7 +246,7 @@ public sealed record ToolListingData
 	public string Key { get; init; } = string.Empty;
 	public string Name { get; init; } = string.Empty;
 	public string Summary { get; init; } = string.Empty;
-	public string Status { get; init; } = ToolStatus.Concept;
+	public string Status { get; init; } = ReleaseStatus.Concept;
 	public bool IsCore { get; init; }
 	public string Category { get; init; } = string.Empty;
 	public string? IconClass { get; init; }
@@ -271,7 +272,7 @@ public sealed record ToolListingData
 
 	public ToolListing ToEntity() => new()
 	{
-		Key = Key, Name = Name, Summary = Summary, Status = ToolStatus.Normalize(Status), IsCore = IsCore, Category = Category,
+		Key = Key, Name = Name, Summary = Summary, Status = ReleaseStatus.Normalize(Status), IsCore = IsCore, Category = Category,
 		IconClass = Norm(IconClass), Tile = Norm(Tile), IsVisible = IsVisible, ShowOnHomePage = ShowOnHomePage,
 		ForTypes = Norm(ForTypes), AboutMarkdown = Norm(AboutMarkdown), FeaturesReady = Norm(FeaturesReady),
 		FeaturesBuilding = Norm(FeaturesBuilding), FeaturesPlanned = Norm(FeaturesPlanned),

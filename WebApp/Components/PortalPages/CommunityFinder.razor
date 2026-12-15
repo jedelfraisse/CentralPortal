@@ -90,7 +90,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _types = await OrganizationService.GetOrganizationTypeSummariesAsync();
+        _types = (await OrganizationService.GetOrganizationTypeSummariesAsync()).Where(t => t.IsPublic).ToList();
         await LoadAsync();
     }
 

@@ -86,6 +86,8 @@ This is the source of truth for how communities are modeled; websites (§1) hang
 
 Managed at Global Admin → Organizations (`/globaladmin/organizations/**`, `OrganizationService`).
 
+**Organization Types are packages**, like tools' text: each has a stable **Key** (matched across dev, stage and live), a **status** (`ReleaseStatus`, shared with tools) and **Shown**. Hidden or Retired types never appear publicly (only Global Admin sees them). They're edited on live; dev and stage use **Copy from live** (`OrganizationTypePackageService`), which adds and updates types, levels, Info fields and cycles but never removes anything. New per-type rules (§0b) join the package. Directions: [md/OrganizationTypes.md](md/OrganizationTypes.md).
+
 **How it fits together (the rules — check every design against them):**
 - **Type → Organization → Website (optional).** A Type is a *kind* of group (PTA, Civic League, Bowling League): its words, levels, Info fields and, later, its rules and processes, set up once and shared by every group of that kind. An Organization is one group (Random School PTA, Aragona Village Civic League). A Website is something an Organization *may* have.
 - **Every Organization has exactly one Type.** "No rules" is a type, not a missing one: a built-in **Community group** type (one level, plain words, no processes) is the catch-all. When several groups of a new kind join (civic leagues), they get their own type.
