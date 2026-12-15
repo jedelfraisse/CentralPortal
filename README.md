@@ -262,7 +262,7 @@ Every capability beyond the core platform — lunch menus (SchoolCafe), broadcas
 
 # Displays and Live Events (Planned)
 
-**Status: Not yet built.** The platform has no real-time infrastructure today; this is a meaningful piece of new work, not a small extension.
+**Status: Not yet built here.** A working version (conference screens for Hampton Roads DevFest) exists in delfraisse.com and is moving in as two tools: **EventHub** (events, schedule, run sheet) and **SignalHub** (screens and their controller). See [Tools/EventHub](Tools/EventHub/README.md), [Tools/SignalHub](Tools/SignalHub/README.md) and [md/SignalHub](md/SignalHub/README.md).
 
 Certain events may eventually utilize live displays:
 
