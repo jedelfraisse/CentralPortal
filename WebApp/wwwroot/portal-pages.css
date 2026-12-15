@@ -168,6 +168,7 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
     color: var(--cp-navy);
 }
 .cp-tag--soon { background: #FFF1B8; color: #6B5000; }
+.cp-tag--ready { background: #E6F4EA; color: #22543D; }
 .cp-tag--on-navy { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
 
 /* ---------- Organization Types: one full-width row per type ---------- */

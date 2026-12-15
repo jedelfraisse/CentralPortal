@@ -118,9 +118,12 @@ Names follow today's screen kinds; the planned renames (Main view, Door view, Ge
 
 **Questions:**
 - Do judges score at the show, or only at try-outs?
+- **Jonathan:** That is up to the host.  It could also be different judges for try-outs vs the show and the audience could also be "judges" for the show.
 - Is there audience voting at the show? Who sees the results, and when?
+- **Jonathan:** Make it optional if audience is allowed and when the results are shown.
 - Should acts upload their music (stored, then deleted after the show), or bring it on a device?
-
+- **Jonathan:** This again is optional to the host.  Perhaps a way to upload, then delete after the show.
+- **Jonathan:** On the care needed.  Luxford has a sign out sheet on who picks up the kid, we can make it digital to who is staying directly after school, then the school can confirm the pick up parent, and have them digitaly sign them out on a ipad.  Then sent to the school. 
 ---
 
 ## 10. Bingo Night 💡
@@ -149,5 +152,8 @@ Names follow today's screen kinds; the planned renames (Main view, Door view, Ge
 
 **Questions:**
 - Does someone still draw balls from a physical cage and type them in, or should the app draw the numbers?
+- **Jonathan:** This is up to the event planning.  We should have a way to mimic a virtual cage and have them fall out for selection.
 - Paper cards only, or cards on phones as well? Paper keeps it simple. Phone cards add accounts, cheating checks and kids' phones.
+- **Jonathan:** This is up to the event planning.  Card creation is "simple" as long as there is no duplicates.  In theory, if digital/virtual, any device could connect with a specific qr code, no login required.
 - Which patterns and prizes are used, and should they be set up before the night as a list of games?
+- **Jonathan:** Yes, but also be flexable, if the host asks the crowd for the next game type, they should be able to pick it.  Its more of a suggestion anyway if playing paper, the host or someone manually checks the paper.  We could have a way to enter the numbers and confirm it.

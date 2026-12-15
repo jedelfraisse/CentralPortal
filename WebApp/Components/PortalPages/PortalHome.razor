@@ -221,7 +221,7 @@
                             <div class="tool-card">
                                 <div class="tool-head">
                                     <strong>@tool.Listing.Name</strong>
-                                    <span class="@(tool.Listing.Highlight ? "soon soon-first" : "soon")">@(tool.Listing.Highlight ? tool.Listing.Status : "Coming soon")</span>
+                                    <span class="soon @HomeTagClass(tool.Listing.Status)">@tool.Listing.Status</span>
                                 </div>
                                 <p>@tool.Listing.Summary</p>
                             </div>
@@ -285,6 +285,14 @@
 
     protected override async Task OnInitializedAsync() =>
         _homeTools = (await ToolListings.CatalogAsync(includeHidden: false)).Where(t => t.Listing.ShowOnHomePage).ToList();
+
+    // Green when groups can use it, yellow while it's being built, plain otherwise.
+    private static string HomeTagClass(string status) => status switch
+    {
+        SiteEngine.Tools.ToolStatus.Available => "soon-first",
+        SiteEngine.Tools.ToolStatus.Preview or SiteEngine.Tools.ToolStatus.InDevelopment => "soon-butter",
+        _ => "",
+    };
 
     private record Step(int Number, string Title, string Body, string Icon, (string Text, string Href)[] Links);
     private record Pillar(string Title, string Body, string Icon);

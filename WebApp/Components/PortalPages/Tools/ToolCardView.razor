@@ -10,7 +10,7 @@
     </span>
     <h3>@Tool.Listing.Name</h3>
     <p>@Tool.Listing.Summary</p>
-    <span class="cp-tag @(Tool.Listing.Highlight ? "cp-tag--soon" : "")">@Tool.Listing.Status</span>
+    <ToolStatusTag Status="@Tool.Listing.Status" />
 </a>
 
 @code {

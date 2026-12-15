@@ -1,11 +1,13 @@
+using SiteEngine.Tools;
+
 namespace SiteEngine.Entities;
 
 // What visitors read about one tool: its card, public page (/tools/<key>),
 // feature lists and help. One row per tool, concept or built. Edited on live
 // in Global Admin → Tools; dev and stage copy it from live (md/Tools-HowTo.md).
 //
-// Key is the link to code: when a tool project's IToolManifest.ToolName equals
-// Key, the tool counts as built ("Being built now") instead of a concept.
+// Key is the link to code: a tool project whose IToolManifest.ToolName equals
+// Key is this tool's code. Status (ToolStatus) decides where it's listed.
 public class ToolListing
 {
 	// Stable identity, letters and digits only, e.g. "Bingo". Never rename
@@ -17,18 +19,20 @@ public class ToolListing
 	// One line, for cards and the /api/tools list.
 	public string Summary { get; set; } = string.Empty;
 
-	// Free text shown as a tag: "Concept", "Planning", "In development", "Ready".
-	public string Status { get; set; } = "Concept";
+	// One of ToolStatus.All: Concept, Planning, In development, Preview,
+	// Available, Retired.
+	public string Status { get; set; } = ToolStatus.Concept;
 
-	// Marks the tag in colour, e.g. "Arriving first".
-	public bool Highlight { get; set; }
+	// Part of Central Portal itself (e.g. Website): no tool project, and groups
+	// don't turn it on in the Tools tab.
+	public bool IsCore { get; set; }
 
 	public string Category { get; set; } = string.Empty;
 
 	// Font Awesome class, e.g. "fa-solid fa-dice".
 	public string? IconClass { get; set; }
 
-	// Card colour: "", "green", "yellow", "purple" or "orange".
+	// Card color: "", "green", "yellow", "purple" or "orange".
 	public string? Tile { get; set; }
 
 	// Hidden tools appear only in Global Admin (and to Global Admins on their page).

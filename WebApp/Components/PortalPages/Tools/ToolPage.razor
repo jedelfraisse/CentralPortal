@@ -59,7 +59,11 @@
             }
             else
             {
-                <span class="cp-tag @(l.Highlight ? "cp-tag--soon" : "") mb-2">@l.Status</span>
+                @if (l.Status == ToolStatus.Retired)
+                {
+                    <div class="alert alert-secondary small">This tool is no longer offered. This page is kept so links to it still work.</div>
+                }
+                <ToolStatusTag Status="@l.Status" Class="mb-2" />
                 <h1>@l.Name</h1>
                 <p class="lead">@l.Summary</p>
                 <div class="cp-tool-doc">

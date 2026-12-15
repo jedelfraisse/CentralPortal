@@ -1091,12 +1091,12 @@ namespace SiteEngine.Migrations
                     b.Property<string>("HelpMarkdown")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<bool>("Highlight")
-                        .HasColumnType("bit");
-
                     b.Property<string>("IconClass")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsCore")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsVisible")
                         .HasColumnType("bit");

@@ -1,11 +1,12 @@
 @page "/portal-tools"
 @* Questions this page answers:
    - What tools does Central Portal offer, or plan to?
-   - Which tools are being built now, and which are only ideas so far?
+   - Which can my group use now, which are being built, and which are only ideas so far?
    - What could my group use them for?
    - Can my group suggest a tool it needs?
-   The list is Global Admin → Tools (visible ones). A tool whose code is in
-   this build is "Being built now"; the rest are concept tools. *@
+   The list is Global Admin → Tools (visible ones), sectioned by each tool's
+   status (SiteEngine/Tools/ToolStatus.cs). Retired tools aren't listed. *@
+@using SiteEngine.Tools
 @using WebApp.Services
 @inject ToolListingService Listings
 @inject DashboardService DashboardService
@@ -15,21 +16,49 @@
 <div class="cp-page">
     <PageHero Eyebrow="Tools" Title="Tools that help groups run smoothly">
         <Subtitle>
-            Every community gets the basics: a home page, weekly updates, events, and member-only content.
+            Every group gets a free listing in our directory, and can add a website here.
             Tools add more on top, and each group turns on only the ones it needs.
         </Subtitle>
     </PageHero>
 
-    @if (_built.Count > 0)
+    @if (_ready.Count > 0)
+    {
+        <section>
+            <h2 class="cp-section-title">Ready to use</h2>
+            <p class="cp-section-lead">Any group whose website we host can turn these on.</p>
+            <div class="cp-grid">
+                @foreach (var tool in _ready)
+                {
+                    <ToolCardView Tool="tool" />
+                }
+            </div>
+        </section>
+    }
+
+    @if (_building.Count > 0)
     {
         <section>
             <h2 class="cp-section-title">Being built now</h2>
             <p class="cp-section-lead">
-                Each tool's page shows what's ready and what's still to come. Groups whose website we
-                host can ask for them to be turned on.
+                Each tool's page shows what's ready and what's still to come. Tools marked Preview are
+                working and being tried by a few groups.
             </p>
             <div class="cp-grid">
-                @foreach (var tool in _built)
+                @foreach (var tool in _building)
+                {
+                    <ToolCardView Tool="tool" />
+                }
+            </div>
+        </section>
+    }
+
+    @if (_planning.Count > 0)
+    {
+        <section>
+            <h2 class="cp-section-title">Planned next</h2>
+            <p class="cp-section-lead">We're working out how these will work before building them.</p>
+            <div class="cp-grid">
+                @foreach (var tool in _planning)
                 {
                     <ToolCardView Tool="tool" />
                 }
@@ -72,15 +101,19 @@
 </div>
 
 @code {
-    private List<ToolListingService.ToolCard> _built = [];
+    private List<ToolListingService.ToolCard> _ready = [];
+    private List<ToolListingService.ToolCard> _building = [];
+    private List<ToolListingService.ToolCard> _planning = [];
     private List<ToolListingService.ToolCard> _concepts = [];
     private string? _contactEmail;
 
     protected override async Task OnInitializedAsync()
     {
         var all = await Listings.CatalogAsync(includeHidden: false);
-        _built = all.Where(t => t.IsBuilt).ToList();
-        _concepts = all.Where(t => !t.IsBuilt).ToList();
+        _ready = all.Where(t => t.Listing.Status == ToolStatus.Available).ToList();
+        _building = all.Where(t => t.Listing.Status is ToolStatus.Preview or ToolStatus.InDevelopment).ToList();
+        _planning = all.Where(t => t.Listing.Status == ToolStatus.Planning).ToList();
+        _concepts = all.Where(t => t.Listing.Status == ToolStatus.Concept).ToList();
         // The address our emails ask replies to, as on /organizations.
         _contactEmail = (await DashboardService.GetPortalConfigAsync())?.SmtpReplyToAddress?.Trim();
     }

@@ -1,6 +1,7 @@
 @page "/globaladmin/tools"
 @* Questions this page answers:
-   - Which tools do we show visitors, as concepts or as being built?
+   - Which tools do we show visitors, and at what status?
+   - Does any tool's status disagree with the code in this build?
    - Which are hidden, and which appear on the home page?
    - Which tools have code in this build but no text yet?
    - How do I add a concept tool, or bring this site's text in line with live?
@@ -13,7 +14,7 @@
 
 <PageTitle>Tools — Global Admin</PageTitle>
 
-<AdminPageHeader Title="Tools" Description="What visitors read about each tool: its card, public page, features and help. A tool with code in this build shows as Being built now; the rest are concepts.">
+<AdminPageHeader Title="Tools" Description="What visitors read about each tool: its card, public page, features and help. Its status decides where /portal-tools lists it.">
     @if (!_isLive)
     {
         <a class="btn btn-outline-secondary btn-sm" href="/globaladmin/tools/copy-from-live">Copy from live</a>
@@ -60,15 +61,23 @@ else
                             <i class="@l.IconClass me-2" aria-hidden="true"></i><strong>@l.Name</strong>
                             <div class="small text-muted">@l.Key@(string.IsNullOrEmpty(l.ForTypes) ? "" : $" · for {l.ForTypes}")</div>
                         </td>
-                        <td><span class="badge @(l.Highlight ? "text-bg-warning" : "text-bg-light border")">@l.Status</span></td>
+                        <td><span class="badge @StatusBadge(l.Status)">@l.Status</span></td>
                         <td>
-                            @if (t.IsBuilt)
+                            @if (l.IsCore)
+                            {
+                                <span class="small">Core</span>
+                            }
+                            else if (t.IsBuilt)
                             {
                                 <span class="badge text-bg-success">In this build</span>
                             }
                             else
                             {
-                                <span class="small">Concept</span>
+                                <span class="small">None yet</span>
+                            }
+                            @if (t.CodeWarning is { } warning)
+                            {
+                                <div class="small text-danger-emphasis"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> @warning</div>
                             }
                         </td>
                         <td>
@@ -109,6 +118,14 @@ else
         (_isLive, _sourceHost) = LiveSource.Check(Config, Nav);
         await LoadAsync();
     }
+
+    private static string StatusBadge(string status) => status switch
+    {
+        SiteEngine.Tools.ToolStatus.Available => "text-bg-success",
+        SiteEngine.Tools.ToolStatus.Preview or SiteEngine.Tools.ToolStatus.InDevelopment => "text-bg-warning",
+        SiteEngine.Tools.ToolStatus.Retired => "text-bg-secondary",
+        _ => "text-bg-light border",
+    };
 
     private async Task LoadAsync() => _tools = await Listings.CatalogAsync(includeHidden: true);
 

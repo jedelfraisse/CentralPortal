@@ -17,7 +17,7 @@
 <PageTitle>@(_isNew ? "New tool" : _tool?.Name ?? "Tool") — Global Admin</PageTitle>
 
 <AdminPageHeader Title="@(_isNew ? "New tool" : _tool?.Name ?? "Tool")" BackHref="/globaladmin/tools" BackText="Tools"
-                 Description="@(_code is null ? "A concept: no code for it in this build yet." : "Its code is in this build, so visitors see it as being built.")" />
+                 Description="@(_tool?.IsCore == true ? "Part of Central Portal itself, so it has no tool project." : _code is null ? "No code for it in this build yet." : "Its code is in this build.")" />
 
 @if (_tool is null)
 {
@@ -53,11 +53,12 @@ else
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="t-status">Status</label>
-                <input id="t-status" class="form-control" @bind="_tool.Status" list="t-status-list" placeholder="Concept" />
-                <datalist id="t-status-list">
-                    <option value="Concept" /><option value="Planning" /><option value="Arriving first" />
-                    <option value="In development" /><option value="Beta" /><option value="Ready" />
-                </datalist>
+                <select id="t-status" class="form-select" @bind="_tool.Status">
+                    @foreach (var status in ToolStatus.All)
+                    {
+                        <option value="@status">@status</option>
+                    }
+                </select>
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="t-category">Category</label>
@@ -101,8 +102,15 @@ else
                     <label class="form-check-label" for="t-home">On the home page ("For organizers")</label>
                 </div>
                 <div class="form-check">
-                    <input id="t-highlight" class="form-check-input" type="checkbox" @bind="_tool.Highlight" />
-                    <label class="form-check-label" for="t-highlight">Highlight the status (yellow tag)</label>
+                    <input id="t-core" class="form-check-input" type="checkbox" @bind="_tool.IsCore" />
+                    <label class="form-check-label" for="t-core">Part of Central Portal itself (no tool project)</label>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="form-text">
+                    <strong>Status:</strong> Concept = an idea, no plan yet. Planning = being designed.
+                    In development = being built, groups can't use it yet. Preview = working, tried by a few groups.
+                    Available = any group with a hosted site can turn it on. Retired = no longer offered; its page stays, it isn't listed.
                 </div>
             </div>
         </div>
@@ -165,8 +173,10 @@ else
         _tool = existing
             ?? (_code is not null
                 // Code with no text yet: start from its manifest.
-                ? new ToolListing { Key = _code.Name, Name = _code.Manifest.DisplayName, Category = _code.Manifest.Category, IconClass = _code.Manifest.IconClass, Status = "In development", SortOrder = 100 }
-                : Key is null ? new ToolListing { Status = "Concept", SortOrder = 100 } : null);
+                ? new ToolListing { Key = _code.Name, Name = _code.Manifest.DisplayName, Category = _code.Manifest.Category, IconClass = _code.Manifest.IconClass, Status = ToolStatus.InDevelopment, SortOrder = 100 }
+                : Key is null ? new ToolListing { Status = ToolStatus.Concept, SortOrder = 100 } : null);
+        if (_tool is not null)
+            _tool.Status = ToolStatus.Normalize(_tool.Status);
         _loaded = true;
     }
 

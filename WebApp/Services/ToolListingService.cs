@@ -13,15 +13,24 @@ namespace WebApp.Services;
 // Tools; dev and stage copy from live. How-to: md/Tools-HowTo.md.
 public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry registry)
 {
-	// One tool as the site shows it. Built = its code is in this build; then
-	// it's "Being built now", otherwise a concept. A built tool with no row
-	// yet gets a placeholder from its manifest (IsPlaceholder).
+	// One tool as the site shows it. Its Status decides where it's listed;
+	// IsBuilt (its code is in this build) is only checked against it
+	// (CodeWarning). A tool with code but no row yet gets a placeholder from
+	// its manifest (IsPlaceholder), seen only in Global Admin.
 	public sealed record ToolCard(ToolListing Listing, RegisteredTool? Code, bool IsPlaceholder)
 	{
 		public bool IsBuilt => Code is not null;
 		public string Slug => Listing.Key.ToLowerInvariant();
 		public IEnumerable<string> ForTypes => Split(Listing.ForTypes, ',');
 		public bool Suits(string typeName) => !ForTypes.Any() || ForTypes.Contains(typeName, StringComparer.OrdinalIgnoreCase);
+
+		// Status and code disagree: a tool groups can use has no code here, or a
+		// tool still on paper has code. Core parts (Website) have no tool project.
+		public string? CodeWarning =>
+			Listing.IsCore || IsPlaceholder ? null
+			: !IsBuilt && ToolStatus.NeedsCode(Listing.Status) ? $"Marked {Listing.Status}, but its code isn't in this build."
+			: IsBuilt && ToolStatus.IsOnPaper(Listing.Status) ? $"Its code is in this build, but it's marked {Listing.Status}."
+			: null;
 	}
 
 	public async Task<List<ToolCard>> CatalogAsync(bool includeHidden, CancellationToken ct = default)
@@ -30,7 +39,7 @@ public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolR
 		var listings = await db.ToolListings.AsNoTracking().ToListAsync(ct);
 
 		var cards = listings
-			.Where(l => includeHidden || l.IsVisible)
+			.Where(l => includeHidden || (l.IsVisible && ToolStatus.IsListed(l.Status)))
 			.Select(l => new ToolCard(l, registry.Find(l.Key), false))
 			.ToList();
 
@@ -43,8 +52,12 @@ public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolR
 		return cards.OrderBy(c => c.Listing.SortOrder).ThenBy(c => c.Listing.Name, StringComparer.OrdinalIgnoreCase).ToList();
 	}
 
+	// One tool's page. A Retired tool keeps its page (with a note); a hidden
+	// one, or code with no text yet, only when includeHidden (Global Admins).
 	public async Task<ToolCard?> FindAsync(string key, bool includeHidden, CancellationToken ct = default) =>
-		(await CatalogAsync(includeHidden, ct)).FirstOrDefault(c => string.Equals(c.Listing.Key, key, StringComparison.OrdinalIgnoreCase));
+		(await CatalogAsync(includeHidden: true, ct)).FirstOrDefault(c =>
+			string.Equals(c.Listing.Key, key, StringComparison.OrdinalIgnoreCase)
+			&& (includeHidden || (c.Listing.IsVisible && !c.IsPlaceholder)));
 
 	public async Task<ToolListing?> GetAsync(string key, CancellationToken ct = default)
 	{
@@ -195,7 +208,7 @@ public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolR
 		Key = tool.Name,
 		Name = tool.Manifest.DisplayName,
 		Summary = "No description yet.",
-		Status = "In development",
+		Status = ToolStatus.InDevelopment,
 		Category = tool.Manifest.Category,
 		IconClass = tool.Manifest.IconClass,
 		IsVisible = false,
@@ -206,8 +219,8 @@ public class ToolListingService(IDbContextFactory<AppDbContext> dbFactory, ToolR
 	{
 		to.Name = from.Name.Trim();
 		to.Summary = from.Summary.Trim();
-		to.Status = string.IsNullOrWhiteSpace(from.Status) ? "Concept" : from.Status.Trim();
-		to.Highlight = from.Highlight;
+		to.Status = ToolStatus.Normalize(from.Status);
+		to.IsCore = from.IsCore;
 		to.Category = from.Category?.Trim() ?? string.Empty;
 		to.IconClass = Clean(from.IconClass);
 		to.Tile = Clean(from.Tile);
@@ -232,8 +245,8 @@ public sealed record ToolListingData
 	public string Key { get; init; } = string.Empty;
 	public string Name { get; init; } = string.Empty;
 	public string Summary { get; init; } = string.Empty;
-	public string Status { get; init; } = "Concept";
-	public bool Highlight { get; init; }
+	public string Status { get; init; } = ToolStatus.Concept;
+	public bool IsCore { get; init; }
 	public string Category { get; init; } = string.Empty;
 	public string? IconClass { get; init; }
 	public string? Tile { get; init; }
@@ -249,7 +262,7 @@ public sealed record ToolListingData
 
 	public static ToolListingData From(ToolListing l) => new()
 	{
-		Key = l.Key, Name = l.Name, Summary = l.Summary, Status = l.Status, Highlight = l.Highlight,
+		Key = l.Key, Name = l.Name, Summary = l.Summary, Status = l.Status, IsCore = l.IsCore,
 		Category = l.Category, IconClass = Norm(l.IconClass), Tile = Norm(l.Tile), IsVisible = l.IsVisible,
 		ShowOnHomePage = l.ShowOnHomePage, ForTypes = Norm(l.ForTypes), AboutMarkdown = Norm(l.AboutMarkdown),
 		FeaturesReady = Norm(l.FeaturesReady), FeaturesBuilding = Norm(l.FeaturesBuilding),
@@ -258,7 +271,7 @@ public sealed record ToolListingData
 
 	public ToolListing ToEntity() => new()
 	{
-		Key = Key, Name = Name, Summary = Summary, Status = Status, Highlight = Highlight, Category = Category,
+		Key = Key, Name = Name, Summary = Summary, Status = ToolStatus.Normalize(Status), IsCore = IsCore, Category = Category,
 		IconClass = Norm(IconClass), Tile = Norm(Tile), IsVisible = IsVisible, ShowOnHomePage = ShowOnHomePage,
 		ForTypes = Norm(ForTypes), AboutMarkdown = Norm(AboutMarkdown), FeaturesReady = Norm(FeaturesReady),
 		FeaturesBuilding = Norm(FeaturesBuilding), FeaturesPlanned = Norm(FeaturesPlanned),

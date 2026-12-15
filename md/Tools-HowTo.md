@@ -15,7 +15,22 @@ The **Key** joins them. It's letters and digits only (`Bingo`, `WeeklyUpdates`),
 - the tool project's folder and name, `Tools/Bingo/Bingo.csproj`;
 - the manifest's `ToolName`, and `OrganizationTools.ToolName`.
 
-A tool with code in the build shows under **Being built now** on `/portal-tools`; every other tool shows under **Concept tools**.
+## Statuses
+
+Every tool has one status, picked from a fixed list. The status decides where `/portal-tools` lists it.
+
+| Status | Means | Listed under |
+|---|---|---|
+| **Concept** | An idea we've written down. No plan or date yet. | Concept tools |
+| **Planning** | Being designed; the open questions are being answered. | Planned next |
+| **In development** | Being built; groups can't use it yet. | Being built now |
+| **Preview** | Working, and being tried by a few groups. | Being built now (yellow tag) |
+| **Available** | Any group with a hosted site can turn it on. | Ready to use (green tag) |
+| **Retired** | No longer offered. Its page stays up with a note so old links work. | Not listed |
+
+Global Admin → Tools also checks the status against the code in the build. It warns when a tool is **Preview** or **Available** but its code isn't in the build, and when the code is in the build but the tool is still **Concept** or **Planning**. A tool marked **In development** without code is normal: its code may be on dev only.
+
+**Core parts.** Some entries describe Central Portal itself rather than a tool, such as **Website** (any group can add a website here). Tick **Part of Central Portal itself**: it has no `Tools/` project, isn't turned on per group, and never gets a code warning.
 
 ## 1. A new idea: add a concept on live
 
@@ -24,7 +39,6 @@ A tool with code in the build shows under **Being built now** on `/portal-tools`
 3. Choose whether visitors see it:
    - **Shown to visitors** off: only Global Admins can see it, with a "hidden" notice. Use this while the idea is rough.
    - **On the home page** puts it in the home page's "For organizers" list.
-   - **Highlight the status** gives the status tag a yellow color (for example "Arriving first").
 4. Write the **About** text in Markdown, and the features, one per line, under **Ready now**, **Being built** and **Planned**. Empty lists aren't shown. Leave **Getting started** (the help) empty until there is something to use.
 
 You can edit, hide or show the tool again at any time. Changes show on live straight away.
@@ -67,7 +81,7 @@ When it's time to build the tool, on dev:
 4. If it has its own tables, give it its own DbContext in its own SQL schema (`bingo`), like `Tools/EventHub/Data/EventHubDbContext.cs`, and register an `IToolDatabase` so its migrations run at startup.
 5. Add `Tools/<Key>/README.md` with the developer notes: how it's built, open questions. README.md is never shown to visitors.
 
-Run `run-local.bat`. The tool now counts as built: Global Admin → Tools shows **In this build**, and `/portal-tools` moves it to **Being built now**. Update its Status (for example `In development`) and its features on live as the work goes on.
+Run `run-local.bat`. Global Admin → Tools now shows **In this build** for it. On live, set its status to **In development**, then **Preview** once a group is trying it, then **Available**, and move its features from Planned to Being built to Ready now as the work goes on. Preview and Available only make sense once its code is deployed; Global Admin warns otherwise.
 
 **Code with no text yet.** If the code exists but the tool hasn't been added in Global Admin, Global Admins see it in the list with a **Write its text** link, and visitors don't see it at all. Add it on live, then copy, rather than writing it on dev.
 
