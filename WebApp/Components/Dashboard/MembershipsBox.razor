@@ -56,6 +56,10 @@
                         {
                             <a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="@url" target="_blank" rel="noopener noreferrer" title="Opens the site with you already signed in">Open site &rarr;</a>
                         }
+                        else if (m.PublicPage is not null)
+                        {
+                            <a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="@m.PublicPage" title="This group has no website of its own; this is its page here">Group page &rarr;</a>
+                        }
                     </li>
                 }
             </ul>

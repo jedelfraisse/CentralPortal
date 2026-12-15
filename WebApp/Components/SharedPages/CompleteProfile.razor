@@ -1,31 +1,47 @@
 @page "/complete-profile"
 @* Questions this page answers:
    - What do you still need from me before I can continue?
-   - How will other members see my name? *@
+   - How will other members see my name?
+   - Which groups have already added me, and where do I find them? *@
 @using System.Security.Claims
+@using WebApp.Components.Dashboard
 @using WebApp.Services
 @inject NavigationManager NavigationManager
 @inject ProfileService ProfileService
+@inject DashboardService DashboardService
 
 <PageTitle>Complete your profile</PageTitle>
 
 <div class="cp-page">
 <div class="cp-auth">
-    <div class="cp-auth-card">
+    <div class="cp-auth-card" style="@(_step == Step.Groups ? "max-width: 44rem;" : "")">
         <div class="cp-auth-head">
             <svg class="cp-hero-ring" width="240" height="240" viewBox="0 0 240 240" aria-hidden="true">
                 <circle cx="120" cy="120" r="96" fill="none" stroke="#FFCC00" stroke-width="30" />
             </svg>
-            <p class="cp-eyebrow">Almost there</p>
-            <h1>Complete your profile</h1>
-            <p>Just a couple of details before you continue.</p>
+            @if (_step == Step.Name)
+            {
+                <p class="cp-eyebrow">Almost there</p>
+                <h1>Complete your profile</h1>
+                <p>@(_namedByGroup ? "A group added you with this name. Check it's how you'd like to be shown." : "Just a couple of details before you continue.")</p>
+            }
+            else
+            {
+                <p class="cp-eyebrow">Welcome, @_displayName</p>
+                <h1>You're already in</h1>
+                <p>@(_memberships.Count == 1 ? "A group has" : "Groups have") already added you. You'll find them on your Dashboard too.</p>
+            }
         </div>
         <div class="cp-auth-body">
-        @if (_loaded)
+        @if (!_loaded)
+        {
+        }
+        else if (_step == Step.Name)
         {
             <div class="mb-3">
                 <label for="displayName" class="form-label">Display name</label>
-                <input id="displayName" type="text" class="form-control" @bind="_displayName" placeholder="How other members will see you" />
+                <input id="displayName" type="text" class="form-control" @bind="_displayName" placeholder="Pat Lee" />
+                <div class="form-text">How other members will see you.</div>
             </div>
 
             <button class="cp-btn cp-btn-navy cp-btn-block" @onclick="SaveAsync">
@@ -39,6 +55,11 @@
                 </div>
             }
         }
+        else
+        {
+            <MembershipsBox Memberships="_memberships" PortalDomain="_portalDomain" />
+            <button class="cp-btn cp-btn-navy cp-btn-block" @onclick="Continue">Continue</button>
+        }
         </div>
     </div>
 </div>
@@ -48,10 +69,16 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
 
+    private enum Step { Name, Groups }
+    private Step _step = Step.Name;
+
     private string _identityUserId = string.Empty;
     private string _displayName = string.Empty;
     private string _statusMessage = string.Empty;
+    private bool _namedByGroup;
     private bool _loaded;
+    private List<MembershipSummary> _memberships = [];
+    private string? _portalDomain;
 
     protected override async Task OnInitializedAsync()
     {
@@ -66,7 +93,10 @@
 
         var person = await ProfileService.GetByIdentityUserIdAsync(_identityUserId);
         if (person is not null)
+        {
             _displayName = person.DisplayName;
+            _namedByGroup = !string.IsNullOrWhiteSpace(person.DisplayName);
+        }
 
         _loaded = true;
     }
@@ -80,7 +110,22 @@
         }
 
         await ProfileService.UpdateAsync(_identityUserId, _displayName);
+        _displayName = _displayName.Trim();
 
+        // Groups that added them before they signed up (PersonLookup): show
+        // them now, with a way in, rather than leaving them to find out.
+        _memberships = await DashboardService.GetMembershipsAsync(_identityUserId);
+        if (_memberships.Count == 0)
+        {
+            Continue();
+            return;
+        }
+        _portalDomain = (await DashboardService.GetPortalConfigAsync())?.PortalDomain;
+        _step = Step.Groups;
+    }
+
+    private void Continue()
+    {
         var target = LocalUrlGuard.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/";
         NavigationManager.NavigateTo(target);
     }

@@ -129,6 +129,9 @@ public class PasswordlessSignInService(
 		// so a transient failure above still leaves it retryable.
 		_codeStore.Consume(normalizedEmail);
 
+		// A first sign-in always shows the profile step, even when a group already
+		// entered their name: they confirm it and see the groups that added them.
+		var firstSignIn = user.IsFirstLogin;
 		user.EmailConfirmed = true;
 		user.IsFirstLogin = false;
 		await _userManager.UpdateAsync(user);
@@ -145,7 +148,7 @@ public class PasswordlessSignInService(
 		await _loginTracking.RecordLoginAsync(user.Id, _siteContext.CurrentSite?.Id, ipAddress, userAgent, referrer);
 
 		var person = await _profileService.GetByIdentityUserIdAsync(user.Id);
-		var requiresProfileCompletion = !ProfileService.IsComplete(person);
+		var requiresProfileCompletion = firstSignIn || !ProfileService.IsComplete(person);
 
 		SiteRole? membershipRole = null;
 		if (person is not null && _siteContext.CurrentSite is not null && !_siteContext.IsAdminContext)

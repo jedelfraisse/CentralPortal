@@ -14,7 +14,8 @@ namespace WebApp.Services;
 // Platform roles (Global Admin, Portal admin) aren't groups and don't appear.
 public record MembershipSummary(
 	Guid OrganizationId, string Name, string LevelName, Guid? SiteId,
-	SiteRole? Role, List<string> RoleLabels, string CycleLabel, string? Hostname, string? Domain);
+	SiteRole? Role, List<string> RoleLabels, string CycleLabel, string? Hostname, string? Domain,
+	string? PublicPage = null); // the group's /communities page, when it's public
 // A site the user has actually logged into (LoginHistory) but doesn't hold a
 // role on — distinct from MembershipSummary, which comes from OrganizationRoles.
 public record VisitedSiteSummary(Guid SiteId, string SiteName, SiteType SiteType, DateTimeOffset LastLoginUtc, string Hostname, string Domain);
@@ -61,6 +62,8 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 				r.Organization.SiteId,
 				Hostname = r.Organization.Site != null ? r.Organization.Site.Hostname : null,
 				Domain = r.Organization.Site != null ? r.Organization.Site.Domain : null,
+				r.Organization.IdentifierValue,
+				IsPublic = r.Organization.Visibility == OrganizationVisibility.Public && r.Organization.RetiredAtUtc == null,
 				r.Role,
 				RoleLabel = r.CustomRole != null ? r.CustomRole.Name : r.TypeRole != null ? r.TypeRole.Name : (r.Role != null ? r.Role.Value.ToString() : "Member"),
 				r.OperationalCycleId,
@@ -86,7 +89,8 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 					g.Select(r => r.RoleLabel).Distinct().ToList(),
 					g.Select(r => r.CycleLabel).FirstOrDefault(l => l is not null) ?? "Ongoing",
 					first.Hostname,
-					first.Domain);
+					first.Domain,
+					first.IsPublic ? $"/communities/{Uri.EscapeDataString(first.IdentifierValue ?? first.OrganizationId.ToString())}" : null);
 			})
 			.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
 			.ToList();

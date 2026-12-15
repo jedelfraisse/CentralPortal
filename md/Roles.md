@@ -50,7 +50,9 @@ groups under it would need a `ParentAccessGrant` and isn't built.
 group's own roles. Add and remove them on the group's Roles tab → People. The
 person needn't have signed up: a new email gets a Person record (with the name,
 if given) shown as "hasn't signed in yet", and their account connects to it
-when they first sign in with that email (`PersonLookup`). A person's roles in every group are on the
+when they first sign in with that email (`PersonLookup`). Their first sign-in always
+shows the profile step (the group's name filled in, to confirm), then the groups
+that added them, with links to each group's site or public page. A person's roles in every group are on the
 User Directory pop-up.
 
 ## Cycles
