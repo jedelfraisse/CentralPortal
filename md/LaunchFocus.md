@@ -77,13 +77,11 @@ Roughly 60% of a typical issue is standing reference repeated every week.
 **Get Involved:** PTA membership, meetings, volunteer asks.
 
 ### Membership expiry
-Roles and memberships do **not** lapse automatically. The July 1 school year
-(`SchoolYear.Current()`) is a PTA convention, not a rule for every group, and
-automatic lapsing could lock a site's only volunteer out over the summer. For
-launch, a unit admin removes or renews members by hand. Later, expiry becomes an
-option per Organization Type ("memberships end with each cycle"), driven by
-that type's Operational Cycles. Types with no cycles never lapse. A test in
-`SiteRoleResolverTests` pins the current behavior.
+Nothing lapses by date alone. Roles are kept per Operational Cycle, and a
+group's roles keep counting from its latest started cycle until the group
+starts the new one and ticks who carries on, so no one is locked out over the
+summer (md/Roles.md "Cycles"). Ongoing roles (a Principal, staff) never lapse.
+Memberships will follow the same rule when they become records (foundation #2).
 
 ## Launch scope (the whole first release)
 
@@ -599,7 +597,7 @@ foundation for?" Claude's suggestions, in the order I'd build them. Each is
 core platform, not a tool, and each gets harder to change once real groups'
 data sits on top of it._
 
-1. **Operational Cycles replace the `SchoolYear` string.** Roles (and soon
+1. **Operational Cycles replace the `SchoolYear` string.** _Done 2026-12-15: one row per cycle, yearly cycles that make themselves, "Start the new year" carry-over on the group's People tab, and ongoing roles (md/Roles.md "Cycles")._ Roles (and soon
    memberships and milestones) are keyed by "2026-2027", which assumes a July
    school year. Scouts, leagues and unions run on other calendars. Point
    assignments at a cycle instead, and add a **cycle rollover**: at the end of

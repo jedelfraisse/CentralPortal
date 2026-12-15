@@ -43,10 +43,35 @@ groups under it would need a `ParentAccessGrant` and isn't built.
 
 ## Who holds a role
 
-`OrganizationRole` rows: a person, a group, a school year, and one of an
-access level, a premade role or one of the group's own roles. Add and remove
-them on the group's Roles tab (the person needs an account first). A person's
-roles in every group are on the User Directory pop-up.
+`OrganizationRole` rows: a person, a group, an Operational Cycle (or none, for
+**ongoing**), and one of an access level, a premade role or one of the
+group's own roles. Add and remove them on the group's Roles tab → People (the
+person needs an account first). A person's roles in every group are on the
+User Directory pop-up.
+
+## Cycles
+
+One row per cycle: a Treasurer for two years has two rows, so the group's
+history of who held what stays.
+
+- **Cycles make themselves.** A type that "Repeats every year" (its Operational
+  Cycles tab: name, start date, label style) gets the running cycle and the
+  next one made at startup (`CycleService.EnsureRepeatingCyclesAsync`). PTA is
+  a School Year starting July 1. Types that don't repeat add cycles by hand or
+  have none.
+- **Nothing lapses by date alone.** A group's roles count from the latest cycle
+  that has started *and* has assignments (`RoleTerms`). So when July comes, last
+  year's board keeps working until the group presses **Start 2026-2027** on its
+  People tab and ticks who carries on (`RoleService.StartCycleAsync`); no one is
+  locked out over the summer. New roles go into the cycle that counts.
+- **Next year early.** In the last 60 days, a group can set up next year's
+  roles; they count once that cycle starts.
+- **Ongoing roles** (no cycle) always count and are never asked about at
+  rollover: a Principal or staff, who stay in place year to year. (From the inbox, 2026-12-15: "a flag to be outside the cycle until changed … a principal or staff doesn't really change per cycle". Their membership is still per cycle when membership records come; ongoing applies to the role only.) A premade or
+  own role can be marked "Not renewed each cycle" so it is given as ongoing by
+  default; the person can still be given it for one cycle instead.
+- A type with no cycles gives every role as ongoing. A cycle anyone holds a role
+  in can't be deleted.
 
 ## How code uses roles
 
@@ -54,7 +79,7 @@ roles in every group are on the User Directory pop-up.
 |---|---|
 | Can this person do X here? | `IToolAccess`: the keys their level brings, plus their roles' actions in this group. Never a role's name. |
 | What level are they? | `SiteRoleResolver`: the highest of their levels and their roles' levels. A parent group's Admins reach a child only through an Administrative `ParentAccessGrant`, as admins, without their roles' actions. |
-| Who is the Treasurer? | `RoleService.HoldersAsync(group, "Treasurer")`: by the premade role's Key, including the group's copy of it, so renaming the copy to "Finance Officer" still works. For a type's processes, when built. |
+| Who is the Treasurer? | `RoleService.HoldersAsync(group, "Treasurer")`, this cycle and ongoing: by the premade role's Key, including the group's copy of it, so renaming the copy to "Finance Officer" still works. For a type's processes, when built. |
 | What do we call it? | The role's Name, from data. |
 
 ## Global Admin → Roles & Permissions
@@ -70,4 +95,3 @@ actions each level brings show in the role form ("comes with Officer").
 - Group admins managing roles from their own site's admin, not only Global Admin.
 - Website actions with the page editor.
 - `BoardPosition` (no UI, no rows) is replaced by roles and will be dropped.
-- Role terms by Operational Cycle instead of the school-year string.

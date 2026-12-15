@@ -144,6 +144,7 @@ builder.Services.AddScoped<OrganizationToolService>();
 builder.Services.AddScoped<ToolListingService>();
 builder.Services.AddScoped<OrganizationTypePackageService>();
 builder.Services.AddScoped<RoleService>();
+builder.Services.AddScoped<CycleService>();
 
 // ------------------------------------------------------------
 // Graceful publish: update-warning banner and connected-user count
@@ -250,6 +251,9 @@ using (var startupScope = app.Services.CreateScope())
 
 				// What visitors read about each tool: starting text, once, when empty.
 				await startupScope.ServiceProvider.GetRequiredService<ToolListingService>().SeedIfEmptyAsync();
+
+				// Next year's cycles for types whose cycles repeat (md/Roles.md "Cycles").
+				await startupScope.ServiceProvider.GetRequiredService<CycleService>().EnsureRepeatingCyclesAsync();
 
 				// Tools with their own tables, each in its own schema. One failing
 				// doesn't stop the others or the site.

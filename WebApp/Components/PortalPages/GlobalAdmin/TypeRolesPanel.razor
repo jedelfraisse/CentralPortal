@@ -50,7 +50,7 @@
                             <div class="small text-muted">@role.Description</div>
                             <code class="small">@role.Key</code>
                         </td>
-                        <td>@RoleService.LevelName(role.AccessLevel)</td>
+                        <td>@RoleService.LevelName(role.AccessLevel)@if (role.IsOngoing) { <div class="small text-muted">Ongoing</div> }</td>
                         <td class="small"><RoleActionList Actions="role.Actions" /></td>
                         <td>@role.HolderCount</td>
                         <td class="text-end text-nowrap">
@@ -88,7 +88,7 @@
         _form = new RoleEditor.RoleForm
         {
             Id = role.Id, Key = role.Key, KeyLocked = true, Name = role.Name, Description = role.Description ?? "",
-            AccessLevel = role.AccessLevel, Actions = role.Actions.ToHashSet(StringComparer.Ordinal), SortOrder = role.SortOrder,
+            AccessLevel = role.AccessLevel, Actions = role.Actions.ToHashSet(StringComparer.Ordinal), SortOrder = role.SortOrder, IsOngoing = role.IsOngoing,
         };
     }
 

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SiteEngine.Data;
 using SiteEngine.Entities;
 using SiteEngine.Enums;
+using SiteEngine.Identity;
 
 namespace WebApp.Services;
 
@@ -13,7 +14,7 @@ namespace WebApp.Services;
 // Platform roles (Global Admin, Portal admin) aren't groups and don't appear.
 public record MembershipSummary(
 	Guid OrganizationId, string Name, string LevelName, Guid? SiteId,
-	SiteRole? Role, List<string> RoleLabels, string SchoolYear, string? Hostname, string? Domain);
+	SiteRole? Role, List<string> RoleLabels, string CycleLabel, string? Hostname, string? Domain);
 // A site the user has actually logged into (LoginHistory) but doesn't hold a
 // role on — distinct from MembershipSummary, which comes from OrganizationRoles.
 public record VisitedSiteSummary(Guid SiteId, string SiteName, SiteType SiteType, DateTimeOffset LastLoginUtc, string Hostname, string Domain);
@@ -62,14 +63,17 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 				Domain = r.Organization.Site != null ? r.Organization.Site.Domain : null,
 				r.Role,
 				RoleLabel = r.CustomRole != null ? r.CustomRole.Name : r.TypeRole != null ? r.TypeRole.Name : (r.Role != null ? r.Role.Value.ToString() : "Member"),
-				r.SchoolYear
+				r.OperationalCycleId,
+				CycleLabel = r.OperationalCycle != null ? r.OperationalCycle.DisplayLabel : null,
 			})
 			.ToListAsync(cancellationToken);
 
-		// One row per role, so group those into a single row per
-		// (Organization, school year) rather than showing the group once per role.
+		// Only roles that count now (RoleTerms: the group's current cycle, or
+		// ongoing), one row per group rather than one per role.
+		var counting = await RoleTerms.CountingCyclesAsync(db, rows.Select(r => r.OrganizationId).Distinct().ToList(), DateTimeOffset.UtcNow, cancellationToken);
 		return rows
-			.GroupBy(r => (r.OrganizationId, r.SchoolYear))
+			.Where(r => RoleTerms.Counts(r.OrganizationId, r.OperationalCycleId, counting))
+			.GroupBy(r => r.OrganizationId)
 			.Select(g =>
 			{
 				var first = g.First();
@@ -80,7 +84,7 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 					first.SiteId,
 					g.Max(r => r.Role),
 					g.Select(r => r.RoleLabel).Distinct().ToList(),
-					first.SchoolYear,
+					g.Select(r => r.CycleLabel).FirstOrDefault(l => l is not null) ?? "Ongoing",
 					first.Hostname,
 					first.Domain);
 			})

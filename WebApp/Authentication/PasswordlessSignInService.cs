@@ -152,9 +152,8 @@ public class PasswordlessSignInService(
 		SiteRole? membershipRole = null;
 		if (siteUser is not null && _siteContext.CurrentSite is not null && !_siteContext.IsAdminContext)
 		{
-			var schoolYear = SchoolYear.Current();
 			var membership = await _membershipLookup.FindCurrentMembershipAsync(
-				_siteContext.CurrentSite.Id, siteUser.Id, schoolYear);
+				_siteContext.CurrentSite.Id, siteUser.Id);
 
 			if (membership is not null)
 				membershipRole = membership.Role ?? SiteRole.Member;

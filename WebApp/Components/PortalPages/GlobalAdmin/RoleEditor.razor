@@ -38,6 +38,12 @@
                 </div>
             }
             <div class="col-12">
+                <div class="form-check">
+                    <input id="role-ongoing" class="form-check-input" type="checkbox" @bind="Form.IsOngoing" />
+                    <label class="form-check-label" for="role-ongoing">Not renewed each cycle (held until removed, e.g. Principal or staff)</label>
+                </div>
+            </div>
+            <div class="col-12">
                 <label class="form-label" for="role-description">What the role does</label>
                 <input id="role-description" class="form-control" @bind="Form.Description" placeholder="Looks after the money: budget, deposits and reports." />
             </div>
@@ -130,11 +136,12 @@
         public SiteRole AccessLevel { get; set; } = SiteRole.Member;
         public HashSet<string> Actions { get; set; } = new(StringComparer.Ordinal);
         public int SortOrder { get; set; }
+        public bool IsOngoing { get; set; }
 
         // Actions the level already brings aren't stored on the role.
         public RoleService.RoleInput ToInput(IEnumerable<RoleService.RoleAction> catalog) =>
             new(Name, Description, AccessLevel,
                 Actions.Where(a => catalog.FirstOrDefault(c => c.Key == a) is not { } c || AccessLevel < c.MinimumRole).ToList(),
-                Key, SortOrder);
+                Key, SortOrder, IsOngoing);
     }
 }

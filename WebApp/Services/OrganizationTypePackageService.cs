@@ -105,6 +105,11 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 			Set(details, "ID label", type.IdentifierLabel, Clean(package.IdentifierLabel), v => type.IdentifierLabel = v);
 			Set(details, "member ID", type.MemberIdentifierRequirement, package.MemberIdentifierRequirement, v => type.MemberIdentifierRequirement = v);
 			Set(details, "member ID label", type.MemberIdentifierLabel, Clean(package.MemberIdentifierLabel), v => type.MemberIdentifierLabel = v);
+			Set(details, "cycles repeat", type.CycleRepeatsYearly, package.CycleRepeatsYearly, v => type.CycleRepeatsYearly = v);
+			Set(details, "cycle name", type.CycleName, Clean(package.CycleName), v => type.CycleName = v);
+			Set(details, "cycle start", (type.CycleStartMonth, type.CycleStartDay), (package.CycleStartMonth, package.CycleStartDay),
+				v => (type.CycleStartMonth, type.CycleStartDay) = v);
+			Set(details, "cycle label", type.CycleLabelStyle, package.CycleLabelStyle, v => type.CycleLabelStyle = v);
 
 			// Levels, by name. One only here stays: a group may be using it.
 			foreach (var l in package.Levels.Where(l => !string.IsNullOrWhiteSpace(l.Name)))
@@ -187,6 +192,7 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 				Set(roleDetails, "", role.AccessLevel, r.AccessLevel, v => role.AccessLevel = v);
 				Set(roleDetails, "", role.Actions, RoleActions.Format(r.Actions), v => role.Actions = v);
 				Set(roleDetails, "", role.SortOrder, r.SortOrder, v => role.SortOrder = v);
+				Set(roleDetails, "", role.IsOngoing, r.IsOngoing, v => role.IsOngoing = v);
 				if (db.Entry(role).State == EntityState.Added)
 					details.Add($"role {role.Name} added");
 				else if (roleDetails.Count > 0)
@@ -257,10 +263,17 @@ public sealed record OrganizationTypePackage
 	public List<Cycle> Cycles { get; init; } = [];
 	public List<Role> Roles { get; init; } = [];
 
+	// How its cycles repeat (CycleSchedule). Missing from an older live: off.
+	public bool CycleRepeatsYearly { get; init; }
+	public string? CycleName { get; init; }
+	public int CycleStartMonth { get; init; } = 1;
+	public int CycleStartDay { get; init; } = 1;
+	public CycleLabelStyle CycleLabelStyle { get; init; }
+
 	public sealed record Level(string Name, string? PluralName, string? IdentifierLabel, int Rank, bool IsSiteEligible);
 	public sealed record InfoField(string FieldKey, string? Label, bool ShowOnProfile, bool ShowOnCard, int SortOrder);
 	public sealed record Cycle(string CycleTypeName, string DisplayLabel, DateTimeOffset StartDate, DateTimeOffset EndDate);
-	public sealed record Role(string Key, string Name, string? Description, SiteRole AccessLevel, List<string> Actions, int SortOrder);
+	public sealed record Role(string Key, string Name, string? Description, SiteRole AccessLevel, List<string> Actions, int SortOrder, bool IsOngoing = false);
 
 	public static OrganizationTypePackage From(OrganizationType t, IEnumerable<OrganizationLevel> levels,
 		IEnumerable<OrganizationTypeInfoField> fields, IEnumerable<OperationalCycle> cycles, IEnumerable<TypeRole> roles) => new()
@@ -273,6 +286,8 @@ public sealed record OrganizationTypePackage
 		InfoFields = fields.OrderBy(f => f.SortOrder).Select(f => new InfoField(f.FieldKey, f.Label, f.ShowOnProfile, f.ShowOnCard, f.SortOrder)).ToList(),
 		Cycles = cycles.OrderBy(c => c.StartDate).Select(c => new Cycle(c.CycleTypeName, c.DisplayLabel, c.StartDate, c.EndDate)).ToList(),
 		Roles = roles.OrderBy(r => r.SortOrder).ThenBy(r => r.Key)
-			.Select(r => new Role(r.Key, r.Name, r.Description, r.AccessLevel, RoleActions.Parse(r.Actions).ToList(), r.SortOrder)).ToList(),
+			.Select(r => new Role(r.Key, r.Name, r.Description, r.AccessLevel, RoleActions.Parse(r.Actions).ToList(), r.SortOrder, r.IsOngoing)).ToList(),
+		CycleRepeatsYearly = t.CycleRepeatsYearly, CycleName = t.CycleName, CycleStartMonth = t.CycleStartMonth,
+		CycleStartDay = t.CycleStartDay, CycleLabelStyle = t.CycleLabelStyle,
 	};
 }

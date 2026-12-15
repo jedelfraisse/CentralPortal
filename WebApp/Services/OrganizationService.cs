@@ -398,6 +398,10 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		if (cycle is null)
 			return new OrgOpResult(false, "Operational Cycle not found.");
 
+		var held = await db.OrganizationRoles.CountAsync(r => r.OperationalCycleId == id, cancellationToken);
+		if (held > 0)
+			return new OrgOpResult(false, $"{held} role assignment{(held == 1 ? " is" : "s are")} in {cycle.DisplayLabel}, so it can't be deleted.");
+
 		db.OperationalCycles.Remove(cycle);
 		await db.SaveChangesAsync(cancellationToken);
 		return new OrgOpResult(true, null);

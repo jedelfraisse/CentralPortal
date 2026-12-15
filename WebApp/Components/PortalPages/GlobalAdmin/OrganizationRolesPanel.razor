@@ -2,8 +2,8 @@
    - Who holds which role in this group?
    - Which premade roles come with its type, and which roles has it made or copied?
    - Has a premade role we copied changed since, and do we want those changes?
+   - Has a new cycle started, and who carries on into it?
    The "Roles" tab on OrganizationDetail (md/Roles.md). *@
-@using SiteEngine
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject RoleService RoleService
@@ -20,9 +20,46 @@
     }
     else
     {
-        @* ---------------- People ---------------- *@
-        <h6>People in roles</h6>
-        <p class="text-muted small">People only get actions through a role. Each role's access level and actions are listed below.</p>
+        <ul class="nav nav-pills nav-sm mb-3">
+            <li class="nav-item"><button type="button" class="nav-link py-1 @(_sub == Sub.People ? "active" : "")" @onclick="() => _sub = Sub.People">People</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 @(_sub == Sub.Roles ? "active" : "")" @onclick="() => _sub = Sub.Roles">Roles (@(_view.Own.Count + _view.Premade.Count))</button></li>
+        </ul>
+
+        @if (_sub == Sub.People)
+        {
+        var cycles = _view.Cycles;
+        @* ---------------- Starting a new cycle ---------------- *@
+        @if (cycles.NeedsNewCycle && cycles.Running is { } running && cycles.Counting is { } counting)
+        {
+            <div class="alert alert-warning">
+                <div class="fw-semibold">@running.Label has started.</div>
+                <p class="mb-2 small">
+                    Roles from @counting.Label still count until the group starts @running.Label. Tick who carries on;
+                    anyone left unticked loses their role then (ongoing roles stay).
+                </p>
+                <CarryOver Holders="_view.Holders.Where(h => h.CycleId == counting.Id).ToList()" Selected="_carry" />
+                <button type="button" class="btn btn-sm btn-primary mt-2" disabled="@_saving" @onclick="() => StartCycleAsync(running.Id)">Start @running.Label</button>
+            </div>
+        }
+        else if (cycles.Next is { } next && cycles.Counting is { } now && next.Start <= DateTimeOffset.UtcNow.AddDays(60)
+                 && !_view.Holders.Any(h => h.CycleId == next.Id))
+        {
+            <details class="mb-3">
+                <summary class="small">Set up @next.Label early (starts @next.Start.ToString("MMM d"))</summary>
+                <p class="small text-muted mb-2">Their roles start counting on @next.Start.ToString("MMMM d"); until then, @now.Label's roles count.</p>
+                <CarryOver Holders="_view.Holders.Where(h => h.CycleId == now.Id).ToList()" Selected="_carry" />
+                <button type="button" class="btn btn-sm btn-outline-primary mt-2" disabled="@_saving" @onclick="() => StartCycleAsync(next.Id)">Set up @next.Label</button>
+            </details>
+        }
+
+        @* ---------------- Adding someone ---------------- *@
+        <p class="text-muted small mb-2">
+            People only get actions through a role.
+            @if (cycles.HasCycles)
+            {
+                <span>Roles are given for one @(cycles.CycleName ?? "cycle"), or ongoing until removed (for a Principal or staff).</span>
+            }
+        </p>
         <div class="row g-2 align-items-end mb-2">
             <div class="col-md-4">
                 <label class="form-label" for="assign-email">Email</label>
@@ -30,7 +67,7 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="assign-role">Role</label>
-                <select id="assign-role" class="form-select form-select-sm" @bind="_assignRole">
+                <select id="assign-role" class="form-select form-select-sm" value="@_assignRole" @onchange="e => PickRole(e.Value as string)">
                     <option value="">Pick a role…</option>
                     @if (_view.Own.Count > 0)
                     {
@@ -58,33 +95,66 @@
                     </optgroup>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label" for="assign-year">School year</label>
-                <input id="assign-year" class="form-control form-control-sm" @bind="_assignYear" placeholder="2026-2027" />
-            </div>
+            @if (cycles.HasCycles)
+            {
+                <div class="col-md-2">
+                    <label class="form-label" for="assign-term">For</label>
+                    <select id="assign-term" class="form-select form-select-sm" @bind="_assignTerm">
+                        @if (cycles.ForNewAssignments is { } current)
+                        {
+                            <option value="@current.Id">@current.Label</option>
+                        }
+                        @if (cycles.Next is { } upcoming && upcoming.Id != cycles.ForNewAssignments?.Id)
+                        {
+                            <option value="@upcoming.Id">@upcoming.Label</option>
+                        }
+                        <option value="ongoing">Ongoing</option>
+                    </select>
+                </div>
+            }
             <div class="col-md-2">
                 <button type="button" class="btn btn-sm btn-primary w-100" disabled="@_saving" @onclick="AssignAsync">Add</button>
             </div>
         </div>
-        <table class="table table-sm align-middle mb-4">
-            <thead><tr><th>Person</th><th>Role</th><th>School year</th><th></th></tr></thead>
+
+        @* ---------------- Who holds what ---------------- *@
+        var shown = _view.Holders
+            .Where(h => _showEarlier || h.Counts || (h.CycleStart is { } s && s > DateTimeOffset.UtcNow))
+            .OrderBy(h => h.CycleId is null ? 0 : 1).ThenByDescending(h => h.CycleStart).ThenBy(h => h.RoleName).ThenBy(h => h.Email)
+            .ToList();
+        <table class="table table-sm align-middle mb-1">
+            <thead><tr><th>Person</th><th>Role</th><th>For</th><th></th></tr></thead>
             <tbody>
-                @foreach (var h in _view.Holders)
+                @foreach (var h in shown)
                 {
-                    <tr>
+                    <tr class="@(h.Counts ? "" : "text-muted")">
                         <td>@h.DisplayName @if (h.DisplayName != h.Email) { <span class="text-muted small">@h.Email</span> }</td>
                         <td>@h.RoleName</td>
-                        <td>@h.SchoolYear</td>
+                        <td>
+                            @h.CycleLabel
+                            @if (!h.Counts)
+                            {
+                                <span class="small ms-1">(@(h.CycleStart > DateTimeOffset.UtcNow ? "starts later" : "ended"))</span>
+                            }
+                        </td>
                         <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => UnassignAsync(h.AssignmentId)">Remove</button></td>
                     </tr>
                 }
-                @if (_view.Holders.Count == 0)
+                @if (shown.Count == 0)
                 {
                     <tr><td colspan="4" class="text-muted">No one yet.</td></tr>
                 }
             </tbody>
         </table>
-
+        @if (_view.Holders.Count > shown.Count || _showEarlier)
+        {
+            <button type="button" class="btn btn-link btn-sm px-0 mb-4" @onclick="() => _showEarlier = !_showEarlier">
+                @(_showEarlier ? "Hide earlier cycles" : $"Show earlier cycles ({_view.Holders.Count - shown.Count})")
+            </button>
+        }
+        }
+        else
+        {
         @* ---------------- Own roles ---------------- *@
         <h6>Our own roles</h6>
         @if (_form is not null)
@@ -103,7 +173,7 @@
                     <div class="d-flex justify-content-between gap-3">
                         <div>
                             <span class="fw-semibold">@r.Name</span>
-                            <span class="badge text-bg-light ms-1">@RoleService.LevelName(r.AccessLevel)</span>
+                            <span class="badge text-bg-light ms-1">@RoleService.LevelName(r.AccessLevel)</span>@if (r.IsOngoing) { <span class="badge text-bg-light ms-1">Ongoing</span> }
                             @if (r.CopiedFromName is not null)
                             {
                                 <span class="small text-muted ms-1">copied from the premade @r.CopiedFromName</span>
@@ -187,7 +257,7 @@
                                     <div class="small">Our copy: @string.Join(", ", copies.Select(c => c.Name))</div>
                                 }
                             </td>
-                            <td>@RoleService.LevelName(r.AccessLevel)</td>
+                            <td>@RoleService.LevelName(r.AccessLevel)@if (r.IsOngoing) { <div class="small text-muted">Ongoing</div> }</td>
                             <td class="small"><RoleActionList Actions="r.Actions" /></td>
                             <td>@r.HolderCount</td>
                             <td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary text-nowrap" @onclick="() => CopyAsync(r.Id)">Copy to our own</button></td>
@@ -195,6 +265,7 @@
                     }
                 </tbody>
             </table>
+        }
         }
     }
 </div>
@@ -207,9 +278,31 @@
     private string? _error;
     private bool _saving;
 
+    // Sub-tabs (CLAUDE.md §7c): who holds roles, and the roles themselves.
+    private enum Sub { People, Roles }
+    private Sub _sub = Sub.People;
+
     private string _assignEmail = "";
     private string _assignRole = "";
-    private string _assignYear = SchoolYear.Current();
+    private string _assignTerm = "";
+    private bool _showEarlier;
+    private HashSet<Guid> _carry = [];
+
+    // Picking a role that isn't renewed each cycle makes "Ongoing" the default.
+    private void PickRole(string? value)
+    {
+        _assignRole = value ?? "";
+        var choice = RoleService.RoleChoice.Parse(_assignRole);
+        var ongoing = (choice?.TypeRoleId is { } t && _view?.Premade.FirstOrDefault(r => r.Id == t)?.IsOngoing == true)
+            || (choice?.CustomRoleId is { } c && _view?.Own.FirstOrDefault(r => r.Id == c)?.IsOngoing == true);
+        _assignTerm = ongoing || _view?.Cycles.HasCycles != true ? "ongoing" : _view.Cycles.ForNewAssignments?.Id.ToString() ?? "ongoing";
+    }
+
+    private RoleService.AssignTerm Term() =>
+        _assignTerm == "ongoing" || _view?.Cycles.HasCycles != true ? new(true)
+            : Guid.TryParse(_assignTerm, out var id) ? new(false, id) : RoleService.AssignTerm.Default;
+
+    private Task StartCycleAsync(Guid cycleId) => Run(() => RoleService.StartCycleAsync(OrganizationId, cycleId, _carry));
 
     // The ticks on each copy's "premade role changed" box; all ticked to start.
     private sealed class ChangePicks
@@ -247,6 +340,10 @@
     {
         _view = await RoleService.GetOrganizationRolesAsync(OrganizationId);
         _picks.Clear();
+        // Everyone in the cycle that counts is ticked to carry over.
+        _carry = _view?.Holders.Where(h => h.CycleId is not null && h.CycleId == _view.Cycles.Counting?.Id).Select(h => h.AssignmentId).ToHashSet() ?? [];
+        if (_view is not null && string.IsNullOrEmpty(_assignTerm))
+            _assignTerm = _view.Cycles.ForNewAssignments?.Id.ToString() ?? "ongoing";
     }
 
     private async Task Run(Func<Task<RoleService.RoleResult>> action)
@@ -267,7 +364,7 @@
             _error = "Pick a role.";
             return;
         }
-        await Run(() => RoleService.AssignAsync(OrganizationId, _assignEmail, choice, _assignYear));
+        await Run(() => RoleService.AssignAsync(OrganizationId, _assignEmail, choice, Term()));
         if (_error is null)
             _assignEmail = "";
     }
@@ -293,7 +390,7 @@
         _form = new RoleEditor.RoleForm
         {
             Id = role.Id, Name = role.Name, Description = role.Description ?? "",
-            AccessLevel = role.AccessLevel, Actions = role.Actions.ToHashSet(StringComparer.Ordinal),
+            AccessLevel = role.AccessLevel, Actions = role.Actions.ToHashSet(StringComparer.Ordinal), IsOngoing = role.IsOngoing,
         };
     }
 

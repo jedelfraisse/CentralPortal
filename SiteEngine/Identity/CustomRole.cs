@@ -19,6 +19,9 @@ public class CustomRole
 	// Actions beyond the level's own, as permission keys (RoleActions).
 	public string Actions { get; set; } = string.Empty;
 
+	// Held until removed rather than renewed each cycle (TypeRole.IsOngoing).
+	public bool IsOngoing { get; set; }
+
 	// The premade role this was copied from, if any, and what that role was
 	// when copied (or when its changes were last offered). Comparing that to
 	// the premade role now is how "since you copied it, the premade role

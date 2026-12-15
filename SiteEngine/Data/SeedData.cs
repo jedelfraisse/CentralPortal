@@ -134,6 +134,8 @@ public static class SeedData
 					"can have its own site on this portal.",
 				IconClass = "fa-solid fa-people-roof",
 				SortOrder = 1,
+				// School years, July 1 to June 30, made ahead each year (CycleService).
+				CycleRepeatsYearly = true, CycleName = "School Year", CycleStartMonth = 7, CycleStartDay = 1,
 			};
 			db.OrganizationTypes.Add(pta);
 			// A starting point an admin can extend (State, National) or rename

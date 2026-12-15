@@ -66,4 +66,14 @@ public class OrganizationType
 	// to Organizations (see CLAUDE.md §1a).
 	public IdentifierRequirement MemberIdentifierRequirement { get; set; } = IdentifierRequirement.NotUsed;
 	public string? MemberIdentifierLabel { get; set; }
+
+	// How this type's Operational Cycles repeat, so next year's is made
+	// without anyone remembering to (CycleSchedule). Off: cycles are only
+	// the ones added by hand (a billiards league's odd seasons). PTA: every
+	// July 1, called "School Year", labelled "2026-2027".
+	public bool CycleRepeatsYearly { get; set; }
+	public string? CycleName { get; set; }
+	public int CycleStartMonth { get; set; } = 1;
+	public int CycleStartDay { get; set; } = 1;
+	public CycleLabelStyle CycleLabelStyle { get; set; } = CycleLabelStyle.YearSpan;
 }

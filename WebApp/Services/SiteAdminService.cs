@@ -320,13 +320,16 @@ public class SiteAdminService(
 
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
-		var currentSchoolYear = SchoolYear.Current();
-
-		var contactsBySite = (await db.OrganizationRoles
-			.Where(r => r.Organization.SiteId != null && siteIds.Contains(r.Organization.SiteId.Value)
-				&& r.IsPrimaryContact && r.SchoolYear == currentSchoolYear)
-			.Select(r => new { SiteId = r.Organization.SiteId!.Value, r.SiteUser.DisplayName, r.SiteUser.PreferredEmail })
-			.ToListAsync(cancellationToken))
+		// Primary contacts in each group's counting cycle (RoleTerms).
+		var contactRows = await db.OrganizationRoles
+			.Where(r => r.Organization.SiteId != null && siteIds.Contains(r.Organization.SiteId.Value) && r.IsPrimaryContact)
+			.Select(r => new { r.OrganizationId, r.OperationalCycleId, SiteId = r.Organization.SiteId!.Value, r.SiteUser.DisplayName, r.SiteUser.PreferredEmail })
+			.ToListAsync(cancellationToken);
+		var counting = await SiteEngine.Identity.RoleTerms.CountingCyclesAsync(
+			db, contactRows.Select(r => r.OrganizationId).Distinct().ToList(), DateTimeOffset.UtcNow, cancellationToken);
+		var contactsBySite = contactRows
+			.Where(r => SiteEngine.Identity.RoleTerms.Counts(r.OrganizationId, r.OperationalCycleId, counting))
+			.Select(r => new { r.SiteId, r.DisplayName, r.PreferredEmail })
 			.GroupBy(x => x.SiteId)
 			.ToDictionary(g => g.Key, g => g.First());
 

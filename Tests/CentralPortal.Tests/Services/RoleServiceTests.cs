@@ -24,7 +24,7 @@ public class RoleServiceTests : IDisposable
 
 	public RoleServiceTests()
 	{
-		_roles = new RoleService(_db.Factory, new ToolRegistry([new EventHubManifest()]));
+		_roles = new RoleService(_db.Factory, new ToolRegistry([new EventHubManifest()]), new CycleService(_db.Factory, TimeProvider.System));
 		_resolver = new SiteRoleResolver(_db.Factory);
 		_pta = _db.AddOrganizationType("PTA");
 		_org = _db.AddOrganization("Luxford PTA", _pta).Id;
@@ -104,7 +104,7 @@ public class RoleServiceTests : IDisposable
 		var view = await _roles.GetOrganizationRolesAsync(_org);
 		var holder = Assert.Single(view!.Holders);
 		Assert.Equal("Treasurer", holder.RoleName);
-		Assert.Equal(SchoolYear.Current(), holder.SchoolYear);
+		Assert.Equal("Ongoing", holder.CycleLabel); // this test type has no cycles
 	}
 
 	[Fact]

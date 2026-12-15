@@ -522,6 +522,22 @@ namespace SiteEngine.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CycleLabelStyle")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CycleName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("CycleRepeatsYearly")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("CycleStartDay")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CycleStartMonth")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -1247,6 +1263,9 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<bool>("IsOngoing")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1424,6 +1443,9 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<bool>("IsOngoing")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -1457,16 +1479,14 @@ namespace SiteEngine.Migrations
                     b.Property<bool>("IsPrimaryContact")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("OperationalCycleId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int?>("Role")
                         .HasColumnType("int");
-
-                    b.Property<string>("SchoolYear")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
 
                     b.Property<Guid>("SiteUserId")
                         .HasColumnType("uniqueidentifier");
@@ -1480,6 +1500,8 @@ namespace SiteEngine.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CustomRoleId");
+
+                    b.HasIndex("OperationalCycleId");
 
                     b.HasIndex("OrganizationId");
 
@@ -1856,6 +1878,11 @@ namespace SiteEngine.Migrations
                         .HasForeignKey("CustomRoleId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("SiteEngine.Entities.OperationalCycle", "OperationalCycle")
+                        .WithMany()
+                        .HasForeignKey("OperationalCycleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("SiteEngine.Entities.Organization", "Organization")
                         .WithMany()
                         .HasForeignKey("OrganizationId")
@@ -1874,6 +1901,8 @@ namespace SiteEngine.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("CustomRole");
+
+                    b.Navigation("OperationalCycle");
 
                     b.Navigation("Organization");
 

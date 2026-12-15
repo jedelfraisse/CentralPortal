@@ -160,18 +160,29 @@ public class SiteRoleResolverTests : IDisposable
 		Assert.Equal(role, await _resolver.ResolveAsync(user, portal.Id));
 	}
 
-	// Deliberate (md/LaunchFocus.md, "Membership expiry"): roles do NOT lapse
-	// at a school-year boundary, because not every group runs on a school year.
-	// Expiry will become a per-Organization-Type option driven by its
-	// OperationalCycles. If this test fails, that change should be intentional.
+	// Deliberate (md/Roles.md "Cycles"): roles are one row per cycle, but last
+	// cycle's roles keep counting until the group starts a new one, so nobody
+	// is locked out on the first day of a school year. If this test fails,
+	// that change should be intentional.
 	[Fact]
-	public async Task Roles_from_a_previous_school_year_still_count()
+	public async Task Roles_from_a_previous_cycle_count_until_the_group_starts_a_new_one()
 	{
 		var unit = _db.AddSite();
+		var org = _db.OrganizationFor(unit.Id);
+		var old = _db.AddCycle(_db.TypeOf(org), 2020);
 		var user = _db.AddUser();
-		_db.GrantRole(user, unit.Id, SiteRole.Member, schoolYear: "2020-2021");
+		_db.GrantRole(user, unit.Id, SiteRole.Member, old);
 
 		Assert.Equal(SiteRole.Member, await _resolver.ResolveAsync(user, unit.Id));
+
+		// The group starts a later cycle without them: their old role stops.
+		var newer = _db.AddCycle(_db.TypeOf(org), 2021);
+		_db.GrantRole(_db.AddUser("someone@example.com"), unit.Id, SiteRole.SiteAdmin, newer);
+		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveAsync(user, unit.Id));
+
+		// An ongoing role (no cycle) always counts.
+		_db.GrantRole(user, unit.Id, SiteRole.Officer);
+		Assert.Equal(SiteRole.Officer, await _resolver.ResolveAsync(user, unit.Id));
 	}
 
 	[Fact]

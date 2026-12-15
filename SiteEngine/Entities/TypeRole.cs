@@ -33,5 +33,9 @@ public class TypeRole
 
 	public int SortOrder { get; set; }
 
+	// Held until removed rather than renewed each cycle, e.g. a school's
+	// Principal or staff. New assignments default to ongoing (no cycle).
+	public bool IsOngoing { get; set; }
+
 	public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 }

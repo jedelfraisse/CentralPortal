@@ -1,7 +1,9 @@
 @* The "Cycles" tab content on OrganizationTypeDetail — see OrganizationLevelsPanel
    for why this is a plain component rather than a routed page. *@
+@using SiteEngine.Enums
 @using WebApp.Services
 @inject OrganizationService OrganizationService
+@inject CycleService CycleService
 
 <p class="text-muted">
     Dated operating periods for this Organization Type — a School Year for PTA, a League Session for a
@@ -11,6 +13,60 @@
 @if (_error is not null)
 {
     <div class="alert alert-danger">@_error</div>
+}
+
+@if (_repeat is not null)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="card-title">Repeats every year</h6>
+            <div class="form-check mb-2">
+                <input id="cy-repeat" class="form-check-input" type="checkbox" @bind="_repeat.RepeatsYearly" />
+                <label class="form-check-label" for="cy-repeat">Make each year's cycle automatically</label>
+            </div>
+            @if (_repeat.RepeatsYearly)
+            {
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label" for="cy-name">Called</label>
+                        <input id="cy-name" class="form-control" @bind="_repeat.Name" placeholder="School Year" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="cy-month">Starts</label>
+                        <div class="input-group">
+                            <select id="cy-month" class="form-select" @bind="_repeat.StartMonth">
+                                @for (var m = 1; m <= 12; m++)
+                                {
+                                    var month = m;
+                                    <option value="@month">@System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month)</option>
+                                }
+                            </select>
+                            <input id="cy-day" class="form-control" type="number" min="1" max="31" style="max-width: 5rem;" @bind="_repeat.StartDay" aria-label="Day" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="cy-label">Labelled</label>
+                        <select id="cy-label" class="form-select" @bind="_repeat.LabelStyle">
+                            <option value="@CycleLabelStyle.YearSpan">2026-2027</option>
+                            <option value="@CycleLabelStyle.StartYear">2026</option>
+                            <option value="@CycleLabelStyle.FiscalYear">FY2027</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="button" class="btn btn-primary w-100" @onclick="SaveRepeatAsync">Save</button>
+                    </div>
+                </div>
+                <div class="form-text">
+                    The running cycle and the next one are made ahead, so groups can set up next year's roles early.
+                    Cycles that don't follow a yearly pattern (a league's seasons) can still be added below.
+                </div>
+            }
+            else
+            {
+                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="SaveRepeatAsync">Save</button>
+            }
+        </div>
+    </div>
 }
 
 <div class="card mb-3">
@@ -100,7 +156,31 @@ else
     private DateTime _startDate = DateTime.Today;
     private DateTime _endDate = DateTime.Today.AddYears(1);
 
-    protected override async Task OnInitializedAsync() => await ReloadAsync();
+    // How cycles repeat (CycleService); a changeable copy for the form.
+    private sealed class RepeatForm
+    {
+        public bool RepeatsYearly { get; set; }
+        public string? Name { get; set; }
+        public int StartMonth { get; set; } = 1;
+        public int StartDay { get; set; } = 1;
+        public CycleLabelStyle LabelStyle { get; set; }
+    }
+    private RepeatForm? _repeat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await CycleService.GetRepeatAsync(OrganizationTypeId) is { } r)
+            _repeat = new RepeatForm { RepeatsYearly = r.RepeatsYearly, Name = r.Name, StartMonth = r.StartMonth, StartDay = r.StartDay, LabelStyle = r.LabelStyle };
+        await ReloadAsync();
+    }
+
+    private async Task SaveRepeatAsync()
+    {
+        if (_repeat is null) return;
+        _error = await CycleService.SaveRepeatAsync(OrganizationTypeId,
+            new(_repeat.RepeatsYearly, _repeat.Name, _repeat.StartMonth, _repeat.StartDay, _repeat.LabelStyle));
+        await ReloadAsync();
+    }
 
     private async Task ReloadAsync()
     {

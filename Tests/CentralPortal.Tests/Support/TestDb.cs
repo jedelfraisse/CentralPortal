@@ -92,7 +92,7 @@ public sealed class TestDb : IDisposable
 
 	// A role "on a site": a platform role on the Portal, otherwise a role in
 	// the site's Organization (created here if the site doesn't have one yet).
-	public void GrantRole(string identityUserId, Guid siteId, SiteRole role, string? schoolYear = null)
+	public void GrantRole(string identityUserId, Guid siteId, SiteRole role, Guid? cycleId = null)
 	{
 		if (siteId == SeedData.DefaultPortalSiteId)
 		{
@@ -106,10 +106,11 @@ public sealed class TestDb : IDisposable
 			return;
 		}
 
-		GrantOrganizationRole(identityUserId, OrganizationFor(siteId), role, schoolYear);
+		GrantOrganizationRole(identityUserId, OrganizationFor(siteId), role, cycleId);
 	}
 
-	public void GrantOrganizationRole(string identityUserId, Guid organizationId, SiteRole role, string? schoolYear = null)
+	// No cycle: an ongoing role, which always counts.
+	public void GrantOrganizationRole(string identityUserId, Guid organizationId, SiteRole role, Guid? cycleId = null)
 	{
 		using var db = CreateContext();
 		db.OrganizationRoles.Add(new OrganizationRole
@@ -117,7 +118,7 @@ public sealed class TestDb : IDisposable
 			OrganizationId = organizationId,
 			SiteUserId = db.SiteUsers.Single(u => u.IdentityUserId == identityUserId).Id,
 			Role = role,
-			SchoolYear = schoolYear ?? SchoolYear.Current(),
+			OperationalCycleId = cycleId,
 		});
 		db.SaveChanges();
 	}
@@ -184,6 +185,27 @@ public sealed class TestDb : IDisposable
 		db.Organizations.Add(org);
 		db.SaveChanges();
 		return org;
+	}
+
+	// An Operational Cycle for a type, by its start year (whole year, July 1).
+	public Guid AddCycle(int organizationTypeId, int startYear, string? label = null)
+	{
+		using var db = CreateContext();
+		var cycle = new OperationalCycle
+		{
+			OrganizationTypeId = organizationTypeId, CycleTypeName = "School Year", DisplayLabel = label ?? $"{startYear}-{startYear + 1}",
+			StartDate = new DateTimeOffset(startYear, 7, 1, 0, 0, 0, TimeSpan.Zero),
+			EndDate = new DateTimeOffset(startYear + 1, 6, 30, 0, 0, 0, TimeSpan.Zero),
+		};
+		db.OperationalCycles.Add(cycle);
+		db.SaveChanges();
+		return cycle.Id;
+	}
+
+	public int TypeOf(Guid organizationId)
+	{
+		using var db = CreateContext();
+		return db.Organizations.Where(o => o.Id == organizationId).Select(o => o.OrganizationTypeId).Single();
 	}
 
 	public void Dispose() => _connection.Dispose();

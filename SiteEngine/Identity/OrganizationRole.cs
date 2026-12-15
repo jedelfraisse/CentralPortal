@@ -33,9 +33,13 @@ public class OrganizationRole
 	public Guid? CustomRoleId { get; set; }
 	public CustomRole? CustomRole { get; set; }
 
-	// School year scoping (becomes an Operational Cycle later). Roles do not
-	// lapse at a year boundary: see md/LaunchFocus.md "Membership expiry".
-	public string SchoolYear { get; set; } = string.Empty;
+	// The Operational Cycle this assignment is for: one row per cycle. Null
+	// for a type without cycles, and then it never lapses. Which rows count
+	// is RoleTerms' job: the group's latest started cycle that has anyone in
+	// it, so last year's roles keep counting until the group starts the new
+	// year (md/Roles.md "Cycles").
+	public Guid? OperationalCycleId { get; set; }
+	public OperationalCycle? OperationalCycle { get; set; }
 
 	// Partial-year terms
 	public DateTimeOffset? StartUtc { get; set; }

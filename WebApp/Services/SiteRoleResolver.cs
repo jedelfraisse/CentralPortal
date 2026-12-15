@@ -28,9 +28,10 @@ namespace WebApp.Services;
 //
 // On the Portal itself the role is the user's PlatformRole (Global Admin or
 // Portal admin); a Portal admin's role stays on the Portal.
-public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
+public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory, TimeProvider? clock = null)
 {
 	private readonly IDbContextFactory<AppDbContext> _dbFactory = dbFactory;
+	private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
 	public async Task<SiteRole> ResolveAsync(string identityUserId, Guid siteId, CancellationToken cancellationToken = default)
 	{
@@ -84,7 +85,7 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
 		return roles.Count > 0 ? roles.Max() : SiteRole.Viewer;
 	}
 
-	private static async Task<SiteRole> OrganizationRoleAsync(AppDbContext db, Guid siteUserId, Guid organizationId, CancellationToken cancellationToken)
+	private async Task<SiteRole> OrganizationRoleAsync(AppDbContext db, Guid siteUserId, Guid organizationId, CancellationToken cancellationToken)
 	{
 		// Organizations whose admins are admins here: this one's
 		// Administrative grants.
@@ -100,13 +101,16 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
 			.Select(r => new
 			{
 				r.OrganizationId,
+				r.OperationalCycleId,
 				Level = r.Role ?? (r.TypeRole != null ? (SiteRole?)r.TypeRole.AccessLevel
 					: r.CustomRole != null ? (SiteRole?)r.CustomRole.AccessLevel : null),
 			})
 			.ToListAsync(cancellationToken);
 
+		// Only each group's counting cycle (RoleTerms), and ongoing roles.
+		var counting = await RoleTerms.CountingCyclesAsync(db, roles.Select(r => r.OrganizationId).Distinct().ToList(), _clock.GetUtcNow(), cancellationToken);
 		var effective = roles
-			.Where(r => r.Level is not null)
+			.Where(r => r.Level is not null && RoleTerms.Counts(r.OrganizationId, r.OperationalCycleId, counting))
 			.Where(r => r.OrganizationId == organizationId || r.Level >= SiteRole.SiteAdmin)
 			.Select(r => r.OrganizationId == organizationId ? r.Level!.Value : SiteRole.SiteAdmin)
 			.ToList();
@@ -121,12 +125,16 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
-		var lists = await db.OrganizationRoles
+		var rows = await db.OrganizationRoles
 			.Where(r => r.OrganizationId == organizationId && r.SiteUser.IdentityUserId == identityUserId)
-			.Select(r => r.TypeRole != null ? r.TypeRole.Actions : r.CustomRole != null ? r.CustomRole.Actions : null)
+			.Select(r => new { r.OperationalCycleId, Actions = r.TypeRole != null ? r.TypeRole.Actions : r.CustomRole != null ? r.CustomRole.Actions : null })
 			.ToListAsync(cancellationToken);
+		var counting = await RoleTerms.CountingCyclesAsync(db, [organizationId], _clock.GetUtcNow(), cancellationToken);
 
-		return lists.SelectMany(RoleActions.Parse).ToHashSet(StringComparer.Ordinal);
+		return rows
+			.Where(r => RoleTerms.Counts(organizationId, r.OperationalCycleId, counting))
+			.SelectMany(r => RoleActions.Parse(r.Actions))
+			.ToHashSet(StringComparer.Ordinal);
 	}
 
 	// Dashboard/admin surfaces gate sections on privilege, not exact match. A

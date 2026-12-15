@@ -1,0 +1,27 @@
+@* Purpose: the tick list of who carries on into a new cycle (OrganizationRolesPanel). *@
+@using WebApp.Services
+
+@if (Holders.Count == 0)
+{
+    <div class="small text-muted">No one held a role then.</div>
+}
+@foreach (var h in Holders)
+{
+    var id = $"carry-{h.AssignmentId}";
+    <div class="form-check small">
+        <input id="@id" class="form-check-input" type="checkbox" checked="@Selected.Contains(h.AssignmentId)"
+               @onchange="e => Toggle(h.AssignmentId, e.Value is true)" />
+        <label class="form-check-label" for="@id">@h.DisplayName: @h.RoleName</label>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<RoleService.HolderView> Holders { get; set; } = [];
+    [Parameter, EditorRequired] public HashSet<Guid> Selected { get; set; } = [];
+
+    private void Toggle(Guid id, bool on)
+    {
+        if (on) Selected.Add(id);
+        else Selected.Remove(id);
+    }
+}

@@ -154,6 +154,7 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
 			entity.HasIndex(x => x.Key).IsUnique();
 			entity.Property(x => x.Status).HasMaxLength(50).IsRequired();
+			entity.Property(x => x.CycleName).HasMaxLength(100);
 		});
 
 		// ---------------------------
@@ -254,7 +255,11 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.ToTable("OrganizationRoles");
 			entity.HasKey(x => x.Id);
 
-			entity.Property(x => x.SchoolYear).HasMaxLength(16).IsRequired();
+			// A cycle someone holds a role in can't be deleted (OrganizationService).
+			entity.HasOne(x => x.OperationalCycle)
+				.WithMany()
+				.HasForeignKey(x => x.OperationalCycleId)
+				.OnDelete(DeleteBehavior.NoAction);
 
 			// Deleting an Organization (legal requests only, md/DataRights.md)
 			// takes its roles with it; people's accounts stay.
