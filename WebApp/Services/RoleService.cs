@@ -44,8 +44,7 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 
 	public sealed record RoleAction(string Key, string Description, string ToolName, string ToolDisplayName, SiteRole MinimumRole);
 
-	// Every action in this build, by tool. Website actions join when its
-	// page editor is built; today editing a site is its Admins' job.
+	// Every action in this build, by tool, the Website's included.
 	public IReadOnlyList<RoleAction> Actions() =>
 		registry.Tools
 			.SelectMany(t => t.Manifest.Permissions.Select(p =>

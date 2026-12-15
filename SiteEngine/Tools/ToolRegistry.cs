@@ -18,7 +18,12 @@ public sealed class ToolRegistry
 	public ToolRegistry(IEnumerable<IToolManifest> manifests)
 	{
 		var tools = new List<RegisteredTool>();
-		foreach (var manifest in manifests)
+		var all = manifests.ToList();
+		// Core parts are in every build, whatever else is loaded.
+		foreach (var core in CoreManifests())
+			if (!all.Any(m => string.Equals(m.ToolName, core.ToolName, StringComparison.OrdinalIgnoreCase)))
+				all.Add(core);
+		foreach (var manifest in all)
 		{
 			Validate(manifest);
 			var assembly = manifest.GetType().Assembly;
@@ -31,13 +36,15 @@ public sealed class ToolRegistry
 
 		Tools = tools.OrderBy(t => t.Manifest.DisplayName, StringComparer.OrdinalIgnoreCase).ToList();
 		_byName = Tools.ToDictionary(t => t.Name, StringComparer.OrdinalIgnoreCase);
-		Assemblies = Tools.Select(t => t.Assembly).Distinct().ToList();
+		Assemblies = Tools.Where(t => !t.Manifest.IsCore).Select(t => t.Assembly).Distinct().ToList();
 
 		foreach (var tool in Tools)
 			foreach (var required in tool.Manifest.Requires)
 				if (!_byName.ContainsKey(required))
 					throw new InvalidOperationException($"Tool '{tool.Name}' requires '{required}', which isn't in this build.");
 	}
+
+	public static IEnumerable<IToolManifest> CoreManifests() => [new WebsiteManifest()];
 
 	public RegisteredTool? Find(string? toolName) =>
 		toolName is not null && _byName.TryGetValue(toolName, out var tool) ? tool : null;

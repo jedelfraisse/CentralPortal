@@ -256,6 +256,40 @@ public class SiteContentService(IDbContextFactory<AppDbContext> dbFactory)
 		return SuggestedGroups.Count;
 	}
 
+	// What each kind is called on the editor, and what it's for.
+	public static string KindName(ContentKind kind) => kind switch
+	{
+		ContentKind.Newsletter => "Newsletter",
+		ContentKind.ActionNeeded => "Action needed",
+		ContentKind.Event => "Event",
+		ContentKind.GetInvolved => "Get involved",
+		ContentKind.GoodToKnow => "Good to Know",
+		_ => kind.ToString(),
+	};
+
+	public static string KindHint(ContentKind kind) => kind switch
+	{
+		ContentKind.Newsletter => "This week's issue: a date and the link to read it.",
+		ContentKind.ActionNeeded => "Something families must do by a date: a form, a payment, a sign-up.",
+		ContentKind.Event => "Something happening on a date, with a time and place.",
+		ContentKind.GetInvolved => "A way to help or join: volunteering, a committee, membership.",
+		ContentKind.GoodToKnow => "Standing information that rarely changes: hours, rules, who to call.",
+		_ => string.Empty,
+	};
+
+	// Who an item is from, in this group's words: ContentSource.PTA is "the
+	// group itself", shown as its type's name ("PTA", "Scouts") when short.
+	public static string SourceText(ContentSource source, string? typeName) => source switch
+	{
+		ContentSource.PTA => GroupWord(typeName),
+		ContentSource.District => "District",
+		ContentSource.Community => "Community",
+		_ => "School",
+	};
+
+	public static string GroupWord(string? typeName) =>
+		string.IsNullOrWhiteSpace(typeName) || typeName.Trim().Length > 12 ? "Group" : typeName.Trim();
+
 	private static string? Clean(string? value) =>
 		string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

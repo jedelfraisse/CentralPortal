@@ -125,6 +125,39 @@ public class ToolsTests : IDisposable
 		Assert.Equal(2, db.OrganizationTools.Count(t => t.OrganizationId == hosted));
 	}
 
+	// The Website is part of Central Portal: in every registry, never a
+	// switch, and its action is the officers' (md/Roles.md).
+	[Fact]
+	public async Task The_website_is_always_there_and_never_switched()
+	{
+		var registry = Registry();
+		var website = Assert.Single(registry.Tools, t => t.Name == WebsiteManifest.Name);
+		Assert.True(website.Manifest.IsCore);
+		Assert.DoesNotContain(website.Assembly, registry.Assemblies);
+		Assert.Single(ToolRegistry.FromHostAssembly(typeof(WebApp.Services.ToolAccess).Assembly).Tools, t => t.Name == WebsiteManifest.Name);
+
+		var service = new OrganizationToolService(_db.Factory, registry);
+		var hosted = _db.OrganizationFor(_db.AddSite("Hosted PTA").Id);
+		Assert.DoesNotContain(await service.ListAsync(hosted), s => s.Tool.Name == WebsiteManifest.Name);
+		Assert.NotNull(await service.SetEnabledAsync(hosted, WebsiteManifest.Name, false));
+
+		var officer = ToolAccessResult.PermissionsFor(new WebsiteManifest(), signedIn: true, SiteRole.Officer);
+		var member = ToolAccessResult.PermissionsFor(new WebsiteManifest(), signedIn: true, SiteRole.Member);
+		Assert.Contains(WebsiteManifest.Keys.PostContent, officer);
+		Assert.DoesNotContain(WebsiteManifest.Keys.PostContent, member);
+	}
+
+	[Theory]
+	[InlineData("PTA", "PTA")]
+	[InlineData("Scouts", "Scouts")]
+	[InlineData("Billiards Community", "Group")]
+	[InlineData(null, "Group")]
+	public void The_group_itself_is_named_in_its_own_words(string? typeName, string expected)
+	{
+		Assert.Equal(expected, SiteContentService.SourceText(ContentSource.PTA, typeName));
+		Assert.Equal("School", SiteContentService.SourceText(ContentSource.School, typeName));
+	}
+
 	[Fact]
 	public async Task Events_get_unique_addresses_and_stay_with_their_group()
 	{

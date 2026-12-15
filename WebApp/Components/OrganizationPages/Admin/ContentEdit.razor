@@ -1,0 +1,367 @@
+@page "/admin/content/new"
+@page "/admin/content/{Id:guid}"
+@* Questions this page answers (an officer, usually on a phone):
+   - What do I fill in to post this newsletter / to-do / event / ask / Good to Know item?
+   - Who is it from, and is it for everyone or members only?
+   - How do I change it, post it again with new dates, or take it down?
+   Only the fields the kind uses are shown; a new item starts from the last
+   one of its kind (its source, visibility, link label). *@
+@using System.Security.Claims
+@using SiteEngine.Enums
+@using SiteEngine.Tools
+@using WebApp.Services
+@inject IToolAccess ToolAccess
+@inject SiteContext SiteContext
+@inject SiteContentService Content
+@inject TerminologyService Terms
+@inject NavigationManager Navigation
+
+<PageTitle>@(_isNew ? "Post" : "Edit") @SiteContentService.KindName(_form.Kind)</PageTitle>
+
+<div class="container py-4" style="max-width: 640px;">
+    <p class="small mb-2"><a href="/admin/content">← Website updates</a></p>
+
+    @if (_access is null)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (!_access.Has(WebsiteManifest.Keys.PostContent) || _siteId is null)
+    {
+        <p class="text-muted">Posting updates is for this group's officers and admins.</p>
+    }
+    else if (_missing)
+    {
+        <p class="text-muted">That item no longer exists.</p>
+    }
+    else
+    {
+        <h1 class="h4">@(_isNew ? "Post" : "Edit") @SiteContentService.KindName(_form.Kind).ToLowerInvariant()</h1>
+        <p class="text-muted small">@SiteContentService.KindHint(_form.Kind)</p>
+
+        <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+            @if (_form.Kind == ContentKind.GoodToKnow)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="c-group">Section</label>
+                    <input id="c-group" class="form-control" list="c-groups" @bind="_form.GroupName" placeholder="Every school day" />
+                    <datalist id="c-groups">
+                        @foreach (var g in _groups)
+                        {
+                            <option value="@g"></option>
+                        }
+                    </datalist>
+                    <div class="form-text">Items are listed under their section on Good to Know.</div>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label" for="c-title">Title</label>
+                <input id="c-title" class="form-control" @bind="_form.Title" maxlength="200" placeholder="@TitleExample" />
+            </div>
+
+            @switch (_form.Kind)
+            {
+                case ContentKind.Newsletter:
+                    <div class="mb-3">
+                        <label class="form-label" for="c-date">Issue date</label>
+                        <input id="c-date" type="date" class="form-control" @bind="_form.StartDate" />
+                    </div>
+                    break;
+                case ContentKind.ActionNeeded:
+                    <div class="mb-3">
+                        <label class="form-label" for="c-due">Due date</label>
+                        <input id="c-due" type="date" class="form-control" @bind="_form.EndDate" />
+                        <div class="form-text">It stops showing after this day.</div>
+                    </div>
+                    break;
+                case ContentKind.Event:
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label" for="c-date">Date</label>
+                            <input id="c-date" type="date" class="form-control" @bind="_form.StartDate" />
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label" for="c-time">Starts</label>
+                            <input id="c-time" type="time" class="form-control" @bind="_form.StartTime" />
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label" for="c-end">Last day <span class="text-muted small">(if more than one)</span></label>
+                            <input id="c-end" type="date" class="form-control" @bind="_form.EndDate" />
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label" for="c-endtime">Ends</label>
+                            <input id="c-endtime" type="time" class="form-control" @bind="_form.EndTime" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="c-where">Where</label>
+                        <input id="c-where" class="form-control" @bind="_form.Location" maxlength="200" placeholder="School cafeteria" />
+                    </div>
+                    break;
+                case ContentKind.GetInvolved:
+                    <div class="mb-3">
+                        <label class="form-label" for="c-end">Stop showing after <span class="text-muted small">(optional)</span></label>
+                        <input id="c-end" type="date" class="form-control" @bind="_form.EndDate" />
+                    </div>
+                    break;
+            }
+
+            <div class="mb-3">
+                <label class="form-label" for="c-summary">@(_form.Kind == ContentKind.Newsletter ? "What's in it" : "Details") <span class="text-muted small">(optional)</span></label>
+                <textarea id="c-summary" class="form-control" rows="4" @bind="_form.Summary" maxlength="4000"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="c-link">Link @(_form.Kind == ContentKind.Newsletter ? "" : "(optional)")</label>
+                <input id="c-link" type="url" class="form-control" @bind="_form.LinkUrl" maxlength="1024" placeholder="https://www.smore.com/n/abc123" />
+                <div class="form-text">The address of the page itself. A link copied from an email won't work for others: open it first, then copy the address it lands on.</div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_form.LinkUrl))
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="c-linklabel">Link text</label>
+                    <input id="c-linklabel" class="form-control" @bind="_form.LinkLabel" maxlength="100" placeholder="@LinkExample" />
+                </div>
+            }
+
+            <div class="row g-2 mb-3">
+                @if (_form.Kind != ContentKind.GoodToKnow)
+                {
+                    <div class="col-sm-6">
+                        <label class="form-label" for="c-source">From</label>
+                        <select id="c-source" class="form-select" @bind="_form.Source">
+                            @foreach (var s in Enum.GetValues<ContentSource>())
+                            {
+                                <option value="@s">@SiteContentService.SourceText(s, _typeName)</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <div class="col-sm-6">
+                    <label class="form-label" for="c-vis">Who sees it</label>
+                    <select id="c-vis" class="form-select" @bind="_form.Visibility">
+                        <option value="@ContentVisibility.Public">Everyone</option>
+                        <option value="@ContentVisibility.Members">Members only</option>
+                    </select>
+                </div>
+            </div>
+
+            @if (_form.Kind is ContentKind.GoodToKnow or ContentKind.GetInvolved)
+            {
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label" for="c-order">Order</label>
+                        <input id="c-order" type="number" class="form-control" @bind="_form.SortOrder" />
+                        <div class="form-text">Lower numbers come first.</div>
+                    </div>
+                    @if (_form.Kind == ContentKind.GoodToKnow)
+                    {
+                        <div class="col-6">
+                            <span class="form-label d-block">Last checked</span>
+                            <div class="small mb-1">@(_form.LastReviewedOn?.ToString("MMM d, yyyy") ?? "Not yet")</div>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => _form.LastReviewedOn = _today">Still right today</button>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (_error is not null)
+            {
+                <div class="alert alert-danger py-2 small" role="alert">@_error</div>
+            }
+
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <button type="submit" class="btn btn-primary" disabled="@_busy">@(_isNew ? "Post it" : "Save")</button>
+                <a class="btn btn-outline-secondary" href="/admin/content">Cancel</a>
+                @if (!_isNew)
+                {
+                    <button type="button" class="btn btn-outline-secondary" @onclick="PostAgain">Post again as new</button>
+                    @if (_confirmDelete)
+                    {
+                        <button type="button" class="btn btn-danger ms-auto" disabled="@_busy" @onclick="DeleteAsync">Yes, delete it</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-link text-danger ms-auto" @onclick="() => _confirmDelete = true">Delete</button>
+                    }
+                }
+            </div>
+        </form>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    [SupplyParameterFromQuery(Name = "kind")] public string? KindQuery { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private ToolAccessResult? _access;
+    private Guid? _siteId;
+    private string? _typeName;
+    private bool _isNew, _missing, _busy, _confirmDelete;
+    private string? _error;
+    private DateOnly _today;
+    private Form _form = new();
+    private List<string> _groups = [];
+
+    // The editor's working copy; SiteContentEdit is what's saved.
+    private sealed class Form
+    {
+        public ContentKind Kind { get; set; }
+        public ContentSource Source { get; set; } = ContentSource.School;
+        public ContentVisibility Visibility { get; set; } = ContentVisibility.Public;
+        public string Title { get; set; } = string.Empty;
+        public string? Summary { get; set; }
+        public string? LinkUrl { get; set; }
+        public string? LinkLabel { get; set; }
+        public string? Location { get; set; }
+        public DateOnly? StartDate { get; set; }
+        public TimeOnly? StartTime { get; set; }
+        public DateOnly? EndDate { get; set; }
+        public TimeOnly? EndTime { get; set; }
+        public string? GroupName { get; set; }
+        public int SortOrder { get; set; }
+        public DateOnly? LastReviewedOn { get; set; }
+    }
+
+    private string TitleExample => _form.Kind switch
+    {
+        ContentKind.Newsletter => "Weekly newsletter",
+        ContentKind.ActionNeeded => "Field trip permission slip",
+        ContentKind.Event => "Paint Night",
+        ContentKind.GetInvolved => "Volunteer at the book fair",
+        _ => "Arrival and dismissal times",
+    };
+
+    private string LinkExample => _form.Kind switch
+    {
+        ContentKind.Newsletter => "Read the newsletter",
+        ContentKind.ActionNeeded => "Fill out the form",
+        ContentKind.GetInvolved => "Sign up",
+        _ => "More details",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = SchoolClock.Today();
+        _access = await ToolAccess.ForCurrentSiteAsync(WebsiteManifest.Name);
+        await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
+        _siteId = SiteContext.CurrentSite?.Id;
+        if (_siteId is not { } siteId || !_access.Has(WebsiteManifest.Keys.PostContent))
+            return;
+
+        _typeName = (await Terms.GetSiteTermsAsync(siteId))?.TypeName;
+        var all = await Content.ListForEditingAsync(siteId);
+        _groups = SiteContentService.SuggestedGroups
+            .Concat(all.Where(i => !string.IsNullOrWhiteSpace(i.GroupName)).Select(i => i.GroupName!.Trim()))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (Id is { } id)
+        {
+            var item = all.FirstOrDefault(i => i.Id == id);
+            if (item is null)
+            {
+                _missing = true;
+                return;
+            }
+            _form = FromItem(item);
+            return;
+        }
+
+        _isNew = true;
+        var kind = Enum.TryParse<ContentKind>(KindQuery, ignoreCase: true, out var k) && Enum.IsDefined(k) ? k : ContentKind.Newsletter;
+        _form = NewOf(kind, all);
+    }
+
+    // A new item starts like the last one of its kind: same source,
+    // visibility and link text; a newsletter dated today.
+    private Form NewOf(ContentKind kind, List<SiteContentItem> all)
+    {
+        var last = all.Where(i => i.Kind == kind).OrderByDescending(i => i.CreatedAtUtc).FirstOrDefault();
+        return new Form
+        {
+            Kind = kind,
+            Source = last?.Source ?? (kind == ContentKind.Newsletter ? ContentSource.School : ContentSource.PTA),
+            Visibility = last?.Visibility ?? ContentVisibility.Public,
+            Title = kind == ContentKind.Newsletter ? last?.Title ?? string.Empty : string.Empty,
+            LinkLabel = kind == ContentKind.Newsletter ? last?.LinkLabel ?? "Read the newsletter" : null,
+            StartDate = kind == ContentKind.Newsletter ? _today : null,
+            SortOrder = kind is ContentKind.GoodToKnow or ContentKind.GetInvolved
+                ? all.Where(i => i.Kind == kind).Select(i => i.SortOrder).DefaultIfEmpty(0).Max() + 10
+                : 0,
+        };
+    }
+
+    private static Form FromItem(SiteContentItem i) => new()
+    {
+        Kind = i.Kind, Source = i.Source, Visibility = i.Visibility, Title = i.Title, Summary = i.Summary,
+        LinkUrl = i.LinkUrl, LinkLabel = i.LinkLabel, Location = i.Location,
+        StartDate = i.StartDate, StartTime = i.StartTime, EndDate = i.EndDate, EndTime = i.EndTime,
+        GroupName = i.GroupName, SortOrder = i.SortOrder, LastReviewedOn = i.LastReviewedOn,
+    };
+
+    // Same text, new item, dates cleared for the next time.
+    private void PostAgain()
+    {
+        _isNew = true;
+        Id = null;
+        _confirmDelete = false;
+        _error = null;
+        _form.StartDate = _form.Kind == ContentKind.Newsletter ? _today : null;
+        _form.EndDate = null;
+        _form.LastReviewedOn = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_siteId is not { } siteId || _busy)
+            return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            // Fields the kind doesn't use aren't kept.
+            var k = _form.Kind;
+            var edit = new SiteContentEdit
+            {
+                Id = _isNew ? null : Id,
+                Kind = k,
+                Source = _form.Source,
+                Visibility = _form.Visibility,
+                Title = _form.Title,
+                Summary = _form.Summary,
+                LinkUrl = _form.LinkUrl,
+                LinkLabel = string.IsNullOrWhiteSpace(_form.LinkUrl) ? null : _form.LinkLabel,
+                Location = k == ContentKind.Event ? _form.Location : null,
+                StartDate = k is ContentKind.Newsletter or ContentKind.Event ? _form.StartDate : null,
+                StartTime = k == ContentKind.Event ? _form.StartTime : null,
+                EndDate = k is ContentKind.Event or ContentKind.ActionNeeded or ContentKind.GetInvolved ? _form.EndDate : null,
+                EndTime = k == ContentKind.Event ? _form.EndTime : null,
+                GroupName = k == ContentKind.GoodToKnow ? _form.GroupName : null,
+                SortOrder = k is ContentKind.GoodToKnow or ContentKind.GetInvolved ? _form.SortOrder : 0,
+                LastReviewedOn = k == ContentKind.GoodToKnow ? _form.LastReviewedOn ?? (_isNew ? _today : (DateOnly?)null) : null,
+            };
+            var userId = AuthState is null ? null : (await AuthState).User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var result = await Content.SaveAsync(siteId, edit, userId);
+            if (!result.Success)
+            {
+                _error = result.Error;
+                return;
+            }
+            Navigation.NavigateTo("/admin/content?saved=1");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_siteId is not { } siteId || Id is not { } id)
+            return;
+        _busy = true;
+        await Content.DeleteAsync(siteId, id);
+        Navigation.NavigateTo("/admin/content?saved=deleted");
+    }
+}

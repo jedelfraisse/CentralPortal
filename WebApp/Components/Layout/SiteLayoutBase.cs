@@ -21,6 +21,13 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 
 	protected bool ShowAdminLink { get; private set; }
 
+	[Inject]
+	protected SiteEngine.Tools.IToolAccess ToolAccess { get; set; } = default!;
+
+	// Can post to the website (the Website's PostContent action): officers
+	// and admins by default, or anyone whose role adds it.
+	protected bool ShowPostLink { get; private set; }
+
 	protected bool IsAuthenticated { get; private set; }
 
 	// Null = anonymous. Non-null = authenticated — Viewer at minimum, even
@@ -39,6 +46,7 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 		if (!IsAuthenticated)
 		{
 			ShowAdminLink = false;
+			ShowPostLink = false;
 			CurrentRole = null;
 			return;
 		}
@@ -50,6 +58,8 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 			: SiteRole.Viewer;
 
 		ShowAdminLink = CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin;
+		ShowPostLink = siteId is not null
+			&& (await ToolAccess.ForCurrentSiteAsync(SiteEngine.Tools.WebsiteManifest.Name)).Has(SiteEngine.Tools.WebsiteManifest.Keys.PostContent);
 	}
 
 	// True once RefreshMembersOnlyGateAsync has run and decided the current

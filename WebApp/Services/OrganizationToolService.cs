@@ -20,7 +20,7 @@ public class OrganizationToolService(IDbContextFactory<AppDbContext> dbFactory, 
 		var on = await EnabledAsync(db, organizationId, ct);
 
 		return registry.Tools
-			.Where(t => t.Manifest.Scope == ToolScope.Organization)
+			.Where(t => t.Manifest.Scope == ToolScope.Organization && !t.Manifest.IsCore)
 			.Select(t => new ToolState(t, on.Contains(t.Name), BlockedReason(t, on.Contains(t.Name), hasSite, on)))
 			.ToList();
 	}
@@ -31,6 +31,8 @@ public class OrganizationToolService(IDbContextFactory<AppDbContext> dbFactory, 
 		var tool = registry.Find(toolName);
 		if (tool is null)
 			return "That tool isn't in this version of Central Portal.";
+		if (tool.Manifest.IsCore)
+			return $"{tool.Manifest.DisplayName} is part of Central Portal, so it's always on.";
 
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
 		var org = await db.Organizations.FirstOrDefaultAsync(o => o.Id == organizationId, ct);

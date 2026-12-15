@@ -89,13 +89,18 @@ Memberships will follow the same rule when they become records (foundation #2).
    Action Needed, Good to Know, Get Involved), source tag, visibility, dates or
    expiry, Good to Know group, sort order, and last reviewed. Core platform, not a Tool.
 2. **Content editor:** a simple, phone-friendly page under Site Admin, so one
-   Officer or Site Admin can add, edit, and expire items.
+   Officer or Site Admin can add, edit, and expire items. _Built 2026-12-15:
+   `/admin/content` (list with kind filters, + Add, past items) and its edit
+   page, for anyone with `Website.PostContent` (officers and admins by
+   default); "Post an update" in the account bar. A new item starts from the
+   last one of its kind; "Post again as new" reuses an old one._
 3. **Home page rebuild (now `OrganizationHome`):** This Week (newsletter), Action Needed, Coming Up, Get
    Involved, plus member-only sections shown only to members.
 4. **Good to Know page.**
 5. **Go live:** load the real school's content, deploy, and have a few parents try
    it on their phones.
-6. **Reliable sign-in email (launch blocker).** Sign-in depends entirely on the
+6. **Reliable sign-in email (launch blocker).** _Working on live and stage as of
+   2026-12-15 (delfraisse.com mail)._ Sign-in depends entirely on the
    emailed code. As of 2026-12-05:
    - **Live** sends via `localhost`, port 0 (the default, 25), no encryption, from
      `support@centralportal.org`. The app reports success, but the email never

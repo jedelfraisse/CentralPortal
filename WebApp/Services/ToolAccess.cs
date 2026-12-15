@@ -44,7 +44,8 @@ public sealed class ToolAccess(
 		var needed = tool.Manifest.Requires.Append(tool.Name).ToList();
 		var enabledCount = await db.OrganizationTools
 			.CountAsync(t => t.OrganizationId == org.Id && t.Enabled && needed.Contains(t.ToolName), cancellationToken);
-		var enabled = enabledCount == needed.Count;
+		// A core part (the Website) is on wherever the group has its site.
+		var enabled = tool.Manifest.IsCore || enabledCount == needed.Count;
 
 		var user = (await auth.GetAuthenticationStateAsync()).User;
 		var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;

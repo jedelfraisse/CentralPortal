@@ -26,7 +26,7 @@ public record TypeTerminology(
 // and on its home page, at any level.
 public record SiteTerms(
 	string LevelName, string? IdentifierLabel, string? IdentifierValue, string? ChildLevelPlural,
-	Guid OrganizationId = default, int ChildCount = 0)
+	Guid OrganizationId = default, int ChildCount = 0, string? TypeName = null)
 {
 	public bool HasChildren => ChildCount > 0;
 
@@ -133,6 +133,7 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 				LevelIdLabel = o.OrganizationLevel.IdentifierLabel,
 				TypeIdLabel = o.OrganizationType.IdentifierLabel,
 				o.OrganizationType.IdentifierRequirement,
+				TypeName = o.OrganizationType.Name,
 			})
 			.FirstOrDefaultAsync(cancellationToken);
 		if (org is null)
@@ -159,7 +160,7 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 			usesId ? IdentifierLabel(org.LevelIdLabel, org.TypeIdLabel) : null,
 			usesId ? org.IdentifierValue : null,
 			child is null ? null : Plural(child.Name, child.PluralName),
-			org.Id, childCount);
+			org.Id, childCount, org.TypeName);
 	}
 
 	// The level name each site's community uses ("School", "Troop"), for

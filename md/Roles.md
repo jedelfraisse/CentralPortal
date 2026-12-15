@@ -13,9 +13,15 @@ through `IToolAccess`. Adding an action is code; nothing else about roles is.
 
 Each key has a `MinimumRole`: the access level that brings it by default.
 
-The Website has no actions of its own yet. They come with its page editor
-(editing pages, posting news through a News tool). Until then, editing a
-site is its Admins' job.
+The **Website** is part of Central Portal itself (`WebsiteManifest`, `IsCore`):
+it's in every build, on for every group with a hosted site, and never shows
+as a switch on a group's Tools tab. It declares its actions like any tool:
+
+- `Website.PostContent` (Officer): post news, events, deadlines and Good to
+  Know at `/admin/content`. Anyone holding it sees **Post an update** in the
+  account bar on the group's site.
+
+Editing pages (About, Members) adds its own action when the page editor is built.
 
 ## Roles
 
@@ -109,7 +115,7 @@ actions each level brings show in the role form ("comes with Officer").
 ## Still to come
 
 - Group admins managing roles from their own site's admin, not only Global Admin.
-- Website actions with the page editor.
+- The Website's page-editing action, with the page editor.
 - `BoardPosition` (no UI, no rows) is replaced by roles and will be dropped.
 - Roles per session (an APA team captain may change each session): a role
   could say which kind of cycle it follows. Not built; roles follow the main cycle.

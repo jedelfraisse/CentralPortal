@@ -44,6 +44,10 @@ public interface IToolManifest
 	// {eventId} is replaced with the event's id, e.g. "/events/manage/{eventId}/bingo".
 	string? EventLinkTemplate => null;
 
+	// Part of Central Portal itself (the Website): on for every group with a
+	// hosted site, never turned on or off, its pages in WebApp.
+	bool IsCore => false;
+
 	// The tool's own services. Called once at startup.
 	void RegisterServices(IServiceCollection services);
 }

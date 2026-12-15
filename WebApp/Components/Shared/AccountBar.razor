@@ -32,6 +32,10 @@
                 </p>
                 <nav class="account-bar-links">
                     <a href="/dashboard">Dashboard</a>
+                    @if (!string.IsNullOrEmpty(PostHref))
+                    {
+                        <a href="@PostHref">Post an update</a>
+                    }
                     @if (!string.IsNullOrEmpty(AdminHref))
                     {
                         <a href="@AdminHref">@AdminText</a>
@@ -55,6 +59,9 @@
     // Where this person administers from here, if anywhere.
     [Parameter] public string? AdminHref { get; set; }
     [Parameter] public string AdminText { get; set; } = "Admin";
+
+    // Where this person posts website updates, if they can.
+    [Parameter] public string? PostHref { get; set; }
 
     private string? _firstName;
 

@@ -300,8 +300,8 @@
     @if (_canEdit && IsEmpty)
     {
         <p class="uh-admin-note">
-            You're an admin here. Posting the newsletter, events, to-dos and Good to Know is coming to Site admin soon;
-            until then this page shows what parents will see before anything is posted.
+            Nothing is posted yet, so this is what parents see now. <a href="/admin/content">Post an update</a>:
+            this week's newsletter, events, to-dos, ways to get involved and Good to Know.
         </p>
     }
 </div>
@@ -364,11 +364,5 @@
         return text;
     }
 
-    private static string SourceText(ContentSource source) => source switch
-    {
-        ContentSource.PTA => "PTA",
-        ContentSource.District => "District",
-        ContentSource.Community => "Community",
-        _ => "School",
-    };
+    private string SourceText(ContentSource source) => SiteContentService.SourceText(source, _terms?.TypeName);
 }

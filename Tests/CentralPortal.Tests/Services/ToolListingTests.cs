@@ -115,7 +115,7 @@ public class ToolListingTests : IDisposable
 	{
 		// Empty table: EventHub's code exists, but nobody wrote its text.
 		Assert.DoesNotContain(await _service.CatalogAsync(includeHidden: false), t => t.Listing.Key == "EventHub");
-		var placeholder = Assert.Single(await _service.CatalogAsync(includeHidden: true));
+		var placeholder = Assert.Single(await _service.CatalogAsync(includeHidden: true), t => t.Listing.Key == "EventHub");
 		Assert.True(placeholder.IsPlaceholder);
 		Assert.True(placeholder.IsBuilt);
 	}
