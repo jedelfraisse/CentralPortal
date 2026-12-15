@@ -10,97 +10,28 @@
     billiards community, a Fiscal Year for a nonprofit.
 </p>
 
-@if (_error is not null)
+@if (_error is not null && _dialog == DialogKind.None)
 {
     <div class="alert alert-danger">@_error</div>
 }
 
 @if (_repeat is not null)
 {
-    <div class="card mb-3">
-        <div class="card-body">
-            <h6 class="card-title">Repeats every year</h6>
-            <div class="form-check mb-2">
-                <input id="cy-repeat" class="form-check-input" type="checkbox" @bind="_repeat.RepeatsYearly" />
-                <label class="form-check-label" for="cy-repeat">Make each year's cycle automatically</label>
-            </div>
-            @if (_repeat.RepeatsYearly)
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 border rounded px-3 py-2">
+        <span>
+            @if (_saved!.RepeatsYearly)
             {
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-3">
-                        <label class="form-label" for="cy-name">Called</label>
-                        <input id="cy-name" class="form-control" @bind="_repeat.Name" placeholder="School Year" />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" for="cy-month">Starts</label>
-                        <div class="input-group">
-                            <select id="cy-month" class="form-select" @bind="_repeat.StartMonth">
-                                @for (var m = 1; m <= 12; m++)
-                                {
-                                    var month = m;
-                                    <option value="@month">@System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month)</option>
-                                }
-                            </select>
-                            <input id="cy-day" class="form-control" type="number" min="1" max="31" style="max-width: 5rem;" @bind="_repeat.StartDay" aria-label="Day" />
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" for="cy-label">Labelled</label>
-                        <select id="cy-label" class="form-select" @bind="_repeat.LabelStyle">
-                            <option value="@CycleLabelStyle.YearSpan">2026-2027</option>
-                            <option value="@CycleLabelStyle.StartYear">2026</option>
-                            <option value="@CycleLabelStyle.FiscalYear">FY2027</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <button type="button" class="btn btn-primary w-100" @onclick="SaveRepeatAsync">Save</button>
-                    </div>
-                </div>
-                <div class="form-text">
-                    The running cycle and the next one are made ahead, so groups can set up next year's roles early.
-                    Cycles that don't follow a yearly pattern (a league's seasons) can still be added below.
-                </div>
+                <strong>Repeats every year:</strong>@($" {_saved.Name ?? "Cycle"} from {MonthName(_saved.StartMonth)} {_saved.StartDay}, labelled {LabelExample(_saved.LabelStyle)}.")
+                <span class="text-muted small d-block">This cycle and the next are made ahead, so groups can set up next year's roles early.</span>
             }
             else
             {
-                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="SaveRepeatAsync">Save</button>
+                <strong class="me-1">Doesn't repeat:</strong><span class="text-muted">cycles are added by hand.</span>
             }
-        </div>
+        </span>
+        <button type="button" class="btn btn-sm btn-outline-primary ms-auto" @onclick="OpenRepeat">Change</button>
     </div>
 }
-
-<div class="card mb-3">
-    <div class="card-body">
-        <h6 class="card-title">@(_editingId is null ? "Add Operational Cycle" : "Edit Operational Cycle")</h6>
-        <div class="row g-2">
-            <div class="col-md-3">
-                <label class="form-label">Cycle Type</label>
-                <input class="form-control" @bind="_cycleTypeName" placeholder="School Year, League Session..." />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Display Label</label>
-                <input class="form-control" @bind="_displayLabel" placeholder="2026-2027" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Start Date</label>
-                <input class="form-control" type="date" @bind="_startDate" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">End Date</label>
-                <input class="form-control" type="date" @bind="_endDate" />
-            </div>
-        </div>
-        <div class="mt-3 d-flex gap-2">
-            <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="SaveAsync">
-                @(_editingId is null ? "Add" : "Save")
-            </button>
-            @if (_editingId is not null)
-            {
-                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ResetForm">Cancel</button>
-            }
-        </div>
-    </div>
-</div>
 
 @if (!_loaded)
 {
@@ -108,6 +39,14 @@
 }
 else
 {
+    var shown = _showAll ? _cycles : _cycles.Where(IsNearNow).ToList();
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Which cycles">
+            <button type="button" class="btn @(_showAll ? "btn-outline-secondary" : "btn-secondary")" @onclick="() => _showAll = false">Last, this and next year</button>
+            <button type="button" class="btn @(_showAll ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => _showAll = true">All (@_cycles.Count)</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary ms-auto" @onclick="Add">+ Add cycle</button>
+    </div>
     <div class="table-responsive">
         <table class="table table-sm align-middle">
             <thead>
@@ -120,26 +59,106 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var cycle in _cycles)
+                @foreach (var cycle in shown)
                 {
-                    <tr>
+                    var running = cycle.StartDate <= DateTimeOffset.UtcNow && cycle.EndDate.AddDays(1) > DateTimeOffset.UtcNow;
+                    <tr class="@(running ? "table-active" : "")">
                         <td>@cycle.CycleTypeName</td>
-                        <td>@cycle.DisplayLabel</td>
+                        <td>@cycle.DisplayLabel @if (running) { <span class="badge text-bg-primary ms-1">Now</span> }</td>
                         <td>@cycle.StartDate.ToString("MM/dd/yyyy")</td>
                         <td>@cycle.EndDate.ToString("MM/dd/yyyy")</td>
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Edit(cycle)">Edit</button>
                             <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(cycle.Id)">Delete</button>
                         </td>
                     </tr>
                 }
-                @if (_cycles.Count == 0)
+                @if (shown.Count == 0)
                 {
-                    <tr><td colspan="5" class="text-muted">None yet.</td></tr>
+                    <tr><td colspan="5" class="text-muted">@(_cycles.Count == 0 ? "None yet." : "None around now. Choose All to see the rest.")</td></tr>
                 }
             </tbody>
         </table>
     </div>
+}
+
+@if (_dialog == DialogKind.Repeat && _repeat is not null)
+{
+    <Dialog OnClose="CloseDialog" Size="">
+        <Title>How cycles repeat</Title>
+        <ChildContent>
+            @if (_error is not null) { <div class="alert alert-danger">@_error</div> }
+            <div class="form-check mb-3">
+                <input id="cy-repeat" class="form-check-input" type="checkbox" @bind="_repeat.RepeatsYearly" />
+                <label class="form-check-label" for="cy-repeat">Make each year's cycle automatically</label>
+            </div>
+            @if (_repeat.RepeatsYearly)
+            {
+                <div class="mb-2">
+                    <label class="form-label" for="cy-name">Called</label>
+                    <input id="cy-name" class="form-control" @bind="_repeat.Name" placeholder="School Year" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="cy-month">Starts</label>
+                    <div class="input-group">
+                        <select id="cy-month" class="form-select" @bind="_repeat.StartMonth">
+                            @for (var m = 1; m <= 12; m++)
+                            {
+                                var month = m;
+                                <option value="@month">@MonthName(month)</option>
+                            }
+                        </select>
+                        <input id="cy-day" class="form-control" type="number" min="1" max="31" style="max-width: 5rem;" @bind="_repeat.StartDay" aria-label="Day" />
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="cy-label">Labelled</label>
+                    <select id="cy-label" class="form-select" @bind="_repeat.LabelStyle">
+                        <option value="@CycleLabelStyle.YearSpan">2026-2027</option>
+                        <option value="@CycleLabelStyle.StartYear">2026</option>
+                        <option value="@CycleLabelStyle.FiscalYear">FY2027</option>
+                    </select>
+                </div>
+                <div class="form-text">
+                    This cycle and the next are made ahead. Cycles that don't follow a yearly pattern (a league's seasons) can still be added by hand.
+                </div>
+            }
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="SaveRepeatAsync">Save</button>
+        </Footer>
+    </Dialog>
+}
+
+@if (_dialog == DialogKind.Cycle)
+{
+    <Dialog OnClose="CloseDialog" Size="">
+        <Title>@(_editingId is null ? "Add Operational Cycle" : "Edit Operational Cycle")</Title>
+        <ChildContent>
+            @if (_error is not null) { <div class="alert alert-danger">@_error</div> }
+            <div class="mb-2">
+                <label class="form-label" for="cy-type">Cycle Type</label>
+                <input id="cy-type" class="form-control" @bind="_cycleTypeName" placeholder="School Year" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="cy-display">Display Label</label>
+                <input id="cy-display" class="form-control" @bind="_displayLabel" placeholder="2026-2027" />
+            </div>
+            <div class="row g-2">
+                <div class="col">
+                    <label class="form-label" for="cy-start">Start Date</label>
+                    <input id="cy-start" class="form-control" type="date" @bind="_startDate" />
+                </div>
+                <div class="col">
+                    <label class="form-label" for="cy-end">End Date</label>
+                    <input id="cy-end" class="form-control" type="date" @bind="_endDate" />
+                </div>
+            </div>
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="SaveAsync">@(_editingId is null ? "Add" : "Save")</button>
+        </Footer>
+    </Dialog>
 }
 
 @code {
@@ -166,25 +185,83 @@ else
         public CycleLabelStyle LabelStyle { get; set; }
     }
     private RepeatForm? _repeat;
+    private CycleService.RepeatSettings? _saved;
+
+    private enum DialogKind { None, Repeat, Cycle }
+    private DialogKind _dialog;
+    private bool _showAll;
 
     protected override async Task OnInitializedAsync()
     {
-        if (await CycleService.GetRepeatAsync(OrganizationTypeId) is { } r)
-            _repeat = new RepeatForm { RepeatsYearly = r.RepeatsYearly, Name = r.Name, StartMonth = r.StartMonth, StartDay = r.StartDay, LabelStyle = r.LabelStyle };
+        await LoadRepeatAsync();
         await ReloadAsync();
     }
+
+    private async Task LoadRepeatAsync()
+    {
+        _saved = await CycleService.GetRepeatAsync(OrganizationTypeId);
+        if (_saved is { } r)
+            _repeat = new RepeatForm { RepeatsYearly = r.RepeatsYearly, Name = r.Name, StartMonth = r.StartMonth, StartDay = r.StartDay, LabelStyle = r.LabelStyle };
+    }
+
+    private async Task OpenRepeat()
+    {
+        await LoadRepeatAsync(); // start from what's saved, not a cancelled edit
+        _error = null;
+        _dialog = DialogKind.Repeat;
+    }
+
+    private void Add()
+    {
+        ResetForm();
+        _dialog = DialogKind.Cycle;
+    }
+
+    private void CloseDialog()
+    {
+        _dialog = DialogKind.None;
+        _error = null;
+    }
+
+    // Last year, this year and next year: cycles that ended within the past
+    // year or start within the next. For yearly cycles that is exactly the
+    // previous, running and next one.
+    private static bool IsNearNow(OperationalCycleSummary c)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return c.EndDate >= now.AddYears(-1) && c.StartDate <= now.AddYears(1);
+    }
+
+    private static string MonthName(int month) =>
+        System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(Math.Clamp(month, 1, 12));
+
+    private static string LabelExample(CycleLabelStyle style) => style switch
+    {
+        CycleLabelStyle.StartYear => "2026",
+        CycleLabelStyle.FiscalYear => "FY2027",
+        _ => "2026-2027",
+    };
 
     private async Task SaveRepeatAsync()
     {
         if (_repeat is null) return;
-        _error = await CycleService.SaveRepeatAsync(OrganizationTypeId,
+        _saving = true;
+        var error = await CycleService.SaveRepeatAsync(OrganizationTypeId,
             new(_repeat.RepeatsYearly, _repeat.Name, _repeat.StartMonth, _repeat.StartDay, _repeat.LabelStyle));
+        _saving = false;
+        if (error is not null)
+        {
+            _error = error;
+            return;
+        }
+        await LoadRepeatAsync();
         await ReloadAsync();
     }
 
     private async Task ReloadAsync()
     {
         ResetForm();
+        _dialog = DialogKind.None;
         _cycles = await OrganizationService.GetCyclesAsync(OrganizationTypeId);
         _loaded = true;
     }
@@ -197,6 +274,7 @@ else
         _startDate = cycle.StartDate.Date;
         _endDate = cycle.EndDate.Date;
         _error = null;
+        _dialog = DialogKind.Cycle;
     }
 
     private void ResetForm()
@@ -214,8 +292,8 @@ else
         _saving = true;
         _error = null;
 
-        var start = new DateTimeOffset(_startDate, TimeSpan.Zero);
-        var end = new DateTimeOffset(_endDate, TimeSpan.Zero);
+        var start = new DateTimeOffset(DateTime.SpecifyKind(_startDate.Date, DateTimeKind.Unspecified), TimeSpan.Zero);
+        var end = new DateTimeOffset(DateTime.SpecifyKind(_endDate.Date, DateTimeKind.Unspecified), TimeSpan.Zero);
 
         var result = _editingId is null
             ? await OrganizationService.CreateCycleAsync(OrganizationTypeId, _cycleTypeName, _displayLabel, start, end)
