@@ -11,8 +11,8 @@ namespace WebApp.Services;
 // IToolAccess for tool pages: the current site's Organization, whether the
 // tool (and every tool it requires) is on for it, and which of the tool's
 // permission keys this person holds (their role in the Organization, via
-// SiteRoleResolver, against each key's MinimumRole). Until per-group grants
-// are built, roles are the whole story (md/ToolsArchitecture.md §6).
+// SiteRoleResolver, against each key's MinimumRole), plus any keys their
+// roles list as actions (md/Roles.md).
 public sealed class ToolAccess(
 	ToolRegistry registry,
 	SiteContext siteContext,
@@ -51,8 +51,16 @@ public sealed class ToolAccess(
 		var signedIn = !string.IsNullOrEmpty(userId);
 		var role = signedIn ? await roles.ResolveForOrganizationAsync(userId!, org.Id, cancellationToken) : SiteRole.Viewer;
 
-		return new ToolAccessResult(org.Id, org.Name, enabled, signedIn, role,
-			ToolAccessResult.PermissionsFor(tool.Manifest, signedIn, role));
+		// The keys the person's level brings, plus the tool's keys their
+		// roles name (md/Roles.md).
+		var permissions = ToolAccessResult.PermissionsFor(tool.Manifest, signedIn, role).ToHashSet(StringComparer.Ordinal);
+		if (signedIn)
+		{
+			var toolKeys = tool.Manifest.Permissions.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+			permissions.UnionWith((await roles.ActionsInOrganizationAsync(userId!, org.Id, cancellationToken)).Where(toolKeys.Contains));
+		}
+
+		return new ToolAccessResult(org.Id, org.Name, enabled, signedIn, role, permissions);
 	}
 
 	// In a Blazor circuit the page's address; in a plain HTTP request its host.

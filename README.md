@@ -162,11 +162,13 @@ Each unit maintains:
 
 # Organization Types
 
-The platform supports many kinds of group. Each **Organization Type** (PTA, Scouts, Community group, and more) holds what groups of that kind share: their words, levels, operating cycles and Info fields. Types are edited in Global Admin on live, each has a status and can be hidden, and dev and stage copy them from live, the same way as tools.
+The platform supports many kinds of group. Each **Organization Type** (PTA, Scouts, Community group, and more) holds what groups of that kind share: their words, levels, operating cycles, Info fields and premade roles. Types are edited in Global Admin on live, each has a status and can be hidden, and dev and stage copy them from live, the same way as tools.
 
 **How to add a type and copy types from live: [md/OrganizationTypes.md](md/OrganizationTypes.md).**
 
 Current focus: PTA. Shown today: PTA, Scouts, Billiards Community and Community group (the catch-all). Waiting, hidden: Labor union and Workplace group.
+
+**Roles:** tools define actions; roles bundle them. Each type has premade roles (a PTA's President, Treasurer...) that groups use, ignore or copy and change. How it works: [md/Roles.md](md/Roles.md).
 
 Organization Types will also determine:
 

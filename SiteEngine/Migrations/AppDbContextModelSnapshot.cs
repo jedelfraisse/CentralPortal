@@ -1229,6 +1229,51 @@ namespace SiteEngine.Migrations
                     b.ToTable("ToolRules");
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.TypeRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AccessLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Actions")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("OrganizationTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationTypeId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("TypeRoles", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -1354,6 +1399,31 @@ namespace SiteEngine.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AccessLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Actions")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int?>("CopiedAccessLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CopiedActions")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid?>("CopiedFromTypeRoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -1362,14 +1432,12 @@ namespace SiteEngine.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("SchoolYear")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("OrganizationId");
+                    b.HasIndex("CopiedFromTypeRoleId");
+
+                    b.HasIndex("OrganizationId", "Name")
+                        .IsUnique();
 
                     b.ToTable("CustomRoles", (string)null);
                 });
@@ -1406,6 +1474,9 @@ namespace SiteEngine.Migrations
                     b.Property<DateTimeOffset?>("StartUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<Guid?>("TypeRoleId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomRoleId");
@@ -1413,6 +1484,8 @@ namespace SiteEngine.Migrations
                     b.HasIndex("OrganizationId");
 
                     b.HasIndex("SiteUserId");
+
+                    b.HasIndex("TypeRoleId");
 
                     b.ToTable("OrganizationRoles", (string)null);
                 });
@@ -1724,6 +1797,17 @@ namespace SiteEngine.Migrations
                     b.Navigation("Tool");
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.TypeRole", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.OrganizationType", "OrganizationType")
+                        .WithMany()
+                        .HasForeignKey("OrganizationTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OrganizationType");
+                });
+
             modelBuilder.Entity("SiteEngine.Identity.ApplicationUser", b =>
                 {
                     b.HasOne("SiteEngine.Entities.Site", null)
@@ -1753,6 +1837,11 @@ namespace SiteEngine.Migrations
 
             modelBuilder.Entity("SiteEngine.Identity.CustomRole", b =>
                 {
+                    b.HasOne("SiteEngine.Entities.TypeRole", null)
+                        .WithMany()
+                        .HasForeignKey("CopiedFromTypeRoleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("SiteEngine.Entities.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")
@@ -1779,11 +1868,18 @@ namespace SiteEngine.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SiteEngine.Entities.TypeRole", "TypeRole")
+                        .WithMany()
+                        .HasForeignKey("TypeRoleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("CustomRole");
 
                     b.Navigation("Organization");
 
                     b.Navigation("SiteUser");
+
+                    b.Navigation("TypeRole");
                 });
 
             modelBuilder.Entity("SiteEngine.Identity.PlatformRole", b =>

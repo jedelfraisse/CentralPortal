@@ -187,7 +187,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 		}
 		catch (DbUpdateException)
 		{
-			return new OrgOpResult(false, "Can't delete this Organization Type while it still has Levels, Operational Cycles, or Organizations. Remove those first.");
+			return new OrgOpResult(false, "Can't delete this Organization Type while it still has Levels, Operational Cycles, premade Roles or Organizations. Remove those first.");
 		}
 
 		return new OrgOpResult(true, null);

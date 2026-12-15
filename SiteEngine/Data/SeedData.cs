@@ -143,7 +143,12 @@ public static class SeedData
 
 			// Kinds of group we expect but don't offer yet: hidden, Concept. Existing
 			// databases got these from the OrganizationTypePackages migration.
-			AddHiddenStarterTypes(db);
+			var union = AddHiddenStarterTypes(db);
+
+			// Premade roles. Existing databases got these from the TypeRoles
+			// migration; keep the two in step.
+			AddPremadeRoles(db, pta, PtaPremadeRoles);
+			AddPremadeRoles(db, union, LaborUnionPremadeRoles);
 		}
 
 		// The catch-all type (CLAUDE.md §1a): for a group that doesn't fit a
@@ -228,7 +233,40 @@ public static class SeedData
 		"Volunteer groups inside a workplace: a social committee, a giving campaign, an employee " +
 		"resource group or a club. Leaders change every year or two; what they know stays with the group.";
 
-	private static void AddHiddenStarterTypes(AppDbContext db)
+	// Premade roles (md/Roles.md): Key, Name, access level, extra actions.
+	// The levels already bring most actions; these add what a role needs
+	// beyond its level.
+	public static readonly (string Key, string Name, string Description, SiteRole Level, string Actions)[] PtaPremadeRoles =
+	[
+		("President", "President", "Leads the board and the group. Can run everything on the site.", SiteRole.SiteAdmin, ""),
+		("VicePresident", "Vice President", "Stands in for the President and often runs events.", SiteRole.Officer, "EventHub.Manage"),
+		("Secretary", "Secretary", "Keeps minutes and records.", SiteRole.Officer, ""),
+		("Treasurer", "Treasurer", "Looks after the money: budget, deposits and reports.", SiteRole.Officer, ""),
+		("CommitteeChair", "Committee Chair", "Leads one committee or event.", SiteRole.Member, "EventHub.View"),
+	];
+
+	public static readonly (string Key, string Name, string Description, SiteRole Level, string Actions)[] LaborUnionPremadeRoles =
+	[
+		("President", "President", "Leads the local and its executive board.", SiteRole.SiteAdmin, ""),
+		("SecretaryTreasurer", "Secretary-Treasurer", "Keeps records and the local's money.", SiteRole.Officer, ""),
+		("Steward", "Steward", "Represents members at work.", SiteRole.Member, ""),
+	];
+
+	private static void AddPremadeRoles(AppDbContext db, OrganizationType type,
+		(string Key, string Name, string Description, SiteRole Level, string Actions)[] roles)
+	{
+		for (var i = 0; i < roles.Length; i++)
+		{
+			var r = roles[i];
+			db.TypeRoles.Add(new TypeRole
+			{
+				OrganizationType = type, Key = r.Key, Name = r.Name, Description = r.Description,
+				AccessLevel = r.Level, Actions = r.Actions, SortOrder = i + 1,
+			});
+		}
+	}
+
+	private static OrganizationType AddHiddenStarterTypes(AppDbContext db)
 	{
 		var union = new OrganizationType
 		{
@@ -249,6 +287,7 @@ public static class SeedData
 		};
 		db.OrganizationTypes.Add(workplace);
 		db.OrganizationLevels.Add(new OrganizationLevel { OrganizationType = workplace, Name = "Group", Rank = 1, IsSiteEligible = true });
+		return union;
 	}
 
 	public static void MoveLegacySiteLinks(AppDbContext db)

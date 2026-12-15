@@ -1,0 +1,315 @@
+@* Questions this panel answers:
+   - Who holds which role in this group?
+   - Which premade roles come with its type, and which roles has it made or copied?
+   - Has a premade role we copied changed since, and do we want those changes?
+   The "Roles" tab on OrganizationDetail (md/Roles.md). *@
+@using SiteEngine
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject RoleService RoleService
+
+<div style="max-width: 920px;">
+    @if (_error is not null && _form is null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+
+    @if (_view is null)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+    else
+    {
+        @* ---------------- People ---------------- *@
+        <h6>People in roles</h6>
+        <p class="text-muted small">People only get actions through a role. Each role's access level and actions are listed below.</p>
+        <div class="row g-2 align-items-end mb-2">
+            <div class="col-md-4">
+                <label class="form-label" for="assign-email">Email</label>
+                <input id="assign-email" class="form-control form-control-sm" @bind="_assignEmail" placeholder="treasurer@example.com" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="assign-role">Role</label>
+                <select id="assign-role" class="form-select form-select-sm" @bind="_assignRole">
+                    <option value="">Pick a role…</option>
+                    @if (_view.Own.Count > 0)
+                    {
+                        <optgroup label="Our own roles">
+                            @foreach (var r in _view.Own)
+                            {
+                                <option value="@(new RoleService.RoleChoice(null, null, r.Id).Value)">@r.Name</option>
+                            }
+                        </optgroup>
+                    }
+                    @if (_view.Premade.Count > 0)
+                    {
+                        <optgroup label="Premade for @_view.TypeName">
+                            @foreach (var r in _view.Premade)
+                            {
+                                <option value="@(new RoleService.RoleChoice(null, r.Id, null).Value)">@r.Name</option>
+                            }
+                        </optgroup>
+                    }
+                    <optgroup label="Access level only">
+                        @foreach (var level in RoleService.Levels)
+                        {
+                            <option value="@(new RoleService.RoleChoice(level, null, null).Value)">@RoleService.LevelName(level)</option>
+                        }
+                    </optgroup>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="assign-year">School year</label>
+                <input id="assign-year" class="form-control form-control-sm" @bind="_assignYear" placeholder="2026-2027" />
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-sm btn-primary w-100" disabled="@_saving" @onclick="AssignAsync">Add</button>
+            </div>
+        </div>
+        <table class="table table-sm align-middle mb-4">
+            <thead><tr><th>Person</th><th>Role</th><th>School year</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var h in _view.Holders)
+                {
+                    <tr>
+                        <td>@h.DisplayName @if (h.DisplayName != h.Email) { <span class="text-muted small">@h.Email</span> }</td>
+                        <td>@h.RoleName</td>
+                        <td>@h.SchoolYear</td>
+                        <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => UnassignAsync(h.AssignmentId)">Remove</button></td>
+                    </tr>
+                }
+                @if (_view.Holders.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-muted">No one yet.</td></tr>
+                }
+            </tbody>
+        </table>
+
+        @* ---------------- Own roles ---------------- *@
+        <h6>Our own roles</h6>
+        @if (_form is not null)
+        {
+            <RoleEditor Form="_form" Title="@(_form.Id is null ? "New role" : $"Edit {_form.Name}")"
+                        Error="@_error" Saving="_saving" OnSave="SaveAsync" OnCancel="() => { _form = null; _error = null; }" />
+        }
+        else
+        {
+            <button type="button" class="btn btn-sm btn-outline-primary mb-2" @onclick="Add">+ New role</button>
+        }
+        @foreach (var r in _view.Own)
+        {
+            <div class="card mb-2">
+                <div class="card-body py-2">
+                    <div class="d-flex justify-content-between gap-3">
+                        <div>
+                            <span class="fw-semibold">@r.Name</span>
+                            <span class="badge text-bg-light ms-1">@RoleService.LevelName(r.AccessLevel)</span>
+                            @if (r.CopiedFromName is not null)
+                            {
+                                <span class="small text-muted ms-1">copied from the premade @r.CopiedFromName</span>
+                            }
+                            <div class="small text-muted">@r.Description</div>
+                            <div class="small"><RoleActionList Actions="r.Actions" /></div>
+                            <div class="small text-muted">Held by @r.HolderCount</div>
+                        </div>
+                        <div class="text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => Edit(r)">Edit</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(r)">Delete</button>
+                        </div>
+                    </div>
+
+                    @if (r.Changes is { Any: true } changes)
+                    {
+                        var picks = Picks(r.Id, changes);
+                        <div class="alert alert-info mt-2 mb-0 py-2 small">
+                            <div class="fw-semibold">
+                                This is a copy of the premade @r.CopiedFromName. Since then, the premade role changed:
+                            </div>
+                            @foreach (var a in changes.ActionsAdded)
+                            {
+                                <div class="form-check">
+                                    <input id="add-@r.Id-@a" class="form-check-input" type="checkbox" checked="@picks.Add.Contains(a)"
+                                           @onchange="e => Pick(picks.Add, a, e.Value is true)" />
+                                    <label class="form-check-label" for="add-@r.Id-@a">Added: @ActionName(a)</label>
+                                </div>
+                            }
+                            @foreach (var a in changes.ActionsRemoved)
+                            {
+                                <div class="form-check">
+                                    <input id="rem-@r.Id-@a" class="form-check-input" type="checkbox" checked="@picks.Remove.Contains(a)"
+                                           @onchange="e => Pick(picks.Remove, a, e.Value is true)" />
+                                    <label class="form-check-label" for="rem-@r.Id-@a">Removed: @ActionName(a)</label>
+                                </div>
+                            }
+                            @if (changes.NewAccessLevel is { } level)
+                            {
+                                <div class="form-check">
+                                    <input id="lvl-@r.Id" class="form-check-input" type="checkbox" checked="@picks.Level"
+                                           @onchange="e => picks.Level = e.Value is true" />
+                                    <label class="form-check-label" for="lvl-@r.Id">Access level is now @RoleService.LevelName(level)</label>
+                                </div>
+                            }
+                            <div class="mt-2">
+                                <button type="button" class="btn btn-sm btn-primary" @onclick="() => TakeAsync(r.Id, picks)">Copy the ticked changes over</button>
+                                <span class="ms-2">Changes left unticked won't be offered again.</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        @if (_view.Own.Count == 0 && _form is null)
+        {
+            <p class="text-muted small">None yet. Make one, or copy a premade role below and change it.</p>
+        }
+
+        @* ---------------- Premade roles ---------------- *@
+        <h6 class="mt-4">Premade roles for @_view.TypeName</h6>
+        <p class="text-muted small">These come with the type and can't be changed here. Use one as it is, ignore it, or copy it to make your own version.</p>
+        @if (_view.Premade.Count == 0)
+        {
+            <p class="text-muted small">This type has no premade roles yet.</p>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Role</th><th>Level</th><th>Adds</th><th>Held by</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in _view.Premade)
+                    {
+                        var copies = _view.Own.Where(o => o.CopiedFromId == r.Id).ToList();
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@r.Name</div>
+                                <div class="small text-muted">@r.Description</div>
+                                @if (copies.Count > 0)
+                                {
+                                    <div class="small">Our copy: @string.Join(", ", copies.Select(c => c.Name))</div>
+                                }
+                            </td>
+                            <td>@RoleService.LevelName(r.AccessLevel)</td>
+                            <td class="small"><RoleActionList Actions="r.Actions" /></td>
+                            <td>@r.HolderCount</td>
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary text-nowrap" @onclick="() => CopyAsync(r.Id)">Copy to our own</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid OrganizationId { get; set; }
+
+    private RoleService.OrganizationRoles? _view;
+    private RoleEditor.RoleForm? _form;
+    private string? _error;
+    private bool _saving;
+
+    private string _assignEmail = "";
+    private string _assignRole = "";
+    private string _assignYear = SchoolYear.Current();
+
+    // The ticks on each copy's "premade role changed" box; all ticked to start.
+    private sealed class ChangePicks
+    {
+        public HashSet<string> Add { get; } = new(StringComparer.Ordinal);
+        public HashSet<string> Remove { get; } = new(StringComparer.Ordinal);
+        public bool Level { get; set; } = true;
+    }
+    private readonly Dictionary<Guid, ChangePicks> _picks = new();
+
+    private ChangePicks Picks(Guid roleId, RoleService.PremadeChanges changes)
+    {
+        if (!_picks.TryGetValue(roleId, out var picks))
+        {
+            picks = new ChangePicks();
+            picks.Add.UnionWith(changes.ActionsAdded);
+            picks.Remove.UnionWith(changes.ActionsRemoved);
+            _picks[roleId] = picks;
+        }
+        return picks;
+    }
+
+    private static void Pick(HashSet<string> set, string key, bool on)
+    {
+        if (on) set.Add(key);
+        else set.Remove(key);
+    }
+
+    private string ActionName(string key) =>
+        RoleService.Actions().FirstOrDefault(a => a.Key == key) is { } a ? $"{a.ToolDisplayName}: {a.Description}" : key;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _view = await RoleService.GetOrganizationRolesAsync(OrganizationId);
+        _picks.Clear();
+    }
+
+    private async Task Run(Func<Task<RoleService.RoleResult>> action)
+    {
+        _saving = true;
+        var result = await action();
+        _saving = false;
+        _error = result.Success ? null : result.Error;
+        if (result.Success)
+            _form = null;
+        await LoadAsync();
+    }
+
+    private async Task AssignAsync()
+    {
+        if (RoleService.RoleChoice.Parse(_assignRole) is not { } choice)
+        {
+            _error = "Pick a role.";
+            return;
+        }
+        await Run(() => RoleService.AssignAsync(OrganizationId, _assignEmail, choice, _assignYear));
+        if (_error is null)
+            _assignEmail = "";
+    }
+
+    private Task UnassignAsync(Guid id) => Run(() => RoleService.UnassignAsync(OrganizationId, id));
+
+    private Task CopyAsync(Guid typeRoleId) => Run(() => RoleService.CopyPremadeAsync(OrganizationId, typeRoleId));
+
+    private Task DeleteAsync(RoleService.OwnRoleView role) => Run(() => RoleService.DeleteOwnRoleAsync(OrganizationId, role.Id));
+
+    private Task TakeAsync(Guid roleId, ChangePicks picks) =>
+        Run(() => RoleService.TakePremadeChangesAsync(OrganizationId, roleId, picks.Add, picks.Remove, picks.Level));
+
+    private void Add()
+    {
+        _error = null;
+        _form = new RoleEditor.RoleForm();
+    }
+
+    private void Edit(RoleService.OwnRoleView role)
+    {
+        _error = null;
+        _form = new RoleEditor.RoleForm
+        {
+            Id = role.Id, Name = role.Name, Description = role.Description ?? "",
+            AccessLevel = role.AccessLevel, Actions = role.Actions.ToHashSet(StringComparer.Ordinal),
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null) return;
+        _saving = true;
+        var result = await RoleService.SaveOwnRoleAsync(OrganizationId, _form.Id, _form.ToInput(RoleService.Actions()));
+        _saving = false;
+        if (!result.Success)
+        {
+            _error = result.Error;
+            return;
+        }
+        _form = null;
+        _error = null;
+        await LoadAsync();
+    }
+}

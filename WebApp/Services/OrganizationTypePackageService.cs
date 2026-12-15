@@ -4,11 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using SiteEngine.Data;
 using SiteEngine.Entities;
 using SiteEngine.Enums;
+using SiteEngine.Identity;
 
 namespace WebApp.Services;
 
 // An Organization Type as a package: its description, status, levels, Info
-// fields and cycles, matched across databases by Key. Live is where types
+// fields, cycles and premade roles, matched across databases by Key. Live is where types
 // are edited; dev and stage use Copy from live, which adds and updates but
 // never removes anything a group here might be using. md/OrganizationTypes.md.
 public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFactory)
@@ -34,11 +35,13 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 		var levels = await db.OrganizationLevels.AsNoTracking().Where(l => ids.Contains(l.OrganizationTypeId)).ToListAsync(ct);
 		var fields = await db.OrganizationTypeInfoFields.AsNoTracking().Where(f => ids.Contains(f.OrganizationTypeId)).ToListAsync(ct);
 		var cycles = await db.OperationalCycles.AsNoTracking().Where(c => ids.Contains(c.OrganizationTypeId)).ToListAsync(ct);
+		var roles = await db.TypeRoles.AsNoTracking().Where(r => ids.Contains(r.OrganizationTypeId)).ToListAsync(ct);
 
 		return types.Select(t => OrganizationTypePackage.From(t,
 			levels.Where(l => l.OrganizationTypeId == t.Id),
 			fields.Where(f => f.OrganizationTypeId == t.Id),
-			cycles.Where(c => c.OrganizationTypeId == t.Id))).ToList();
+			cycles.Where(c => c.OrganizationTypeId == t.Id),
+			roles.Where(r => r.OrganizationTypeId == t.Id))).ToList();
 	}
 
 	// ------------------------------------------------------------------
@@ -68,6 +71,7 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 		var levels = await db.OrganizationLevels.ToListAsync(ct);
 		var fields = await db.OrganizationTypeInfoFields.ToListAsync(ct);
 		var cycles = await db.OperationalCycles.ToListAsync(ct);
+		var roles = await db.TypeRoles.ToListAsync(ct);
 
 		var changes = new List<TypeChange>();
 		var conflicts = new List<string>();
@@ -166,6 +170,32 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 					details.Add($"cycle {c.DisplayLabel} changed");
 			}
 
+			// Premade roles, by key. A group here may hold one only here, so
+			// those stay. Copies groups made pick up the changes as offers.
+			foreach (var r in package.Roles.Where(r => OrganizationType.IsValidKey(r.Key) && !string.IsNullOrWhiteSpace(r.Name)))
+			{
+				var role = roles.FirstOrDefault(x => x.OrganizationType == type && x.Key == r.Key);
+				var roleDetails = new List<string>();
+				if (role is null)
+				{
+					role = new TypeRole { OrganizationType = type, Key = r.Key };
+					db.TypeRoles.Add(role);
+					roles.Add(role);
+				}
+				Set(roleDetails, "", role.Name, r.Name.Trim(), v => role.Name = v);
+				Set(roleDetails, "", role.Description, Clean(r.Description), v => role.Description = v);
+				Set(roleDetails, "", role.AccessLevel, r.AccessLevel, v => role.AccessLevel = v);
+				Set(roleDetails, "", role.Actions, RoleActions.Format(r.Actions), v => role.Actions = v);
+				Set(roleDetails, "", role.SortOrder, r.SortOrder, v => role.SortOrder = v);
+				if (db.Entry(role).State == EntityState.Added)
+					details.Add($"role {role.Name} added");
+				else if (roleDetails.Count > 0)
+				{
+					details.Add($"role {role.Name} changed");
+					role.UpdatedAtUtc = DateTimeOffset.UtcNow;
+				}
+			}
+
 			if (isNew)
 				changes.Add(new TypeChange(type.Key, type.Name, true, details.Where(d => d.EndsWith(" added")).ToList()));
 			else if (details.Count > 0)
@@ -225,13 +255,15 @@ public sealed record OrganizationTypePackage
 	public List<Level> Levels { get; init; } = [];
 	public List<InfoField> InfoFields { get; init; } = [];
 	public List<Cycle> Cycles { get; init; } = [];
+	public List<Role> Roles { get; init; } = [];
 
 	public sealed record Level(string Name, string? PluralName, string? IdentifierLabel, int Rank, bool IsSiteEligible);
 	public sealed record InfoField(string FieldKey, string? Label, bool ShowOnProfile, bool ShowOnCard, int SortOrder);
 	public sealed record Cycle(string CycleTypeName, string DisplayLabel, DateTimeOffset StartDate, DateTimeOffset EndDate);
+	public sealed record Role(string Key, string Name, string? Description, SiteRole AccessLevel, List<string> Actions, int SortOrder);
 
 	public static OrganizationTypePackage From(OrganizationType t, IEnumerable<OrganizationLevel> levels,
-		IEnumerable<OrganizationTypeInfoField> fields, IEnumerable<OperationalCycle> cycles) => new()
+		IEnumerable<OrganizationTypeInfoField> fields, IEnumerable<OperationalCycle> cycles, IEnumerable<TypeRole> roles) => new()
 	{
 		Key = t.Key, Name = t.Name, Description = t.Description, IconClass = t.IconClass, SortOrder = t.SortOrder,
 		Status = t.Status, IsVisible = t.IsVisible,
@@ -240,5 +272,7 @@ public sealed record OrganizationTypePackage
 		Levels = levels.OrderBy(l => l.Rank).Select(l => new Level(l.Name, l.PluralName, l.IdentifierLabel, l.Rank, l.IsSiteEligible)).ToList(),
 		InfoFields = fields.OrderBy(f => f.SortOrder).Select(f => new InfoField(f.FieldKey, f.Label, f.ShowOnProfile, f.ShowOnCard, f.SortOrder)).ToList(),
 		Cycles = cycles.OrderBy(c => c.StartDate).Select(c => new Cycle(c.CycleTypeName, c.DisplayLabel, c.StartDate, c.EndDate)).ToList(),
+		Roles = roles.OrderBy(r => r.SortOrder).ThenBy(r => r.Key)
+			.Select(r => new Role(r.Key, r.Name, r.Description, r.AccessLevel, RoleActions.Parse(r.Actions).ToList(), r.SortOrder)).ToList(),
 	};
 }

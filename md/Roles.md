@@ -1,0 +1,72 @@
+# Roles
+
+_Built 2026-12-15. Design history: md/LaunchFocus.md, "Roles by Organization Type"._
+
+**Code defines actions. Data defines roles.**
+
+## Actions
+
+An action is something a person can do in a tool, e.g. "Create and edit events".
+Each tool declares its actions as permission keys in its `ToolManifest`
+(`EventHub.View`, `EventHub.Manage`), and its pages check only those keys
+through `IToolAccess`. Adding an action is code; nothing else about roles is.
+
+Each key has a `MinimumRole`: the access level that brings it by default.
+
+The Website has no actions of its own yet. They come with its page editor
+(editing pages, posting news through a News tool). Until then, editing a
+site is its Admins' job.
+
+## Roles
+
+A role is a name, an **access level** (Member, Officer or Admin) and a list of
+**extra actions** beyond what that level brings. People only get actions
+through roles; no action is given straight to a person.
+
+- **Premade roles** (`TypeRole`) come with an Organization Type, e.g. a PTA's
+  President, Vice President, Secretary, Treasurer and Committee Chair. Edit
+  them at Global Admin → Organization Types → (type) → **Roles**. They travel
+  with the type's package, matched by **Key**: edit on live, and dev and stage
+  get them with Copy from live (adds and updates, never removes).
+- **A group's own roles** (`CustomRole`) are made on the group's **Roles** tab
+  (Global Admin → Organizations → (group) → Roles). A group can't change a
+  premade role. It uses one as is, ignores it, or presses **Copy to our own**
+  and changes the copy.
+- **A copy remembers the premade role as it was.** When the premade role
+  changes later, the copy shows what changed (actions added or removed, a new
+  level) with a tick box for each, and **Copy the ticked changes over**.
+  Nothing changes by itself, and changes left unticked aren't offered again.
+- **An access level on its own** can still be given (Member, Officer, Admin).
+
+Premade roles are per type only for now. A council offering roles to the
+groups under it would need a `ParentAccessGrant` and isn't built.
+
+## Who holds a role
+
+`OrganizationRole` rows: a person, a group, a school year, and one of an
+access level, a premade role or one of the group's own roles. Add and remove
+them on the group's Roles tab (the person needs an account first). A person's
+roles in every group are on the User Directory pop-up.
+
+## How code uses roles
+
+| Question | Answered by |
+|---|---|
+| Can this person do X here? | `IToolAccess`: the keys their level brings, plus their roles' actions in this group. Never a role's name. |
+| What level are they? | `SiteRoleResolver`: the highest of their levels and their roles' levels. A parent group's Admins reach a child only through an Administrative `ParentAccessGrant`, as admins, without their roles' actions. |
+| Who is the Treasurer? | `RoleService.HoldersAsync(group, "Treasurer")`: by the premade role's Key, including the group's copy of it, so renaming the copy to "Finance Officer" still works. For a type's processes, when built. |
+| What do we call it? | The role's Name, from data. |
+
+## Global Admin → Roles & Permissions
+
+Lists the roles that are set up: Central Portal's own (Global Admin, Portal
+admin), the access levels and what each brings, every action, premade roles
+by type and groups' own roles (marking copies whose premade role has
+changed). It doesn't list people.
+
+## Still to come
+
+- Group admins managing roles from their own site's admin, not only Global Admin.
+- Website actions with the page editor.
+- `BoardPosition` (no UI, no rows) is replaced by roles and will be dropped.
+- Role terms by Operational Cycle instead of the school-year string.

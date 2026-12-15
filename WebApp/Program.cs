@@ -143,6 +143,7 @@ builder.Services.AddScoped<IToolAccess, ToolAccess>();
 builder.Services.AddScoped<OrganizationToolService>();
 builder.Services.AddScoped<ToolListingService>();
 builder.Services.AddScoped<OrganizationTypePackageService>();
+builder.Services.AddScoped<RoleService>();
 
 // ------------------------------------------------------------
 // Graceful publish: update-warning banner and connected-user count

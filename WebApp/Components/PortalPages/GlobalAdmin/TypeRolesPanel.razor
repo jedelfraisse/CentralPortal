@@ -1,0 +1,117 @@
+@* Questions this panel answers:
+   - Which roles come premade with this type, and what can each do?
+   - How do I add or change one?
+   The "Roles" tab on OrganizationTypeDetail (md/Roles.md). *@
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject RoleService RoleService
+
+<div style="max-width: 880px;">
+    <p class="text-muted small">
+        Premade roles come with every group of this type. Groups can't change them: a group uses one as is,
+        doesn't use it, or copies it into a role of its own and changes the copy. When you change a premade role
+        here, groups with a copy are offered the change. Edit these on live; dev and stage get them with
+        <strong>Copy from live</strong>.
+    </p>
+
+    @if (_error is not null && _form is null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+
+    @if (_form is not null)
+    {
+        <RoleEditor Form="_form" Title="@(_form.Id is null ? "Add premade role" : $"Edit {_form.Name}")" ShowKeyAndOrder="true"
+                    Error="@_error" Saving="_saving" OnSave="SaveAsync" OnCancel="() => { _form = null; _error = null; }" />
+    }
+    else
+    {
+        <button type="button" class="btn btn-sm btn-primary mb-3" @onclick="Add">+ Premade role</button>
+    }
+
+    @if (_roles is null)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+    else if (_roles.Count == 0)
+    {
+        <p class="text-muted">No premade roles yet. Groups of this type can still make their own.</p>
+    }
+    else
+    {
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Role</th><th>Level</th><th>Adds</th><th>Held by</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var role in _roles)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@role.Name</div>
+                            <div class="small text-muted">@role.Description</div>
+                            <code class="small">@role.Key</code>
+                        </td>
+                        <td>@RoleService.LevelName(role.AccessLevel)</td>
+                        <td class="small"><RoleActionList Actions="role.Actions" /></td>
+                        <td>@role.HolderCount</td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => Edit(role)">Edit</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(role)">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int OrganizationTypeId { get; set; }
+
+    private List<RoleService.RoleView>? _roles;
+    private RoleEditor.RoleForm? _form;
+    private string? _error;
+    private bool _saving;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => _roles = await RoleService.GetTypeRolesAsync(OrganizationTypeId);
+
+    private void Add()
+    {
+        _error = null;
+        _form = new RoleEditor.RoleForm();
+    }
+
+    private void Edit(RoleService.RoleView role)
+    {
+        _error = null;
+        _form = new RoleEditor.RoleForm
+        {
+            Id = role.Id, Key = role.Key, KeyLocked = true, Name = role.Name, Description = role.Description ?? "",
+            AccessLevel = role.AccessLevel, Actions = role.Actions.ToHashSet(StringComparer.Ordinal), SortOrder = role.SortOrder,
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null) return;
+        _saving = true;
+        var result = await RoleService.SaveTypeRoleAsync(OrganizationTypeId, _form.Id, _form.ToInput(RoleService.Actions()));
+        _saving = false;
+        if (!result.Success)
+        {
+            _error = result.Error;
+            return;
+        }
+        _form = null;
+        _error = null;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(RoleService.RoleView role)
+    {
+        var result = await RoleService.DeleteTypeRoleAsync(role.Id);
+        _error = result.Success ? null : result.Error;
+        await LoadAsync();
+    }
+}

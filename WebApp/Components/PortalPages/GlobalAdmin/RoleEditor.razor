@@ -1,0 +1,140 @@
+@* Purpose: the form for one role, premade or a group's own (md/Roles.md):
+   its name, access level and the actions it adds to that level.
+   Used by TypeRolesPanel and OrganizationRolesPanel. *@
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject RoleService RoleService
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">@Title</h6>
+        @if (Error is not null)
+        {
+            <div class="alert alert-danger py-2">@Error</div>
+        }
+        <div class="row g-2">
+            <div class="col-md-5">
+                <label class="form-label" for="role-name">Name</label>
+                <input id="role-name" class="form-control" @bind="Form.Name" placeholder="Treasurer" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="role-level">Access level</label>
+                <select id="role-level" class="form-select" @bind="Form.AccessLevel">
+                    @foreach (var level in RoleService.Levels)
+                    {
+                        <option value="@level">@RoleService.LevelName(level)</option>
+                    }
+                </select>
+            </div>
+            @if (ShowKeyAndOrder)
+            {
+                <div class="col-md-2">
+                    <label class="form-label" for="role-key">Key</label>
+                    <input id="role-key" class="form-control" @bind="Form.Key" disabled="@Form.KeyLocked" placeholder="Treasurer" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="role-order">Order</label>
+                    <input id="role-order" class="form-control" type="number" @bind="Form.SortOrder" />
+                </div>
+            }
+            <div class="col-12">
+                <label class="form-label" for="role-description">What the role does</label>
+                <input id="role-description" class="form-control" @bind="Form.Description" placeholder="Looks after the money: budget, deposits and reports." />
+            </div>
+            <div class="col-12">
+                <div class="form-text">
+                    The access level decides what the person sees (members-only pages, officer and admin pages) and
+                    brings the actions marked "comes with" below. Tick any others this role needs.
+                    @if (ShowKeyAndOrder)
+                    {
+                        <span>The key is how dev and stage, and later this type's processes, find the role; it can't change once saved. Left empty, it's made from the name.</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <h6 class="mt-3">Actions</h6>
+        @if (_actions.Count == 0)
+        {
+            <p class="text-muted small">No tool in this version has actions yet.</p>
+        }
+        @foreach (var tool in _actions.GroupBy(a => a.ToolDisplayName))
+        {
+            <div class="mb-2">
+                <div class="fw-semibold small">@tool.Key</div>
+                @foreach (var action in tool)
+                {
+                    var id = $"act-{action.Key}";
+                    var withLevel = Form.AccessLevel >= action.MinimumRole;
+                    <div class="form-check">
+                        <input id="@id" class="form-check-input" type="checkbox"
+                               checked="@(withLevel || Form.Actions.Contains(action.Key))" disabled="@withLevel"
+                               @onchange="e => Toggle(action.Key, e.Value is true)" />
+                        <label class="form-check-label" for="@id">
+                            @action.Description
+                            <code class="small ms-1">@action.Key</code>
+                            @if (withLevel)
+                            {
+                                <span class="text-muted small ms-1">comes with @RoleService.LevelName(action.MinimumRole)</span>
+                            }
+                        </label>
+                    </div>
+                }
+            </div>
+        }
+        @foreach (var unknown in Form.Actions.Where(a => _actions.All(x => x.Key != a)))
+        {
+            <div class="form-check">
+                <input id="act-unknown-@unknown" class="form-check-input" type="checkbox" checked
+                       @onchange="e => Toggle(unknown, e.Value is true)" />
+                <label class="form-check-label" for="act-unknown-@unknown">
+                    <code>@unknown</code> <span class="text-muted small">(its tool isn't in this version; kept as is)</span>
+                </label>
+            </div>
+        }
+
+        <div class="mt-3 d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm" disabled="@Saving" @onclick="OnSave">Save</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OnCancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RoleForm Form { get; set; } = new();
+    [Parameter] public string Title { get; set; } = "Role";
+    [Parameter] public bool ShowKeyAndOrder { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Saving { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private IReadOnlyList<RoleService.RoleAction> _actions = [];
+
+    protected override void OnInitialized() => _actions = RoleService.Actions();
+
+    private void Toggle(string key, bool on)
+    {
+        if (on) Form.Actions.Add(key);
+        else Form.Actions.Remove(key);
+    }
+
+    // The form's values, kept by the panel that shows it.
+    public sealed class RoleForm
+    {
+        public Guid? Id { get; set; }
+        public string Key { get; set; } = "";
+        public bool KeyLocked { get; set; }
+        public string Name { get; set; } = "";
+        public string Description { get; set; } = "";
+        public SiteRole AccessLevel { get; set; } = SiteRole.Member;
+        public HashSet<string> Actions { get; set; } = new(StringComparer.Ordinal);
+        public int SortOrder { get; set; }
+
+        // Actions the level already brings aren't stored on the role.
+        public RoleService.RoleInput ToInput(IEnumerable<RoleService.RoleAction> catalog) =>
+            new(Name, Description, AccessLevel,
+                Actions.Where(a => catalog.FirstOrDefault(c => c.Key == a) is not { } c || AccessLevel < c.MinimumRole).ToList(),
+                Key, SortOrder);
+    }
+}

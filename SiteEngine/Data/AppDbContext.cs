@@ -35,6 +35,7 @@ public DbSet<Organization> Organizations => Set<Organization>();
 public DbSet<OrganizationTypeInfoField> OrganizationTypeInfoFields => Set<OrganizationTypeInfoField>();
 public DbSet<OrganizationLink> OrganizationLinks => Set<OrganizationLink>();
 public DbSet<OperationalCycle> OperationalCycles => Set<OperationalCycle>();
+public DbSet<TypeRole> TypeRoles => Set<TypeRole>();
 public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
@@ -228,7 +229,16 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.HasKey(x => x.Id);
 
 			entity.Property(x => x.Name).HasMaxLength(128).IsRequired();
-			entity.Property(x => x.SchoolYear).HasMaxLength(16).IsRequired();
+			entity.Property(x => x.Description).HasMaxLength(500);
+			entity.Property(x => x.Actions).HasMaxLength(4000).IsRequired();
+			entity.Property(x => x.CopiedActions).HasMaxLength(4000);
+			entity.HasIndex(x => new { x.OrganizationId, x.Name }).IsUnique();
+
+			// Deleting a premade role clears this first (RoleService).
+			entity.HasOne<TypeRole>()
+				.WithMany()
+				.HasForeignKey(x => x.CopiedFromTypeRoleId)
+				.OnDelete(DeleteBehavior.NoAction);
 
 			entity.HasOne<Organization>()
 				.WithMany()
@@ -261,6 +271,11 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.HasOne(x => x.CustomRole)
 				.WithMany()
 				.HasForeignKey(x => x.CustomRoleId)
+				.OnDelete(DeleteBehavior.NoAction);
+
+			entity.HasOne(x => x.TypeRole)
+				.WithMany()
+				.HasForeignKey(x => x.TypeRoleId)
 				.OnDelete(DeleteBehavior.NoAction);
 		});
 
@@ -440,6 +455,24 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 		// ---------------------------
 		// OperationalCycle
 		// ---------------------------
+		modelBuilder.Entity<TypeRole>(entity =>
+		{
+			entity.ToTable("TypeRoles");
+			entity.HasKey(x => x.Id);
+
+			entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Name).HasMaxLength(128).IsRequired();
+			entity.Property(x => x.Description).HasMaxLength(500);
+			entity.Property(x => x.Actions).HasMaxLength(4000).IsRequired();
+			entity.HasIndex(x => new { x.OrganizationTypeId, x.Key }).IsUnique();
+
+			// Like levels: remove a type's roles before the type.
+			entity.HasOne(x => x.OrganizationType)
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationTypeId)
+				.OnDelete(DeleteBehavior.Restrict);
+		});
+
 		modelBuilder.Entity<OperationalCycle>(entity =>
 		{
 			entity.ToTable("OperationalCycles");

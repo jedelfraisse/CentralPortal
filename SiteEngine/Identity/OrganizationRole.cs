@@ -22,8 +22,13 @@ public class OrganizationRole
 	public Guid SiteUserId { get; set; }
 	public SiteUser SiteUser { get; set; } = null!;
 
-	// Built-in role OR custom role
+	// Exactly one of: an access level on its own (Member, Officer, Admin), a
+	// premade role from the group's type, or one of the group's own roles.
+	// The last two bring their access level and actions (md/Roles.md).
 	public SiteRole? Role { get; set; }
+
+	public Guid? TypeRoleId { get; set; }
+	public TypeRole? TypeRole { get; set; }
 
 	public Guid? CustomRoleId { get; set; }
 	public CustomRole? CustomRole { get; set; }

@@ -30,10 +30,6 @@ public record UserSummary(
 	Guid? LastLoginSiteId,
 	string? LastLoginSiteName,
 	int LoginCount);
-// One role held by one person: in an Organization, or on Central Portal
-// itself (a platform role: OrganizationName is "Central Portal").
-public record RoleAssignmentSummary(string UserEmail, string OrganizationName, SiteRole? Role, string? CustomRoleName, string SchoolYear);
-
 
 // Backs /unit-sites/{SiteId}. Includes Hostname/Domain (not shown on the page
 // itself) so the Details component can build the hosted-site redirect URL for
@@ -65,7 +61,7 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 				Hostname = r.Organization.Site != null ? r.Organization.Site.Hostname : null,
 				Domain = r.Organization.Site != null ? r.Organization.Site.Domain : null,
 				r.Role,
-				RoleLabel = r.CustomRole != null ? r.CustomRole.Name : (r.Role != null ? r.Role.Value.ToString() : "Member"),
+				RoleLabel = r.CustomRole != null ? r.CustomRole.Name : r.TypeRole != null ? r.TypeRole.Name : (r.Role != null ? r.Role.Value.ToString() : "Member"),
 				r.SchoolYear
 			})
 			.ToListAsync(cancellationToken);
@@ -233,26 +229,6 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 				u.LoginCount))
 			.ToListAsync(cancellationToken);
 		return (users, total);
-	}
-
-	public async Task<List<RoleAssignmentSummary>> GetAllRoleAssignmentsAsync(CancellationToken cancellationToken = default)
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-
-		var platform = await db.PlatformRoles
-			.Select(r => new RoleAssignmentSummary(r.SiteUser.PreferredEmail ?? "", "Central Portal", r.Role, null, "—"))
-			.ToListAsync(cancellationToken);
-
-		var organization = await db.OrganizationRoles
-			.Select(r => new RoleAssignmentSummary(
-				r.SiteUser.PreferredEmail ?? "",
-				r.Organization.Name,
-				r.Role,
-				r.CustomRole != null ? r.CustomRole.Name : null,
-				r.SchoolYear))
-			.ToListAsync(cancellationToken);
-
-		return [.. platform, .. organization];
 	}
 
 	public async Task<SiteStatus> GetSiteStatusAsync(Guid siteId, CancellationToken cancellationToken = default)

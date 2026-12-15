@@ -1,0 +1,27 @@
+@* Purpose: a role's extra actions, by what they do (md/Roles.md). *@
+@using WebApp.Services
+@inject RoleService RoleService
+
+@if (Actions.Count == 0)
+{
+    <span class="text-muted">@Empty</span>
+}
+else
+{
+    <ul class="list-unstyled mb-0">
+        @foreach (var key in Actions)
+        {
+            var action = _catalog.FirstOrDefault(a => a.Key == key);
+            <li title="@key">@(action is null ? key : $"{action.ToolDisplayName}: {action.Description}")</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Actions { get; set; } = [];
+    [Parameter] public string Empty { get; set; } = "Only its level's";
+
+    private IReadOnlyList<RoleService.RoleAction> _catalog = [];
+
+    protected override void OnInitialized() => _catalog = RoleService.Actions();
+}

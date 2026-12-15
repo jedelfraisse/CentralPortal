@@ -80,6 +80,11 @@ else
                 Tools
             </button>
         </li>
+        <li class="nav-item">
+            <button type="button" class="nav-link @(_activeTab == Tab.Roles ? "active" : "")" @onclick='() => _activeTab = Tab.Roles'>
+                Roles
+            </button>
+        </li>
     </ul>
 
     @if (_error is not null)
@@ -273,12 +278,16 @@ else
     {
         <ToolsPanel OrganizationId="_org.Id" />
     }
+    else if (_activeTab == Tab.Roles)
+    {
+        <OrganizationRolesPanel OrganizationId="_org.Id" />
+    }
 }
 
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    private enum Tab { Description, GeneralInfo, Website, Outreach, Tools }
+    private enum Tab { Description, GeneralInfo, Website, Outreach, Tools, Roles }
     private Tab _activeTab = Tab.Description;
 
     // ?tab=website opens a tab directly (+ Site sends people here).

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SiteEngine.Data;
 using SiteEngine.Enums;
+using SiteEngine.Identity;
 
 namespace WebApp.Services;
 
@@ -91,15 +92,41 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory)
 			.Where(g => g.ChildOrganizationId == organizationId && g.AccessLevel == AccessLevel.Administrative)
 			.Select(g => g.ParentOrganizationId);
 
+		// An assignment's level is its own (Member, Officer, Admin) or its
+		// role's: a premade role or one of the group's own (md/Roles.md).
 		var roles = await db.OrganizationRoles
-			.Where(r => r.SiteUserId == siteUserId && r.Role != null
-				&& (r.OrganizationId == organizationId
-					|| (grantingParents.Contains(r.OrganizationId) && r.Role >= SiteRole.SiteAdmin)))
-			.Select(r => new { r.OrganizationId, Role = r.Role!.Value })
+			.Where(r => r.SiteUserId == siteUserId
+				&& (r.OrganizationId == organizationId || grantingParents.Contains(r.OrganizationId)))
+			.Select(r => new
+			{
+				r.OrganizationId,
+				Level = r.Role ?? (r.TypeRole != null ? (SiteRole?)r.TypeRole.AccessLevel
+					: r.CustomRole != null ? (SiteRole?)r.CustomRole.AccessLevel : null),
+			})
 			.ToListAsync(cancellationToken);
 
-		var effective = roles.Select(r => r.OrganizationId == organizationId ? r.Role : SiteRole.SiteAdmin).ToList();
+		var effective = roles
+			.Where(r => r.Level is not null)
+			.Where(r => r.OrganizationId == organizationId || r.Level >= SiteRole.SiteAdmin)
+			.Select(r => r.OrganizationId == organizationId ? r.Level!.Value : SiteRole.SiteAdmin)
+			.ToList();
 		return effective.Count > 0 ? effective.Max() : SiteRole.Viewer;
+	}
+
+	// The actions (tools' permission keys) a person's roles in this
+	// Organization give them, beyond what their access level brings. Only
+	// the group's own assignments count: a parent's admins reach a child
+	// through a grant as admins, not with their roles' actions.
+	public async Task<IReadOnlySet<string>> ActionsInOrganizationAsync(string identityUserId, Guid organizationId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+
+		var lists = await db.OrganizationRoles
+			.Where(r => r.OrganizationId == organizationId && r.SiteUser.IdentityUserId == identityUserId)
+			.Select(r => r.TypeRole != null ? r.TypeRole.Actions : r.CustomRole != null ? r.CustomRole.Actions : null)
+			.ToListAsync(cancellationToken);
+
+		return lists.SelectMany(RoleActions.Parse).ToHashSet(StringComparer.Ordinal);
 	}
 
 	// Dashboard/admin surfaces gate sections on privilege, not exact match. A

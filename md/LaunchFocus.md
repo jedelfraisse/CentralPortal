@@ -471,6 +471,126 @@ built:
 4. Talk to one real union local or workplace committee before building anything
    for them, as Luxford PTA is the real first user for the PTA side.
 
+## Roles by Organization Type, and a Roles page that lists roles
+
+_Captured 2026-12-15 from the inbox. **Built 2026-12-15, type-level premade roles only; how it works now: [Roles.md](Roles.md).** The notes below are the design discussion._
+
+**Jonathan's note:** "Let's look at Roles & Permissions. I don't think it
+should be a user list; I think we should list the roles that we have set up.
+The roles & permissions assigned to a person are on the user list. I know we
+are going to have global roles, but are we going to have org type level roles
+as well?"
+
+**What exists today:**
+
+| Layer | Where | Examples |
+|---|---|---|
+| **Global roles** | `PlatformRole` | Global Admin (every site), Portal admin (the Portal only) |
+| **Access levels** in a group | `SiteRole` on `OrganizationRole` | Viewer, Member, Officer, Admin |
+| **A group's own role names** | `CustomRole`, `BoardPosition` (per Organization) | "Treasurer", "Den Leader". In the model, but no page uses them and no rows exist yet. |
+| **Tool permissions** | each tool's manifest | `EventHub.View` (Officer and up), `EventHub.Manage` (Admin) |
+
+**Claude's answer: yes, roles at the Organization Type level, but as role
+names, never as people.**
+
+- **A type defines its roles once** (part of its package,
+  md/OrganizationTypes.md): PTA has President, Vice President, Secretary,
+  Treasurer; Scouts has Scoutmaster and Den Leader; a Labor union has President,
+  Steward and Recording Secretary. Each role says which **access level** it
+  carries (Treasurer → Officer, President → Admin) and whether it's an
+  **elected board position**. Every PTA then has the same roles without setting
+  them up, and the type's processes (§0b) can name them ("the Treasurer files
+  the 990 by…").
+- **People are given roles in their own group**, never "in the type". Nobody is
+  "Treasurer of PTA"; they're Treasurer of Luxford PTA for 2026-2027. That keeps
+  the rule that nothing cascades between groups (§1a).
+- **A group can still add its own** (a "Spirit Night Chair") as today's
+  `CustomRole`, which only that group sees.
+- **Merge board positions into roles.** A board position is just a role marked
+  "elected", so `BoardPosition` can go before anything uses it. Also, a role's
+  *name* shouldn't depend on the school year (today `CustomRole` has one); the
+  *assignment* is what has a year.
+- **Tool permissions stay keyed to access levels** for now. Later a type's role
+  could grant one extra key ("Treasurer gets `Dues.Manage`") without changing
+  tool code.
+
+**The Roles & Permissions page then lists roles, not people:**
+
+1. **Global roles**: Global Admin and Portal admin, what each can do, and who
+   holds them (a short list worth seeing in one place).
+2. **Access levels**: Viewer, Member, Officer, Admin, what each can do, and
+   which tool permissions each unlocks (read from the tools' manifests).
+3. **Roles by Organization Type**: each type's roles, their access level, and
+   how many people hold each. Edited on the type's page (a Roles tab), copied
+   from live with the rest of the type.
+4. **Groups' own roles**: the custom ones groups added, for a quick look.
+
+Who holds what stays on the User Directory pop-up (per person) and, later, on
+each Organization's page (per group).
+
+### How code accounts for roles (asked 2026-12-15)
+
+**Code never names a role.** No `if (role == "Treasurer")` anywhere. Roles are
+data in the type's package, and rules point at them by a stable **role Key**,
+the same way Copy from live matches types and tools by Key.
+
+- **A type role:** `Key` (letters and digits, never changed, e.g. `Treasurer`),
+  `Name` (what people read, can be renamed to "Finance Officer" without breaking
+  anything), `AccessLevel` (`SiteRole`), `IsElected`, `SortOrder`.
+- **An assignment** (`OrganizationRole`) points at a type role or at one of the
+  group's own roles, plus the person and the cycle, as today.
+- **A rule** (the §0b milestones, when built) stores role Keys as plain data:
+  owner `Treasurer`, backup `President`, "remind 14 days before", "tell the
+  `Secretary` when done". Copy from live brings a type's roles before its rules,
+  and saving or copying a rule that names a role the type doesn't have is
+  flagged, like the tools' code warning.
+
+**Three questions code asks, each answered one way:**
+
+| Question | How code answers it |
+|---|---|
+| **Can this person do X?** | Access level and permission keys only (`SiteRoleResolver`, `IToolAccess`), as now. A role grants access through its `AccessLevel`, and later through extra permission keys a type gives it ("Treasurer gets `Dues.Manage`"). |
+| **Who should do X, or be told about it?** | One service resolves a role Key for a group and cycle: "who is `Treasurer` of Luxford PTA for 2026-2027?" Rules, reminders and dashboards all ask it. |
+| **What do we call it?** | The role's `Name` from the type's data, never a string in code. |
+
+**When nobody holds the role:** the step shows "No Treasurer yet", and reminders
+fall back to the rule's backup role, then the group's Admins. They never go up
+to a parent group unless a `ParentAccessGrant` says so (§0b escalation).
+
+**Tools** work for every type, so they can't know a type's role names. A tool
+declares permission keys (as now), and each type decides which of its roles
+gets them. The tool's code only ever checks keys.
+
+**Example: a new "Check-in person" role.** Code defines *actions*; data
+defines *roles*. Check-in is an action, so the tool that does it declares a
+permission key in its manifest (`EventHub.CheckIn`, next to today's
+`EventHub.View` and `EventHub.Manage`) and its check-in page checks that key.
+That is written once. The role is then pure data: add "Check-in person", tick
+`EventHub.CheckIn`, assign people. No code knows the role exists, and a group
+can name it "Door greeter" and it still works. Code is only needed when the
+action itself is new (no key does it yet), never to add a role.
+
+**The user's model (2026-12-15), which this design follows:**
+1. A group signs up and turns on a Website and tools.
+2. The Website and each tool come with **actions** (permission keys), each
+   from the part that does it: editing pages is the Website's (its CMS pages),
+   posting news is the News tool's.
+3. **People only get actions through roles.** No actions given straight to a
+   person: a role outlives the person at handoff.
+4. We ship **premade roles** per type (PTA President, Treasurer…) with the
+   actions we think fit, and add to them as tools are built.
+5. **Premade roles are read-only.** A group uses one as is, doesn't use it, or
+   **copies it** into its own custom role and changes the copy.
+6. **A copy remembers its premade role.** When the premade one changes later
+   (a new tool adds an action), the copy shows "Copied from the premade
+   President. Since then the premade role changed: + Post news. Copy these
+   changes over?" The group picks which to take; nothing changes on its own.
+
+**A group's own roles** (a "Spirit Night Chair") aren't in the type, so a
+type's rules can't name them. A group can hand a step to one of its own roles
+on its own copy of the step (§0b: instantiated per Organization per cycle,
+recording the owner).
+
 ## Future idea: Funding Central Portal
 
 _Captured 2026-12-05. Post-launch; needs more research before any decision._
