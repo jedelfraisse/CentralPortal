@@ -35,6 +35,44 @@ public class UserModerationService(IDbContextFactory<AppDbContext> dbFactory, Us
 			.ToListAsync(cancellationToken);
 	}
 
+	// One page of banned emails, newest first, optionally narrowed to emails
+	// containing the search text. Returns the page and the total.
+	public async Task<(List<BannedEmail> Bans, int Total)> GetBannedEmailsPageAsync(
+		string? search, int page, int pageSize, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var query = db.BannedEmails.AsQueryable();
+		if (!string.IsNullOrWhiteSpace(search))
+		{
+			var text = search.Trim().ToLowerInvariant();
+			query = query.Where(b => b.Email.Contains(text));
+		}
+		var total = await query.CountAsync(cancellationToken);
+		var skip = (Math.Max(page, 1) - 1) * pageSize;
+
+		// SQLite (the tests' database) can't sort by DateTimeOffset, so sort
+		// there in memory; SQL Server sorts and pages in the query.
+		if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+			return ((await query.ToListAsync(cancellationToken))
+				.OrderByDescending(b => b.BannedAtUtc).ThenBy(b => b.Email)
+				.Skip(skip).Take(pageSize).ToList(), total);
+
+		var bans = await query
+			.OrderByDescending(b => b.BannedAtUtc).ThenBy(b => b.Email)
+			.Skip(skip)
+			.Take(pageSize)
+			.ToListAsync(cancellationToken);
+		return (bans, total);
+	}
+
+	// Which of these emails are banned (for the Banned badge on one page of users).
+	public async Task<HashSet<string>> GetBannedAmongAsync(IEnumerable<string> emails, CancellationToken cancellationToken = default)
+	{
+		var normalized = emails.Select(e => e.Trim().ToLowerInvariant()).Distinct().ToList();
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		return (await db.BannedEmails.Where(b => normalized.Contains(b.Email)).Select(b => b.Email).ToListAsync(cancellationToken)).ToHashSet();
+	}
+
 	public async Task BanEmailAsync(string email, string? bannedByUserId, string? reason = null, CancellationToken cancellationToken = default)
 	{
 		var normalizedEmail = Normalize(email);

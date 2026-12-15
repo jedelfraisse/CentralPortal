@@ -201,6 +201,40 @@ public class DashboardService(IDbContextFactory<AppDbContext> dbFactory)
 			.ToListAsync(cancellationToken);
 	}
 
+	// One page of the User Directory, by email, optionally narrowed to an email
+	// or display name containing the search text. Returns the page and the total.
+	public async Task<(List<UserSummary> Users, int Total)> GetUsersPageAsync(
+		string? search, int page, int pageSize, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+
+		var query = db.Users.AsQueryable();
+		if (!string.IsNullOrWhiteSpace(search))
+		{
+			var text = search.Trim();
+			query = query.Where(u => (u.Email ?? "").Contains(text)
+				|| db.SiteUsers.Any(su => su.IdentityUserId == u.Id && su.DisplayName.Contains(text)));
+		}
+
+		var total = await query.CountAsync(cancellationToken);
+		var users = await query
+			.OrderBy(u => u.Email)
+			.Skip((Math.Max(page, 1) - 1) * pageSize)
+			.Take(pageSize)
+			.Select(u => new UserSummary(
+				u.Id,
+				u.Email ?? "",
+				db.SiteUsers.Where(su => su.IdentityUserId == u.Id).Select(su => su.DisplayName).FirstOrDefault() ?? "",
+				u.EmailConfirmed,
+				u.FirstLoginUtc,
+				u.LastLoginUtc,
+				u.LastLoginSiteId,
+				db.Sites.Where(s => s.Id == u.LastLoginSiteId).Select(s => s.SiteName).FirstOrDefault(),
+				u.LoginCount))
+			.ToListAsync(cancellationToken);
+		return (users, total);
+	}
+
 	public async Task<List<RoleAssignmentSummary>> GetAllRoleAssignmentsAsync(CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);

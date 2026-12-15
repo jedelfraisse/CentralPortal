@@ -1,0 +1,174 @@
+@page "/globaladmin/identity/banned-emails"
+@* Questions this page answers:
+   - Which email addresses can't sign in, since when, and why?
+   - How do I ban an address (with or without an account), or lift a ban?
+   - How do I find one address in a long list?
+   Global Admins (SuperAdmin) only. Banning someone who has an account can
+   also be done from the User Directory. *@
+@layout IdentityAccessLayout
+@using System.Security.Claims
+@using SiteEngine.Data
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject UserModerationService UserModeration
+@inject SiteRoleResolver SiteRoleResolver
+
+<PageTitle>Banned Emails — Global Admin</PageTitle>
+
+<AdminPageHeader Title="Banned Emails"
+                 Description="A ban blocks an email address from signing in at all, including creating a new account, whether or not it has one now. Deleting a banned user's account doesn't lift the ban." />
+
+@if (!_loaded)
+{
+    <p class="text-muted">Loading...</p>
+}
+else if (!_isSuperAdmin)
+{
+    <div class="alert alert-secondary">Only Global Admins can see and change banned emails.</div>
+}
+else
+{
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h6 class="card-title">Ban an email</h6>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label" for="ban-email">Email to ban</label>
+                    <input id="ban-email" class="form-control" @bind="_newBanEmail" @bind:event="oninput" placeholder="someone@example.com" />
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="ban-reason">Reason (optional)</label>
+                    <input id="ban-reason" class="form-control" @bind="_newBanReason" placeholder="Spam sign-ups" />
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-warning w-100" disabled="@(_busy || string.IsNullOrWhiteSpace(_newBanEmail))" @onclick="BanAsync">Ban Email</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-end gap-3 mb-2">
+        <div style="min-width: 280px;">
+            <label class="form-label small mb-1" for="ban-search">Find a banned email</label>
+            <input id="ban-search" class="form-control form-control-sm" type="search" placeholder="example.com"
+                   @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
+        </div>
+        <span class="small text-muted mb-1">@_total banned@(string.IsNullOrWhiteSpace(_search) ? "" : " found")</span>
+    </div>
+
+    <div class="table-responsive mb-2">
+        <table class="table table-sm">
+            <thead><tr><th>Email</th><th>Banned</th><th>Reason</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var b in _bans)
+                {
+                    <tr>
+                        <td>@b.Email</td>
+                        <td>@FormatDate(b.BannedAtUtc)</td>
+                        <td>@(string.IsNullOrWhiteSpace(b.Reason) ? "—" : b.Reason)</td>
+                        <td class="text-end"><button class="btn btn-sm btn-outline-secondary" disabled="@_busy" @onclick="() => UnbanAsync(b.Email)">Unban</button></td>
+                    </tr>
+                }
+                @if (_bans.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-muted">@(string.IsNullOrWhiteSpace(_search) ? "No banned emails." : "None match.")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <Pager TotalCount="_total" PageSize="PageSize" Page="_page" PageChanged="GoToPageAsync" Label="Banned email pages" />
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private const int PageSize = 25;
+
+    private bool _loaded;
+    private bool _isSuperAdmin;
+    private string _actingUserId = "";
+    private bool _busy;
+    private string? _error;
+
+    private List<BannedEmail> _bans = new();
+    private int _total;
+    private int _page = 1;
+    private string _search = "";
+
+    private string _newBanEmail = "";
+    private string? _newBanReason;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        _actingUserId = user?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        _isSuperAdmin = !string.IsNullOrEmpty(_actingUserId)
+            && await SiteRoleResolver.ResolveAsync(_actingUserId, SeedData.DefaultPortalSiteId) == SiteRole.SuperAdmin;
+
+        if (_isSuperAdmin)
+            await LoadAsync();
+        _loaded = true;
+    }
+
+    private async Task LoadAsync()
+    {
+        (_bans, _total) = await UserModeration.GetBannedEmailsPageAsync(_search, _page, PageSize);
+        // Unbanned the last one on the last page: step back a page.
+        if (_bans.Count == 0 && _page > 1)
+        {
+            _page = Math.Max(1, (_total + PageSize - 1) / PageSize);
+            (_bans, _total) = await UserModeration.GetBannedEmailsPageAsync(_search, _page, PageSize);
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _page = page;
+        await LoadAsync();
+    }
+
+    private async Task BanAsync() => await RunAsync(async () =>
+    {
+        await UserModeration.BanEmailAsync(_newBanEmail, _actingUserId, _newBanReason);
+        _newBanEmail = "";
+        _newBanReason = null;
+        _page = 1;
+    });
+
+    private async Task UnbanAsync(string email) => await RunAsync(() => UserModeration.UnbanEmailAsync(email));
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string FormatDate(DateTimeOffset? value) =>
+        value?.ToLocalTime().ToString("MMM d, yyyy h:mm tt") ?? "Never";
+}

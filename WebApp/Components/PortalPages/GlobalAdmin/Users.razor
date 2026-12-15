@@ -2,7 +2,10 @@
 @* Questions this page answers:
    - Who has an account on the portal?
    - What roles and recent activity does each user have?
-   - How do I ban, unban or delete a user? *@
+   - How do I find someone in a long list?
+   - How do I ban, unban or delete a user?
+   Banned emails (including ones with no account) are on their own page,
+   /globaladmin/identity/banned-emails. *@
 @layout IdentityAccessLayout
 @using System.Security.Claims
 @using SiteEngine.Data
@@ -15,15 +18,28 @@
 
 <PageTitle>User Directory — Global Admin</PageTitle>
 
-<AdminPageHeader Title="User Directory" Description="Everyone with an account, and the communities they belong to." />
+<AdminPageHeader Title="User Directory" Description="Everyone with an account, and the communities they belong to.">
+    @if (_isSuperAdmin)
+    {
+        <a class="btn btn-outline-secondary btn-sm" href="/globaladmin/identity/banned-emails">Banned emails</a>
+    }
+</AdminPageHeader>
 
 @if (_actionError is not null)
 {
     <div class="alert alert-danger">@_actionError</div>
 }
 
-<h6>All Users</h6>
-<div class="table-responsive mb-3">
+<div class="d-flex flex-wrap align-items-end gap-3 mb-2">
+    <div style="min-width: 280px;">
+        <label class="form-label small mb-1" for="user-search">Find a user (email or name)</label>
+        <input id="user-search" class="form-control form-control-sm" type="search" placeholder="jordan@example.com"
+               @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
+    </div>
+    <span class="small text-muted mb-1">@_total user@(_total == 1 ? "" : "s")@(string.IsNullOrWhiteSpace(_search) ? "" : " found")</span>
+</div>
+
+<div class="table-responsive mb-2">
     <table class="table table-sm table-hover">
         <thead>
             <tr>
@@ -86,10 +102,14 @@
             }
             @if (_users.Count == 0)
             {
-                <tr><td colspan="8" class="text-muted">None yet.</td></tr>
+                <tr><td colspan="8" class="text-muted">@(string.IsNullOrWhiteSpace(_search) ? "None yet." : "No one matches.")</td></tr>
             }
         </tbody>
     </table>
+</div>
+
+<div class="mb-4">
+    <Pager TotalCount="_total" PageSize="PageSize" Page="_page" PageChanged="GoToPageAsync" Label="User pages" />
 </div>
 
 @if (_selectedUser is not null)
@@ -162,60 +182,15 @@
     </div>
 }
 
-@if (_isSuperAdmin)
-{
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <h6 class="card-title">Banned Emails</h6>
-            <p class="card-text text-muted">
-                A ban blocks an email address from signing in at all — including creating a brand-new
-                account — whether or not it currently has one. Deleting a banned user's account above
-                does not lift the ban.
-            </p>
-
-            <div class="table-responsive mb-3">
-                <table class="table table-sm">
-                    <thead><tr><th>Email</th><th>Banned</th><th>Reason</th><th></th></tr></thead>
-                    <tbody>
-                        @foreach (var b in _bannedList)
-                        {
-                            <tr>
-                                <td>@b.Email</td>
-                                <td>@FormatDate(b.BannedAtUtc)</td>
-                                <td>@(string.IsNullOrWhiteSpace(b.Reason) ? "—" : b.Reason)</td>
-                                <td><button class="btn btn-sm btn-outline-secondary" disabled="@_busy" @onclick="() => UnbanAsync(b.Email)">Unban</button></td>
-                            </tr>
-                        }
-                        @if (_bannedList.Count == 0)
-                        {
-                            <tr><td colspan="4" class="text-muted">No banned emails.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="row g-2 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label">Email to ban</label>
-                    <input class="form-control" @bind="_newBanEmail" placeholder="someone@example.com" />
-                </div>
-                <div class="col-md-5">
-                    <label class="form-label">Reason (optional)</label>
-                    <input class="form-control" @bind="_newBanReason" />
-                </div>
-                <div class="col-md-3">
-                    <button class="btn btn-warning w-100" disabled="@(_busy || string.IsNullOrWhiteSpace(_newBanEmail))" @onclick="BanNewEmailAsync">Ban Email</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
+    private const int PageSize = 25;
+
     private List<UserSummary> _users = new();
-    private List<BannedEmail> _bannedList = new();
+    private int _total;
+    private int _page = 1;
+    private string _search = "";
     private HashSet<string> _bannedEmails = new();
 
     private UserSummary? _selectedUser;
@@ -229,9 +204,6 @@
     private string? _actionError;
 
     private (string UserId, string Email, bool IsDelete)? _pendingAction;
-
-    private string _newBanEmail = "";
-    private string? _newBanReason;
 
     protected override async Task OnInitializedAsync()
     {
@@ -249,13 +221,30 @@
 
     private async Task LoadAsync()
     {
-        _users = await DashboardService.GetAllUsersAsync();
+        (_users, _total) = await DashboardService.GetUsersPageAsync(_search, _page, PageSize);
+        // Deleted the last user on the last page: step back a page.
+        if (_users.Count == 0 && _page > 1)
+        {
+            _page = Math.Max(1, (_total + PageSize - 1) / PageSize);
+            (_users, _total) = await DashboardService.GetUsersPageAsync(_search, _page, PageSize);
+        }
 
         if (_isSuperAdmin)
-        {
-            _bannedList = await UserModeration.GetBannedEmailsAsync();
-            _bannedEmails = _bannedList.Select(b => b.Email).ToHashSet();
-        }
+            _bannedEmails = await UserModeration.GetBannedAmongAsync(_users.Select(u => u.Email));
+    }
+
+    private async Task SearchAsync()
+    {
+        _page = 1;
+        ClearSelectedUser();
+        await LoadAsync();
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _page = page;
+        ClearSelectedUser();
+        await LoadAsync();
     }
 
     private async Task SelectUserAsync(UserSummary u)
@@ -336,30 +325,6 @@
         try
         {
             await UserModeration.UnbanEmailAsync(email);
-            await LoadAsync();
-        }
-        catch (Exception ex)
-        {
-            _actionError = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    private async Task BanNewEmailAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_newBanEmail))
-            return;
-
-        _busy = true;
-        _actionError = null;
-        try
-        {
-            await UserModeration.BanEmailAsync(_newBanEmail, _actingUserId, _newBanReason);
-            _newBanEmail = "";
-            _newBanReason = null;
             await LoadAsync();
         }
         catch (Exception ex)
