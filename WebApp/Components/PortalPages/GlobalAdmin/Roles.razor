@@ -1,132 +1,44 @@
 @page "/globaladmin/identity/roles"
 @* Questions this page answers:
-   - Which roles are set up: on Central Portal itself, premade for each type, and groups' own?
-   - What does each access level bring, and what actions can a role add?
-   - Which groups have made their own roles, and are any copies behind their premade role?
-   Who holds a role is on the User Directory (per person) and each group's Roles tab (md/Roles.md). *@
+   - Which roles run Central Portal itself, and what can each do?
+   - Where are the roles for groups set up?
+   Groups' roles live with their type and group, not here, so this page stays
+   short as tools and groups grow (md/Roles.md). Who holds a role is on the
+   User Directory. *@
 @layout IdentityAccessLayout
-@using SiteEngine.Enums
 @using WebApp.Services
 @inject RoleService RoleService
 
 <PageTitle>Roles &amp; Permissions — Global Admin</PageTitle>
 
 <AdminPageHeader Title="Roles & Permissions"
-                 Description="The roles that are set up and what each can do. Who holds them is on the User Directory and each group's Roles tab." />
+                 Description="The roles that run Central Portal itself. Who holds them is on the User Directory." />
 
-@if (_overview is null)
+@if (_platform is null)
 {
     <p class="text-muted">Loading...</p>
 }
 else
 {
-    <h6>On Central Portal</h6>
     <table class="table table-sm mb-4" style="max-width: 720px;">
         <thead><tr><th>Role</th><th>What it can do</th><th>People</th></tr></thead>
         <tbody>
-            <tr><td>Global Admin</td><td>Everything, on Central Portal and as an admin on every group's site.</td><td>@_overview.GlobalAdmins</td></tr>
-            <tr><td>Portal admin</td><td>Central Portal's own admin pages; nothing on groups' sites.</td><td>@_overview.PortalAdmins</td></tr>
+            <tr><td>Global Admin</td><td>Everything, on Central Portal and as an admin on every group's site.</td><td>@_platform.GlobalAdmins</td></tr>
+            <tr><td>Portal admin</td><td>Central Portal's own admin pages; nothing on groups' sites.</td><td>@_platform.PortalAdmins</td></tr>
         </tbody>
     </table>
 
-    <h6>Access levels in a group</h6>
-    <p class="text-muted small" style="max-width: 720px;">
-        Every role in a group has one of these levels. The level decides what the person sees and brings the actions
-        listed here; a role can add more. A level can also be given on its own, without a role.
-    </p>
-    <table class="table table-sm mb-4" style="max-width: 720px;">
-        <thead><tr><th>Level</th><th>Actions it brings</th></tr></thead>
-        <tbody>
-            @foreach (var level in RoleService.Levels)
-            {
-                <tr>
-                    <td>@RoleService.LevelName(level)</td>
-                    <td class="small"><RoleActionList Actions="@RoleService.ActionsForLevel(level).Select(a => a.Key).ToList()" Empty="None from tools yet" /></td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
-    <h6>Actions</h6>
-    <p class="text-muted small" style="max-width: 720px;">
-        Each tool declares what can be done in it; that's the only part that's code. Roles are made of these.
-        Website actions arrive with its page editor; until then, editing a site is its Admins' job.
-    </p>
-    <table class="table table-sm mb-4" style="max-width: 720px;">
-        <thead><tr><th>Tool</th><th>Action</th><th>Key</th><th>Comes with</th></tr></thead>
-        <tbody>
-            @foreach (var a in RoleService.Actions())
-            {
-                <tr><td>@a.ToolDisplayName</td><td>@a.Description</td><td><code>@a.Key</code></td><td>@RoleService.LevelName(a.MinimumRole)</td></tr>
-            }
-        </tbody>
-    </table>
-
-    <h6>Premade roles by type</h6>
-    <p class="text-muted small" style="max-width: 720px;">Change these on the type's Roles tab. Groups can use them, ignore them or copy and change them.</p>
-    @foreach (var type in _overview.ByType)
-    {
-        <div class="mb-3">
-            <div class="fw-semibold"><a href="/globaladmin/organizations/types/@type.TypeId">@type.TypeName</a></div>
-            @if (type.Roles.Count == 0)
-            {
-                <div class="small text-muted">No premade roles.</div>
-            }
-            else
-            {
-                <table class="table table-sm mb-0">
-                    <thead><tr><th>Role</th><th>Level</th><th>Adds</th><th>Held by</th></tr></thead>
-                    <tbody>
-                        @foreach (var r in type.Roles)
-                        {
-                            <tr>
-                                <td>@r.Name <code class="small ms-1">@r.Key</code></td>
-                                <td>@RoleService.LevelName(r.AccessLevel)</td>
-                                <td class="small"><RoleActionList Actions="r.Actions" /></td>
-                                <td>@r.HolderCount</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-        </div>
-    }
-
-    <h6 class="mt-4">Groups' own roles</h6>
-    @if (_overview.GroupRoles.Count == 0)
-    {
-        <p class="text-muted small">No group has made its own role yet.</p>
-    }
-    else
-    {
-        <table class="table table-sm">
-            <thead><tr><th>Group</th><th>Role</th><th>Level</th><th>Adds</th><th>Held by</th></tr></thead>
-            <tbody>
-                @foreach (var g in _overview.GroupRoles)
-                {
-                    <tr>
-                        <td><a href="/globaladmin/organizations/list/@g.OrganizationId?tab=roles">@g.OrganizationName</a></td>
-                        <td>
-                            @g.Role.Name
-                            @if (g.Role.CopiedFromName is not null)
-                            {
-                                <div class="small text-muted">
-                                    copy of the premade @g.Role.CopiedFromName@(g.Role.Changes is { Any: true } ? "; the premade role has changed since" : "")
-                                </div>
-                            }
-                        </td>
-                        <td>@RoleService.LevelName(g.Role.AccessLevel)</td>
-                        <td class="small"><RoleActionList Actions="g.Role.Actions" /></td>
-                        <td>@g.Role.HolderCount</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
+    <h6>Roles in groups</h6>
+    <ul class="small" style="max-width: 720px;">
+        <li><strong>Premade roles</strong> come with each kind of group: see the <strong>Roles</strong> tab on its
+            <a href="/globaladmin/organizations">Organization Type</a>.</li>
+        <li><strong>A group's own roles</strong>, and who holds which role, are on the <strong>Roles</strong> tab of the
+            group under <a href="/globaladmin/organizations/list">Organizations</a>.</li>
+    </ul>
 }
 
 @code {
-    private RoleService.Overview? _overview;
+    private RoleService.PlatformRoleCounts? _platform;
 
-    protected override async Task OnInitializedAsync() => _overview = await RoleService.GetOverviewAsync();
+    protected override async Task OnInitializedAsync() => _platform = await RoleService.GetPlatformRoleCountsAsync();
 }

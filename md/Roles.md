@@ -59,10 +59,11 @@ roles in every group are on the User Directory pop-up.
 
 ## Global Admin → Roles & Permissions
 
-Lists the roles that are set up: Central Portal's own (Global Admin, Portal
-admin), the access levels and what each brings, every action, premade roles
-by type and groups' own roles (marking copies whose premade role has
-changed). It doesn't list people.
+Only Central Portal's own roles (Global Admin, Portal admin) and how many
+people hold each, with pointers to where groups' roles live. Premade roles
+stay on each type's Roles tab and groups' own roles on each group's Roles
+tab, so this page stays short however many tools and groups there are. The
+actions each level brings show in the role form ("comes with Officer").
 
 ## Still to come
 

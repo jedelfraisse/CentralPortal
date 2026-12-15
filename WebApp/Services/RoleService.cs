@@ -444,42 +444,19 @@ public class RoleService(IDbContextFactory<AppDbContext> dbFactory, ToolRegistry
 	}
 
 	// ------------------------------------------------------------------
-	// Overview (Global Admin → Roles & Permissions)
+	// Central Portal's own roles (Global Admin → Roles & Permissions).
+	// Groups' roles are on their type's and group's Roles tabs instead.
 	// ------------------------------------------------------------------
 
-	public sealed record TypeRoles(int TypeId, string TypeName, List<RoleView> Roles);
+	public sealed record PlatformRoleCounts(int GlobalAdmins, int PortalAdmins);
 
-	public sealed record GroupRoleView(Guid OrganizationId, string OrganizationName, OwnRoleView Role);
-
-	public sealed record Overview(int GlobalAdmins, int PortalAdmins, List<TypeRoles> ByType, List<GroupRoleView> GroupRoles);
-
-	public async Task<Overview> GetOverviewAsync(CancellationToken ct = default)
+	public async Task<PlatformRoleCounts> GetPlatformRoleCountsAsync(CancellationToken ct = default)
 	{
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
-		var platform = await db.PlatformRoles.GroupBy(r => r.Role).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
-
-		var types = await db.OrganizationTypes.AsNoTracking().OrderBy(t => t.SortOrder).ThenBy(t => t.Name)
-			.Select(t => new { t.Id, t.Name }).ToListAsync(ct);
-		var byType = new List<TypeRoles>();
-		foreach (var t in types)
-			byType.Add(new TypeRoles(t.Id, t.Name, await GetTypeRolesAsync(t.Id, ct)));
-
-		var orgIds = await db.CustomRoles.Select(r => r.OrganizationId).Distinct().ToListAsync(ct);
-		var names = await db.Organizations.Where(o => orgIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.Name, ct);
-		var groupRoles = new List<GroupRoleView>();
-		foreach (var orgId in orgIds)
-		{
-			var roles = await GetOrganizationRolesAsync(orgId, ct);
-			if (roles is null)
-				continue;
-			groupRoles.AddRange(roles.Own.Select(r => new GroupRoleView(orgId, names.GetValueOrDefault(orgId) ?? "", r)));
-		}
-
-		return new Overview(
-			platform.FirstOrDefault(p => p.Key == SiteRole.SuperAdmin)?.Count ?? 0,
-			platform.FirstOrDefault(p => p.Key == SiteRole.SiteAdmin)?.Count ?? 0,
-			byType,
-			groupRoles.OrderBy(g => g.OrganizationName).ThenBy(g => g.Role.Name).ToList());
+		var counts = await db.PlatformRoles.GroupBy(r => r.Role).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+		return new PlatformRoleCounts(
+			counts.FirstOrDefault(c => c.Key == SiteRole.SuperAdmin)?.Count ?? 0,
+			counts.FirstOrDefault(c => c.Key == SiteRole.SiteAdmin)?.Count ?? 0);
 	}
 
 	private static RoleView View(TypeRole r, int holders) =>
