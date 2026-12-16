@@ -23,9 +23,21 @@
     }
     else
     {
-        <PageHero Compact="true" Eyebrow="@SiteContext.CurrentSite?.SiteName" Title="@Title">
-            <Subtitle>@Subtitle</Subtitle>
-        </PageHero>
+        @* A slim band like the home page's: the masthead already says whose site this is. *@
+        <section class="op-hero">
+            <div>
+                @if (Back is { } back)
+                {
+                    <a class="op-back" href="@back.Href">&larr; @back.Text</a>
+                }
+                <h1>@Title</h1>
+                @if (!string.IsNullOrWhiteSpace(Subtitle))
+                {
+                    <p class="op-lead">@Subtitle</p>
+                }
+            </div>
+            @Actions
+        </section>
 
         @ChildContent
 
@@ -60,6 +72,12 @@
 
     // Real content, as each page gets built.
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // Where "back" goes, e.g. a page's section: ("/good-to-know", "Good to Know").
+    [Parameter] public (string Href, string Text)? Back { get; set; }
+
+    // Buttons on the band's right, e.g. "Edit this page" for editors.
+    [Parameter] public RenderFragment? Actions { get; set; }
 
     // Placeholder cards until then.
     [Parameter] public IReadOnlyList<PlannedItem> Planned { get; set; } = [];

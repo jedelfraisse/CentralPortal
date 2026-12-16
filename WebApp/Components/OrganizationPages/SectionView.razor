@@ -1,0 +1,216 @@
+@page "/{SectionSlug}"
+@page "/{SectionSlug}/{PageSlug}"
+@* Questions this page answers:
+   - (A section) What's in this part of the site: Good to Know, Sports, Clubs?
+   - (A page) The answer itself: the hours, the dress code, the soccer season.
+   Every section of pages a group's admins set up (SiteSection), and each of
+   its pages (SitePage), including Members (members only). Literal routes
+   (/login, /news, /admin) always win over these, and a section can't take
+   one of their addresses (SiteAddresses). Anything else is "not found",
+   answered with a 404. *@
+@using System.Security.Claims
+@using SiteEngine.Enums
+@using SiteEngine.Tools
+@using WebApp.Services
+@inject SiteContext SiteContext
+@inject SiteMenuService Menu
+@inject SiteRoleResolver SiteRoleResolver
+@inject FastInfoService FastInfoService
+@inject IToolAccess ToolAccess
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+@inject IHttpContextAccessor Http
+
+@if (!_loaded)
+{
+    return;
+}
+
+@if (_isPortal)
+{
+    <div class="cp-page">
+        <PageHero Title="Page not found">
+            <Subtitle>There's no page at this address.</Subtitle>
+            <ChildContent>
+                <a class="cp-btn cp-btn-accent" href="/">Go to the home page</a>
+            </ChildContent>
+        </PageHero>
+    </div>
+}
+else if (_section is null || (_page is null && PageSlug is not null))
+{
+    <OrganizationPage Title="Page not found">
+        <section class="cp-panel">
+            <p class="cp-section-lead">There's no page at this address. It may have moved.</p>
+            <a class="cp-btn cp-btn-navy" href="/">Go to the home page</a>
+        </section>
+    </OrganizationPage>
+}
+else if (_membersOnly && !_isMember)
+{
+    <OrganizationPage Title="@_section.Title">
+        <section class="cp-panel cp-panel-butter">
+            <h2 class="cp-section-title">This is for members</h2>
+            @if (_signedIn)
+            {
+                <p class="cp-section-lead">You're signed in, but not listed as a member here yet. If you've joined, ask the group to add you.</p>
+            }
+            else
+            {
+                <p class="cp-section-lead">Log in to see what's here.</p>
+                <a class="cp-btn cp-btn-navy" href="/login">Log in</a>
+            }
+        </section>
+    </OrganizationPage>
+}
+else if (_page is not null)
+{
+    <OrganizationPage Title="@_page.Title" Back="@((SiteMenuService.HrefOf(_section), _section.Title))">
+        <Actions>
+            @if (_canEdit)
+            {
+                <a class="uh-edit-link" href="/admin/pages/@_page.Id">Edit this page</a>
+            }
+        </Actions>
+        <ChildContent>
+            <article class="cp-panel page-body">
+                @((MarkupString)PageMarkdown.ToHtml(_page.Body))
+            </article>
+            @if (_page.LastReviewedOn is { } checkedOn)
+            {
+                <p class="page-checked">Last checked @checkedOn.ToString("MMMM d, yyyy")</p>
+            }
+        </ChildContent>
+    </OrganizationPage>
+}
+else
+{
+    <OrganizationPage Title="@_section.Title" Subtitle="@_section.Intro">
+        <Actions>
+            @if (_canEdit)
+            {
+                <a class="uh-edit-link" href="/admin/pages/new?section=@_section.Id">Add a page</a>
+            }
+        </Actions>
+        <ChildContent>
+            @if (_section.Key == "GetInvolved" && _info is { } info && (!string.IsNullOrWhiteSpace(info.JoinUrl) || !string.IsNullOrWhiteSpace(info.MeetingInfo)))
+            {
+                <div class="cp-grid mb-4">
+                    @if (!string.IsNullOrWhiteSpace(info.JoinUrl))
+                    {
+                        <div class="cp-card">
+                            <h2 class="h5">Join us</h2>
+                            <p>Becoming a member is the simplest way to support the group and have a say.</p>
+                            <a class="cp-btn cp-btn-navy" href="@info.JoinUrl" target="_blank" rel="noopener noreferrer">Join or donate</a>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(info.MeetingInfo))
+                    {
+                        <div class="cp-card">
+                            <h2 class="h5">Meetings</h2>
+                            <p>@info.MeetingInfo</p>
+                            <p>Everyone is welcome.</p>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (_pages.Count == 0)
+            {
+                <section class="cp-panel">
+                    <p class="cp-section-lead mb-0">Nothing here yet. Check back soon.</p>
+                </section>
+            }
+            else
+            {
+                <div class="cp-grid">
+                    @foreach (var p in _pages)
+                    {
+                        <a class="cp-card page-card" href="@SiteMenuService.HrefOf(_section, p)">
+                            <h2 class="h5">@p.Title</h2>
+                            @if (!string.IsNullOrWhiteSpace(p.Summary))
+                            {
+                                <p>@p.Summary</p>
+                            }
+                            @if (p.Visibility == ContentVisibility.Members && _section.Kind != SectionKind.Members)
+                            {
+                                <span class="cp-tag">Members</span>
+                            }
+                        </a>
+                    }
+                </div>
+            }
+        </ChildContent>
+    </OrganizationPage>
+}
+
+@code {
+    [Parameter] public string SectionSlug { get; set; } = string.Empty;
+    [Parameter] public string? PageSlug { get; set; }
+
+    private bool _loaded, _isPortal, _signedIn, _isMember, _canEdit, _membersOnly;
+    private SiteEngine.Entities.SiteSection? _section;
+    private SiteEngine.Entities.SitePage? _page;
+    private IReadOnlyList<SiteEngine.Entities.SitePage> _pages = [];
+    private GeneralInfo? _info;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loaded = false;
+        _section = null;
+        _page = null;
+        _info = null;
+        await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
+        var site = SiteContext.CurrentSite;
+        _isPortal = site is null || site.SiteType == SiteType.Portal;
+        if (_isPortal)
+        {
+            NotFound();
+            return;
+        }
+
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        _signedIn = user.Identity?.IsAuthenticated ?? false;
+        var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        _isMember = userId is not null && await SiteRoleResolver.ResolveAsync(userId, site!.Id) > SiteRole.Viewer;
+        _canEdit = _signedIn && (await ToolAccess.ForCurrentSiteAsync(WebsiteManifest.Name)).Has(WebsiteManifest.Keys.EditPages);
+
+        // Built-in sections have their own pages; a hidden one is only for its editors.
+        var section = await Menu.FindSectionAsync(site!.Id, SectionSlug);
+        if (section is null || !SiteMenuService.HoldsPages(section.Kind) || (!section.ShowInMenu && !_canEdit))
+        {
+            NotFound();
+            return;
+        }
+        _section = section;
+        _pages = SiteMenuService.VisiblePages(section, _isMember);
+
+        if (PageSlug is not null)
+        {
+            // A members-only page is found (to say it's for members), not listed.
+            _page = section.Pages.FirstOrDefault(p => string.Equals(p.Slug, PageSlug, StringComparison.OrdinalIgnoreCase));
+            _membersOnly = section.Kind == SectionKind.Members || _page?.Visibility == ContentVisibility.Members;
+            if (_page is null)
+            {
+                NotFound();
+                return;
+            }
+        }
+        else
+            _membersOnly = section.Kind == SectionKind.Members;
+
+        if (section.Key == "GetInvolved" && await FastInfoService.GetOrganizationIdForSiteAsync(site.Id) is { } orgId)
+            _info = await FastInfoService.GetGeneralInfoAsync(orgId);
+
+        _loaded = true;
+    }
+
+    // Answers 404 while the page is first drawn on the server, so a wrong
+    // address isn't mistaken for a page.
+    private void NotFound()
+    {
+        _loaded = true;
+        if (Http.HttpContext is { Response.HasStarted: false } context)
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+}

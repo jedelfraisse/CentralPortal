@@ -1,0 +1,306 @@
+@page "/admin/pages/new"
+@page "/admin/pages/{Id:guid}"
+@* Questions this page answers (a group's admin, writing a standing page):
+   - What do I write, and how do I make a heading, a list, a link, a picture or a button?
+   - What will it look like? (Preview)
+   - Which section is it in, and is it for everyone or members only?
+   - Is it still right? ("Still right today" records that someone checked)
+   Text is simple formatting (PageMarkdown): no HTML, safe links only. *@
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Forms
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using SiteEngine.Tools
+@using WebApp.Services
+@inject IToolAccess ToolAccess
+@inject SiteContext SiteContext
+@inject SiteMenuService Menu
+@inject FileUploadService Uploads
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>@(_isNew ? "Add a page" : "Edit page")</PageTitle>
+
+<div class="container py-4" style="max-width: 820px;">
+    <p class="small mb-2"><a href="/admin?tab=pages">← Menu &amp; pages</a></p>
+
+    @if (_access is null)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (!_access.Has(WebsiteManifest.Keys.EditPages) || _siteId is null)
+    {
+        <p class="text-muted">Editing the website's pages is for this group's admins.</p>
+    }
+    else if (_missing)
+    {
+        <p class="text-muted">That page no longer exists.</p>
+    }
+    else
+    {
+        <h1 class="h4">@(_isNew ? "Add a page" : $"Edit {_savedTitle}")</h1>
+        @if (!_isNew && _viewHref is not null)
+        {
+            <p class="small"><a href="@_viewHref">See it on the website</a></p>
+        }
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-danger py-2 small" role="alert">@_error</div>
+        }
+
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+                <label class="form-label fw-semibold" for="page-section">Section</label>
+                <select id="page-section" class="form-select" @bind="_form.SectionId">
+                    @foreach (var s in _sections)
+                    {
+                        <option value="@s.Id">@s.Title</option>
+                    }
+                </select>
+            </div>
+            @if (!InMembers)
+            {
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="page-who">Who sees it</label>
+                    <select id="page-who" class="form-select" @bind="_form.Visibility">
+                        <option value="@ContentVisibility.Public">Everyone</option>
+                        <option value="@ContentVisibility.Members">Members only</option>
+                    </select>
+                </div>
+            }
+            else
+            {
+                <div class="col-sm-6 d-flex align-items-end">
+                    <p class="form-text mb-2">Pages in @SectionTitle are for members only.</p>
+                </div>
+            }
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="page-title">Title</label>
+            <input id="page-title" class="form-control" maxlength="200" placeholder="Arrival and dismissal" @bind="_form.Title" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="page-summary">One-line summary</label>
+            <input id="page-summary" class="form-control" maxlength="300" placeholder="Drop-off and pick-up times and where to go" @bind="_form.Summary" />
+            <div class="form-text">Shown under the title in the section's list.</div>
+        </div>
+
+        <div class="mb-2 d-flex flex-wrap align-items-center gap-2">
+            <label class="form-label fw-semibold mb-0 me-auto" for="page-body">Text</label>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Write or preview">
+                <button type="button" class="btn @(_preview ? "btn-outline-secondary" : "btn-secondary")" @onclick="ShowWrite">Write</button>
+                <button type="button" class="btn @(_preview ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => _preview = true">Preview</button>
+            </div>
+        </div>
+
+        @if (_preview)
+        {
+            <div class="border rounded p-3 mb-3 page-body" style="min-height: 12rem;">
+                @if (string.IsNullOrWhiteSpace(_form.Body))
+                {
+                    <p class="text-muted">Nothing written yet.</p>
+                }
+                else
+                {
+                    @((MarkupString)PageMarkdown.ToHtml(_form.Body))
+                }
+            </div>
+        }
+        else
+        {
+            <div class="btn-toolbar gap-1 mb-1" role="toolbar" aria-label="Formatting">
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Heading" @onclick='() => Lines("# ", "Heading")'>Heading</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Bold" @onclick='() => Wrap("**", "**", "bold text")'><strong>B</strong></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Bullet list" @onclick='() => Lines("- ", "List item")'>&bull; List</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Link" @onclick='() => Wrap("[", "](https://example.org)", "link text")'>Link</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Button" @onclick='() => Block("[Sign up](https://example.org)")'>Button</button>
+                <label class="btn btn-sm btn-outline-secondary mb-0 @(_uploading ? "disabled" : "")" title="Add a picture">
+                    @(_uploading ? "Uploading…" : "Picture")
+                    <InputFile OnChange="AddPictureAsync" accept=".png,.jpg,.jpeg,.gif,.webp" class="d-none" disabled="@_uploading" />
+                </label>
+            </div>
+            <textarea id="page-body" class="form-control font-monospace mb-1" rows="16" value="@_bodyShown" @oninput="e => _form.Body = e.Value as string ?? string.Empty"></textarea>
+            <p class="form-text mb-3">
+                # starts a heading, - starts a list item, **two stars** make bold.
+                A link alone on its own line shows as a button. Replace example.org with the real address.
+            </p>
+        }
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="small text-muted">
+                @(_form.LastReviewedOn is { } checkedOn ? $"Last checked {checkedOn:MMMM d, yyyy}." : "Not checked yet.")
+            </span>
+            @if (_form.LastReviewedOn != _today)
+            {
+                <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => _form.LastReviewedOn = _today">Still right today</button>
+            }
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">Save</button>
+            <a class="btn btn-link" href="/admin?tab=pages">Cancel</a>
+            @if (!_isNew)
+            {
+                <span class="ms-auto">
+                    @if (_confirmDelete)
+                    {
+                        <button type="button" class="btn btn-sm btn-danger" disabled="@_busy" @onclick="DeleteAsync">Yes, delete this page</button>
+                        <button type="button" class="btn btn-sm btn-link" @onclick="() => _confirmDelete = false">Keep it</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => _confirmDelete = true">Delete</button>
+                    }
+                </span>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    [SupplyParameterFromQuery(Name = "section")] public Guid? SectionQuery { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private ToolAccessResult? _access;
+    private Guid? _siteId;
+    private List<SiteSection> _sections = [];
+    private bool _isNew, _missing, _busy, _confirmDelete, _preview, _uploading;
+    private string? _error, _viewHref;
+    private string _savedTitle = string.Empty;
+    private DateOnly _today;
+    private Form _form = new();
+
+    private sealed class Form
+    {
+        public Guid SectionId { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string? Summary { get; set; }
+        public string Body { get; set; } = string.Empty;
+        public ContentVisibility Visibility { get; set; } = ContentVisibility.Public;
+        public DateOnly? LastReviewedOn { get; set; }
+    }
+
+    // The text the box starts with. The browser owns the box after that (the
+    // toolbar's script edits it in place), so it's set only when the box is
+    // made; typing reaches _form.Body through oninput.
+    private string _bodyShown = string.Empty;
+
+    private void ShowWrite()
+    {
+        _bodyShown = _form.Body;
+        _preview = false;
+    }
+
+    private SiteSection? CurrentSection => _sections.FirstOrDefault(s => s.Id == _form.SectionId);
+    private bool InMembers => CurrentSection?.Kind == SectionKind.Members;
+    private string SectionTitle => CurrentSection?.Title ?? "this section";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = SchoolClock.Today();
+        _access = await ToolAccess.ForCurrentSiteAsync(WebsiteManifest.Name);
+        await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
+        _siteId = SiteContext.CurrentSite?.Id;
+        if (_siteId is not { } siteId || !_access.Has(WebsiteManifest.Keys.EditPages))
+            return;
+
+        _sections = (await Menu.ListForEditingAsync(siteId)).Where(s => SiteMenuService.HoldsPages(s.Kind)).ToList();
+
+        if (Id is { } id)
+        {
+            var page = await Menu.GetPageAsync(siteId, id);
+            if (page is null)
+            {
+                _missing = true;
+                return;
+            }
+            _form = new Form
+            {
+                SectionId = page.SectionId, Title = page.Title, Summary = page.Summary, Body = page.Body,
+                Visibility = page.Visibility, LastReviewedOn = page.LastReviewedOn,
+            };
+            _bodyShown = page.Body;
+            _savedTitle = page.Title;
+            _viewHref = page.Section is null ? null : SiteMenuService.HrefOf(page.Section, page);
+            return;
+        }
+
+        _isNew = true;
+        var section = _sections.FirstOrDefault(s => s.Id == SectionQuery) ?? _sections.FirstOrDefault();
+        _form = new Form { SectionId = section?.Id ?? Guid.Empty, LastReviewedOn = _today };
+    }
+
+    private async Task Wrap(string before, string after, string sample) =>
+        await JS.InvokeVoidAsync("pageEditor.wrap", "page-body", before, after, sample);
+
+    private async Task Lines(string prefix, string sample) =>
+        await JS.InvokeVoidAsync("pageEditor.lines", "page-body", prefix, sample);
+
+    private async Task Block(string text) =>
+        await JS.InvokeVoidAsync("pageEditor.block", "page-body", text);
+
+    // Saves the picture, then puts it in the text at the cursor.
+    private async Task AddPictureAsync(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _uploading = true;
+        try
+        {
+            var url = await Uploads.SavePictureAsync(e.File, "page-images");
+            await Block($"![Describe the picture]({url})");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_siteId is not { } siteId || _busy)
+            return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            var userId = AuthState is null ? null : (await AuthState).User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var result = await Menu.SavePageAsync(siteId, new SitePageEdit
+            {
+                Id = _isNew ? null : Id,
+                SectionId = _form.SectionId,
+                Title = _form.Title,
+                Summary = _form.Summary,
+                Body = _form.Body,
+                Visibility = _form.Visibility,
+                LastReviewedOn = _form.LastReviewedOn,
+            }, userId);
+            if (!result.Success)
+            {
+                _error = result.Error;
+                return;
+            }
+            Navigation.NavigateTo("/admin?tab=pages&saved=page");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_siteId is not { } siteId || Id is not { } id)
+            return;
+        _busy = true;
+        await Menu.DeletePageAsync(siteId, id);
+        Navigation.NavigateTo("/admin?tab=pages&saved=page-deleted");
+    }
+}

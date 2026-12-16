@@ -1,0 +1,54 @@
+using SiteEngine.Enums;
+
+namespace SiteEngine.Entities;
+
+// One item of a group website's top menu, after Home (always first): a
+// section of pages ("Good to Know", "Sports") shown with its pages as a
+// sub-menu, or a built-in one (News, Calendar, Contact, Members). The
+// group's admins add, rename, reorder and hide sections; a new site starts
+// with Defaults. Served at /{Slug}, its pages at /{Slug}/{page slug}.
+public class SiteSection
+{
+	public Guid Id { get; set; } = Guid.NewGuid();
+
+	public Guid SiteId { get; set; }
+	public Site Site { get; set; } = null!;
+
+	public SectionKind Kind { get; set; }
+
+	// Which premade section this started as ("GetInvolved"), so features tied
+	// to it (the join and meetings box) still find it after a rename. Null for
+	// a section the group added.
+	public string? Key { get; set; }
+
+	public string Title { get; set; } = string.Empty;
+
+	// Lower case, unique on the site, never one of the site's own addresses.
+	public string Slug { get; set; } = string.Empty;
+
+	// A short introduction above the section's list of pages.
+	public string? Intro { get; set; }
+
+	public int SortOrder { get; set; }
+	public bool ShowInMenu { get; set; } = true;
+
+	public List<SitePage> Pages { get; set; } = [];
+
+	public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+	public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+	public sealed record Premade(string Key, string Title, string Slug, SectionKind Kind, string? Intro);
+
+	// The menu a new site starts with. Later each Organization Type will
+	// choose its own (md/LaunchFocus.md, "Pages and menus").
+	public static readonly IReadOnlyList<Premade> Defaults =
+	[
+		new("News", "News", "news", SectionKind.News, null),
+		new("Calendar", "Calendar", "calendar", SectionKind.Calendar, null),
+		new("GetInvolved", "Get Involved", "get-involved", SectionKind.Pages, "Join, volunteer, or come to a meeting. Every bit of help counts."),
+		new("GoodToKnow", "Good to Know", "good-to-know", SectionKind.Pages, "The standing information you look up again and again, in one place."),
+		new("About", "About Us", "about", SectionKind.Pages, "Who we are, what we do, and the people who make it happen."),
+		new("Contact", "Contact", "contact", SectionKind.Contact, null),
+		new("Members", "Members", "members", SectionKind.Members, "For members: what the group is working on, and the records behind it."),
+	];
+}

@@ -14,6 +14,7 @@ public sealed class WebsiteManifest : IToolManifest
 	public static class Keys
 	{
 		public const string PostContent = "Website.PostContent";
+		public const string EditPages = "Website.EditPages";
 	}
 
 	public string ToolName => Name;
@@ -28,6 +29,7 @@ public sealed class WebsiteManifest : IToolManifest
 	public IReadOnlyList<ToolPermissionKey> Permissions { get; } =
 	[
 		new(Keys.PostContent, "Post news, events, deadlines and Good to Know on the website", SiteRole.Officer),
+		new(Keys.EditPages, "Change the website's menu and its pages", SiteRole.SiteAdmin),
 	];
 
 	public void RegisterServices(IServiceCollection services) { }

@@ -1,110 +1,97 @@
 @page "/admin"
+@page "/admin/content"
 @* Questions this page answers:
-   - How does this site look (branding, colors, logo)?
-   - Which tools does this group have, and where do I use them?
-   - How do I change its branding or regenerate its PTA logo? *@
+   - What's posted on our website, and how do I post something? (Updates)
+   - What is on our menu, and how do I add or change a page? (Menu & pages)
+   - How does this site look, and how do I change its logos? (Branding)
+   - Which tools does this group have, and where do I use them? (Tools)
+   Tabs like Global Admin's (CLAUDE.md §7c), ?tab= opens one directly.
+   Each person sees the tabs they can use: Updates with the Website's
+   PostContent action (officers by default), Menu & pages with
+   EditPages (admins by default), the rest for the group's
+   admins. /admin/content opens Updates. *@
 @using System.Security.Claims
 @using SiteEngine.Entities
 @using SiteEngine.Enums
+@using SiteEngine.Tools
+@using WebApp.Components.OrganizationPages.Admin
 @using WebApp.Components.PortalPages.GlobalAdmin
 @using WebApp.Services
 @inject SiteContext SiteContext
 @inject NavigationManager NavigationManager
 @inject SiteRoleResolver SiteRoleResolver
-@inject SiteAdminService SiteAdminService
-@inject SiteEngine.Tools.ToolRegistry ToolRegistry
-@inject SiteEngine.Tools.IToolAccess ToolAccess
+@inject ToolRegistry ToolRegistry
+@inject IToolAccess ToolAccess
+@inject TerminologyService Terms
 
-<PageTitle>Site Admin</PageTitle>
+<PageTitle>Site admin</PageTitle>
 
 @if (_loaded)
 {
-    @if (!_hasAccess)
-    {
-        <NoAccess />
-    }
-    else if (_site is null)
+    @if (_site is null)
     {
         <div class="container">
             <p class="text-muted">That site could not be found.</p>
         </div>
     }
+    else if (_tabs.Count == 0)
+    {
+        <NoAccess />
+    }
     else
     {
         <link href="global-admin.css?v=@App.CacheBustToken" rel="stylesheet" />
-        <div class="container">
+        <div class="container" style="max-width: 960px;">
             <div class="ga-shell">
             <header class="ga-header ga-header--slim">
                 <p class="ga-eyebrow">Site admin</p>
             </header>
-            <AdminPageHeader Title="@_site.SiteName" Description="Logos and branding for this site." />
-            <div>
+            <AdminPageHeader Title="@_site.SiteName" Description="Posts, pages, logos and tools for this group's website." />
 
-            @if (_tools.Count > 0)
+            @if (_tabs.Count > 1)
             {
-                <div class="card shadow-sm mb-4">
-                    <div class="card-body">
-                        <h6 class="card-title">Tools</h6>
-                        <ul class="list-unstyled mb-0">
-                            @foreach (var tool in _tools)
-                            {
-                                <li class="mb-1">
-                                    <i class="@tool.Manifest.IconClass me-2" aria-hidden="true"></i>
-                                    <a href="@tool.Manifest.AdminHref">@tool.Manifest.DisplayName</a>
-                                    <a class="small ms-2" href="/tools/@tool.PageSlug/help">Help</a>
-                                </li>
-                            }
-                        </ul>
-                    </div>
-                </div>
+                <ul class="nav nav-tabs mb-3">
+                    @foreach (var tab in _tabs)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @(_active == tab ? "active" : "")" href="/admin?tab=@tab.ToString().ToLowerInvariant()"
+                               aria-current="@(_active == tab ? "page" : null)">@TabText(tab)</a>
+                        </li>
+                    }
+                </ul>
             }
 
-            <div class="card shadow-sm mb-4">
-                <div class="card-body">
-                    <h6 class="card-title">PTA Logo</h6>
-                    <p class="text-muted small">
-                        The masthead logo generated for this site from the National PTA template
-                        (site name + "everychild. onevoice." tagline, in PTA blue). Regenerating
-                        replaces the current one — it's never generated automatically after that.
-                    </p>
-                    @if (!string.IsNullOrWhiteSpace(_site.LogoUrl))
+            @switch (_active)
+            {
+                case Tab.Updates:
+                    <UpdatesPanel SiteId="_site.Id" TypeName="@_typeName" Saved="@Saved" />
+                    break;
+                case Tab.Pages:
+                    <PagesPanel SiteId="_site.Id" Saved="@Saved" />
+                    break;
+                case Tab.Branding:
+                    <BrandingPanel Site="_site" />
+                    break;
+                case Tab.Tools:
+                    @if (_tools.Count == 0)
                     {
-                        <img src="@_site.LogoUrl" alt="@_site.SiteName PTA logo" class="img-thumbnail mb-3" style="max-height:80px;max-width:320px;object-fit:contain;" />
+                        <p class="text-muted">No tools are turned on for this group yet.</p>
                     }
-                    <div>
-                        <button type="button" class="btn btn-sm btn-primary" disabled="@_generating" @onclick="GenerateLogoAsync">
-                            @(string.IsNullOrWhiteSpace(_site.LogoUrl) ? "Generate PTA Logo" : "Regenerate PTA Logo")
-                        </button>
-                        @if (_generating)
-                        {
-                            <span class="text-muted small ms-2">Generating…</span>
-                        }
-                    </div>
-                    @if (!string.IsNullOrEmpty(_generateError))
+                    else
                     {
-                        <div class="text-danger small mt-2">@_generateError</div>
+                        <div class="list-group">
+                            @foreach (var tool in _tools)
+                            {
+                                <div class="list-group-item d-flex align-items-center gap-2">
+                                    <i class="@tool.Manifest.IconClass" aria-hidden="true"></i>
+                                    <a href="@tool.Manifest.AdminHref">@tool.Manifest.DisplayName</a>
+                                    <a class="small ms-auto" href="/tools/@tool.PageSlug/help">Help</a>
+                                </div>
+                            }
+                        </div>
                     }
-                </div>
-            </div>
-
-            <div class="card shadow-sm mb-4">
-                <div class="card-body">
-                    <h6 class="card-title">Branding</h6>
-                    <p class="small mb-2">
-                        <a href="https://www.pta.org/docs/default-source/files/runyourpta/branding/2026/pta_brandkit_2026_mainbrand.pdf" target="_blank" rel="noopener noreferrer">
-                            <i class="fa-solid fa-file-pdf"></i> National PTA Brand Kit (2026, PDF)
-                        </a>
-                    </p>
-                    <p class="text-muted small">Shown in the top band beside the group's name. A logo left empty here uses the parent group's, if its site has one.</p>
-                    <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="@_site.PTALogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="SavePtaVariantAsync" OnRemoved="() => RemoveAsync(SiteLogoField.PTALogoVariant)" />
-
-                    <ImageUploadField Label="School Crest" CurrentUrl="@_site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="SaveSchoolCrestAsync" OnRemoved="() => RemoveAsync(SiteLogoField.SchoolCrest)" />
-
-                    <ImageUploadField Label="District Logo" CurrentUrl="@_site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="SaveDistrictLogoAsync" OnRemoved="() => RemoveAsync(SiteLogoField.DistrictLogo)" />
-                    <ImageUploadField Label="Partner Logo" CurrentUrl="@_site.PartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="SavePartnerLogoAsync" OnRemoved="() => RemoveAsync(SiteLogoField.PartnerLogo)" />
-                </div>
-            </div>
-            </div>
+                    break;
+            }
             </div>
         </div>
     }
@@ -112,20 +99,30 @@
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
+
+    private enum Tab { Updates, Pages, Branding, Tools }
+
+    private static string TabText(Tab tab) => tab switch
+    {
+        Tab.Updates => "Updates",
+        Tab.Pages => "Menu & pages",
+        Tab.Branding => "Branding",
+        _ => "Tools",
+    };
 
     private bool _loaded;
-    private bool _hasAccess;
     private Site? _site;
-    private bool _generating;
-    private string? _generateError;
-
-    private readonly List<SiteEngine.Tools.RegisteredTool> _tools = [];
+    private string? _typeName;
+    private List<Tab> _tabs = [];
+    private Tab _active;
+    private readonly List<RegisteredTool> _tools = [];
 
     protected override async Task OnInitializedAsync()
     {
         var user = AuthState is null ? null : (await AuthState).User;
-        var identityUserId = user?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
-
+        var identityUserId = user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(identityUserId))
         {
             NavigationManager.NavigateTo("/login", forceLoad: true);
@@ -134,93 +131,34 @@
 
         await SiteContext.InitializeAsync(new Uri(NavigationManager.Uri).Host);
         _site = SiteContext.CurrentSite;
-
         if (_site is not null)
         {
-            var role = await SiteRoleResolver.ResolveAsync(identityUserId, _site.Id);
-            _hasAccess = role >= SiteRole.SiteAdmin;
-            if (_hasAccess)
-                foreach (var tool in ToolRegistry.Tools.Where(t => t.Manifest.AdminHref is not null))
+            var isAdmin = await SiteRoleResolver.ResolveAsync(identityUserId, _site.Id) >= SiteRole.SiteAdmin;
+            var website = await ToolAccess.ForCurrentSiteAsync(WebsiteManifest.Name);
+
+            if (website.Has(WebsiteManifest.Keys.PostContent))
+                _tabs.Add(Tab.Updates);
+            if (website.Has(WebsiteManifest.Keys.EditPages))
+                _tabs.Add(Tab.Pages);
+            if (isAdmin)
+            {
+                _tabs.Add(Tab.Branding);
+                _tabs.Add(Tab.Tools);
+                foreach (var tool in ToolRegistry.Tools.Where(t => t.Manifest.AdminHref is not null && !t.Manifest.IsCore))
                     if ((await ToolAccess.ForCurrentSiteAsync(tool.Name)).Enabled)
                         _tools.Add(tool);
+            }
+            _typeName = (await Terms.GetSiteTermsAsync(_site.Id))?.TypeName;
         }
 
         _loaded = true;
     }
 
-    private async Task GenerateLogoAsync()
+    // The tab from ?tab=, else the first this person can use.
+    protected override void OnParametersSet()
     {
-        if (_site is null)
-            return;
-
-        _generating = true;
-        _generateError = null;
-
-        var result = await SiteAdminService.GeneratePtaLogoAsync(_site.Id);
-
-        _generating = false;
-
-        if (!result.Success)
-        {
-            _generateError = result.Error;
-            return;
-        }
-
-        _site.LogoUrl = result.Site!.LogoUrl;
-    }
-
-    private async Task SavePtaVariantAsync(string url)
-    {
-        if (_site is null)
-            return;
-
-        var result = await SiteAdminService.UpdateSiteLogoAsync(_site.Id, SiteLogoField.PTALogoVariant, url);
-        if (result.Success)
-            _site.PTALogoVariantUrl = result.Site!.PTALogoVariantUrl;
-    }
-
-    private async Task SaveSchoolCrestAsync(string url)
-    {
-        if (_site is null)
-            return;
-
-        var result = await SiteAdminService.UpdateSiteLogoAsync(_site.Id, SiteLogoField.SchoolCrest, url);
-        if (result.Success)
-            _site.SchoolCrestUrl = result.Site!.SchoolCrestUrl;
-    }
-
-    private async Task SaveDistrictLogoAsync(string url)
-    {
-        if (_site is null)
-            return;
-
-        var result = await SiteAdminService.UpdateSiteLogoAsync(_site.Id, SiteLogoField.DistrictLogo, url);
-        if (result.Success)
-            _site.DistrictLogoUrl = result.Site!.DistrictLogoUrl;
-    }
-
-    private async Task SavePartnerLogoAsync(string url)
-    {
-        if (_site is null)
-            return;
-
-        var result = await SiteAdminService.UpdateSiteLogoAsync(_site.Id, SiteLogoField.PartnerLogo, url);
-        if (result.Success)
-            _site.PartnerLogoUrl = result.Site!.PartnerLogoUrl;
-    }
-
-    // Takes the logo off this site (a parent site's may then show instead).
-    private async Task RemoveAsync(SiteLogoField field)
-    {
-        if (_site is null)
-            return;
-
-        var result = await SiteAdminService.UpdateSiteLogoAsync(_site.Id, field, null);
-        if (!result.Success)
-            return;
-        _site.PTALogoVariantUrl = result.Site!.PTALogoVariantUrl;
-        _site.SchoolCrestUrl = result.Site.SchoolCrestUrl;
-        _site.DistrictLogoUrl = result.Site.DistrictLogoUrl;
-        _site.PartnerLogoUrl = result.Site.PartnerLogoUrl;
+        _active = Enum.TryParse<Tab>(TabQuery, ignoreCase: true, out var t) && _tabs.Contains(t)
+            ? t
+            : _tabs.FirstOrDefault();
     }
 }

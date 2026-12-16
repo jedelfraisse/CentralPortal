@@ -103,7 +103,56 @@ Memberships will follow the same rule when they become records (foundation #2).
    uploads on `/admin` (inbox, 2026-12-15): the previews were broken (the
    field got the text `_site.SchoolCrestUrl`, not the address); fixed, and
    each logo now has Remove (a parent site's logo then shows, if any)._
-4. **Good to Know page.**
+4. **Good to Know page.** _Became pages (2026-12-15, below)._
+
+### Website pages and menus (the CMS, decided 2026-12-15)
+
+From the inbox's CMS note and talking it through. The model is the school's
+own Google Site (https://sites.google.com/vbschools.com/baysidemiddleremotesite/home),
+whose Good to Know-style pages are: 2026 A/B Day Calendars, Hours, First Day
+Checklist, Backpacks/Lockers/Textbooks, Arrival & Departure, Supplies, Bell
+Schedule, Dress Code, Chromebook Expectations, Food and Beverage, Technology,
+Tips for Success, Visitors, FAQ. Each becomes a page in Good to Know.
+
+- **Posts are dated, pages are standing.** Posts (newsletter, deadlines,
+  calendar dates, later announcements) come and go on the Updates tab. Pages
+  (Good to Know, Get Involved, About Us, Sports → Soccer) stay until someone
+  changes them, and carry "Last checked" so stale ones show.
+- **The menu is the group's.** Home is the only fixed item (and Members, shown
+  to members). The rest are **sections** (`SiteSection`): premade ones a site
+  gets the first time (News, Calendar, Get Involved, Good to Know, About Us,
+  Contact, Members), and any the group adds (Sports, Clubs). Each section of
+  pages has its own pages (`SitePage`), shown as its sub-menu. Built-in
+  sections can be renamed, moved and hidden but not deleted. A new section's
+  address comes from its name and can never take one the app uses
+  (`SiteAddresses` reads every `@page` route); renaming keeps the address.
+- **Who:** `Website.EditPages` (admins by default) for the menu and pages;
+  `Website.PostContent` (officers) for posts. Site admin is tabs now
+  (Updates, Menu & pages, Branding, Tools), each shown to who can use it.
+- **Formatting is simple:** a toolbar (Heading, Bold, List, Link, Button,
+  Picture) over plain text (`PageMarkdown`: no HTML, only web, email and phone
+  links). A link alone on its line is a button. Pictures are PNG, JPG, GIF or
+  WEBP up to 5 MB; never SVG (it can carry script).
+- **Every org page gets the home page's slim banner** (`OrganizationPage`).
+
+Build order: (1) Site admin tabs, (2) pages, sections and addresses,
+(3) News from posts plus an Announcement kind, (4) Calendar from Events plus
+"Calendar dates". _(1) and (2) built 2026-12-15; old Good to Know and Get
+Involved posts move into pages on startup (`MoveLegacyPostsAsync`)._
+
+Next for (3) and (4):
+- The "Event" post kind becomes **Calendar date**: title, date(s), time and
+  place, a short description shown in a pop-up on the calendar, and a link to
+  a page if it has one. The chooser says "A full event with its own page?
+  Create it in Events →" when EventHub is on.
+- Tools feed the calendar through a core **calendar source** hook (SiteEngine);
+  EventHub implements it. WebApp never names a tool.
+
+Later:
+- **Menus per Organization Type**: the premade sections come from the type's
+  package (a PTA's, a league's), not one fixed list.
+- **Lists with their own fields** (clubs, teams: a generic list type whose
+  fields the group defines). An idea, not designed yet.
 5. **Go live:** load the real school's content, deploy, and have a few parents try
    it on their phones.
 6. **Reliable sign-in email (launch blocker).** _Working on live and stage as of

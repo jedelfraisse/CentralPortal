@@ -12,42 +12,72 @@
 @inherits SiteLayoutBase
 @inject SiteContext SiteContext
 @inject SiteAdminService SiteAdminService
+@inject SiteMenuService Menu
 @implements IDisposable
 
 @code {
     private Site? Site => SiteContext.CurrentSite;
 
-    // The pages every group's website has, in menu order, each answering one
-    // of the parent questions in md/LaunchFocus.md. Pages live in
-    // OrganizationPages/ (see OrganizationPage.razor).
-    public static readonly (string Href, string Text)[] StandardMenuItems =
-    [
-        ("/", "Home"),
-        ("/news", "News"),
-        ("/calendar", "Calendar"),
-        ("/get-involved", "Get Involved"),
-        ("/good-to-know", "Good to Know"),
-        ("/about", "About Us"),
-        ("/contact", "Contact"),
-    ];
+    // One menu entry, with its pages as a sub-menu.
+    public sealed record MenuItem(string Href, string Text, IReadOnlyList<(string Href, string Text)> Children);
 
-    // This site's menu: the standard pages, with "Our {children}" right
-    // after Home when the Organization has child organizations listed. The
-    // same list draws the top menu, the phone menu and the footer, so they
-    // never drift apart.
-    public static IReadOnlyList<(string Href, string Text)> MenuItemsFor(SiteTerms? terms) =>
-        terms is { HasChildren: true }
-            ? [StandardMenuItems[0], ("/our-groups", $"Our {terms.ChildrenName}"), .. StandardMenuItems[1..]]
-            : StandardMenuItems;
+    // This site's menu: Home, then "Our {children}" when the Organization has
+    // child organizations listed, then the sections the group's admins set
+    // (SiteSection, Site admin → Menu & pages), each with its pages. Members
+    // is separate: only members see it. The same list draws the top menu, the
+    // phone menu and the footer, so they never drift apart.
+    public static IReadOnlyList<MenuItem> MenuItemsFor(SiteTerms? terms, IEnumerable<MenuSection> sections)
+    {
+        var items = new List<MenuItem> { new("/", "Home", []) };
+        if (terms is { HasChildren: true })
+            items.Add(new("/our-groups", $"Our {terms.ChildrenName}", []));
+        items.AddRange(sections.Where(s => s.Section.Kind != SectionKind.Members).Select(ItemFor));
+        return items;
+    }
 
-    private IReadOnlyList<(string Href, string Text)> MenuItems => MenuItemsFor(Terms);
+    private static MenuItem ItemFor(MenuSection s) =>
+        new(s.Href, s.Section.Title, s.Pages.Select(p => (SiteMenuService.HrefOf(s.Section, p), p.Title)).ToList());
+
+    private List<MenuSection> _sections = [];
+
+    private IReadOnlyList<MenuItem> MenuItems => MenuItemsFor(Terms, _sections);
+
+    private MenuItem? MembersItem =>
+        _sections.FirstOrDefault(s => s.Section.Kind == SectionKind.Members) is { } m ? ItemFor(m) : new("/members", "Members", []);
+
+    // The sub-menu opened with its arrow (phones, keyboards); desktops also open on hover.
+    private string? _openSub;
+    private void ToggleSub(string href) => _openSub = _openSub == href ? null : href;
+
+    // One menu entry; a section with pages gets an arrow that opens them.
+    private RenderFragment MenuEntry(MenuItem item, string? cssClass) =>
+        @<li class="@cssClass @(item.Children.Count > 0 ? "has-sub" : null) @(_openSub == item.Href ? "sub-open" : null)">
+            <NavLink class="unit-menu-link" href="@item.Href" Match="@(item.Href == "/" ? NavLinkMatch.All : NavLinkMatch.Prefix)" @onclick="CloseMenu">@item.Text</NavLink>
+            @if (item.Children.Count > 0)
+            {
+                <button type="button" class="unit-sub-toggle" aria-expanded="@((_openSub == item.Href).ToString().ToLowerInvariant())"
+                        aria-label="@($"{item.Text} pages")" @onclick="() => ToggleSub(item.Href)">
+                    <span aria-hidden="true">&#9662;</span>
+                </button>
+                <ul class="unit-submenu">
+                    @foreach (var (href, text) in item.Children)
+                    {
+                        <li><NavLink class="unit-submenu-link" href="@href" Match="NavLinkMatch.All" @onclick="CloseMenu">@text</NavLink></li>
+                    }
+                </ul>
+            }
+        </li>;
 
     // Members get one more stop: what the group is working on.
     private bool IsMember => CurrentRole is not null and > SiteRole.Viewer;
 
     private bool _menuOpen;
     private void ToggleMenu() => _menuOpen = !_menuOpen;
-    private void CloseMenu() => _menuOpen = false;
+    private void CloseMenu()
+    {
+        _menuOpen = false;
+        _openSub = null;
+    }
 
     // The logos of what the group is part of or works with, shown after its
     // name: school crest, district, partner (each may come from a parent site).
@@ -67,9 +97,10 @@
     // Following a link closes the phone menu.
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
-        if (!_menuOpen)
+        if (!_menuOpen && _openSub is null)
             return;
         _menuOpen = false;
+        _openSub = null;
         InvokeAsync(StateHasChanged);
     }
 
@@ -84,6 +115,7 @@
         await RefreshUserStateAsync(Site?.Id);
         await RefreshMembersOnlyGateAsync(Site);
         await RefreshQuickLinksAsync(Site);
+        _sections = Site is null || Site.SiteType == SiteType.Portal ? [] : await Menu.GetMenuAsync(Site.Id, IsMember);
 
         // One-time lazy fallback for a site that has never had its PTA-style
         // logo generated — see SiteAdminService.EnsureGeneratedLogoAsync.
@@ -160,17 +192,13 @@ else
             </button>
 
             <ul id="unit-menu" class="unit-menu">
-                @foreach (var (href, text) in MenuItems)
+                @foreach (var item in MenuItems)
                 {
-                    <li>
-                        <NavLink class="unit-menu-link" href="@href" Match="@(href == "/" ? NavLinkMatch.All : NavLinkMatch.Prefix)" @onclick="CloseMenu">@text</NavLink>
-                    </li>
+                    @MenuEntry(item, null)
                 }
-                @if (IsMember)
+                @if (IsMember && MembersItem is { } members)
                 {
-                    <li class="unit-menu-members">
-                        <NavLink class="unit-menu-link" href="/members" @onclick="CloseMenu">Members</NavLink>
-                    </li>
+                    @MenuEntry(members, "unit-menu-members")
                 }
             </ul>
         </div>
@@ -191,13 +219,13 @@ else
     <div class="unit-footer-stack">
         <footer class="unit-footer-nav">
             <nav aria-label="Footer menu">
-                @foreach (var (href, text) in MenuItems)
+                @foreach (var item in MenuItems)
                 {
-                    <a href="@href">@text</a>
+                    <a href="@item.Href">@item.Text</a>
                 }
-                @if (IsMember)
+                @if (IsMember && MembersItem is { } footerMembers)
                 {
-                    <a href="/members">Members</a>
+                    <a href="@footerMembers.Href">@footerMembers.Text</a>
                 }
             </nav>
         </footer>

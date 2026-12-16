@@ -38,6 +38,8 @@ public DbSet<OperationalCycle> OperationalCycles => Set<OperationalCycle>();
 public DbSet<TypeRole> TypeRoles => Set<TypeRole>();
 public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
+public DbSet<SiteSection> SiteSections => Set<SiteSection>();
+public DbSet<SitePage> SitePages => Set<SitePage>();
 public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 public DbSet<OrganizationTool> OrganizationTools => Set<OrganizationTool>();
 public DbSet<ToolListing> ToolListings => Set<ToolListing>();
@@ -540,6 +542,46 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.Reason).HasMaxLength(1024);
 
 			entity.HasIndex(x => x.Email).IsUnique();
+		});
+
+		// ---------------------------
+		// SiteSection and SitePage: a site's menu and its pages
+		// ---------------------------
+		modelBuilder.Entity<SiteSection>(entity =>
+		{
+			entity.ToTable("SiteSections");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Title).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Slug).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Key).HasMaxLength(50);
+			entity.Property(x => x.Intro).HasMaxLength(1000);
+			entity.HasIndex(x => new { x.SiteId, x.Slug }).IsUnique();
+
+			// Deleting a Site removes its menu, and with it its pages.
+			entity.HasOne(x => x.Site)
+				.WithMany()
+				.HasForeignKey(x => x.SiteId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
+
+		modelBuilder.Entity<SitePage>(entity =>
+		{
+			entity.ToTable("SitePages");
+			entity.HasKey(x => x.Id);
+
+			entity.Property(x => x.Title).HasMaxLength(200).IsRequired();
+			entity.Property(x => x.Slug).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Summary).HasMaxLength(300);
+			entity.Property(x => x.Body).IsRequired();
+			entity.Property(x => x.UpdatedByIdentityUserId).HasMaxLength(450);
+			entity.HasIndex(x => new { x.SectionId, x.Slug }).IsUnique();
+			entity.HasIndex(x => x.SiteId);
+
+			// A page goes with its section, and so with its Site.
+			entity.HasOne(x => x.Section)
+				.WithMany(s => s.Pages)
+				.HasForeignKey(x => x.SectionId)
+				.OnDelete(DeleteBehavior.Cascade);
 		});
 
 		// ---------------------------

@@ -1,0 +1,82 @@
+@* Site admin's Branding tab: the generated PTA logo and the logos shown in
+   the top band beside the group's name. Admins only. *@
+@using SiteEngine.Entities
+@using WebApp.Services
+@inject SiteAdminService SiteAdminService
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6 card-title">PTA Logo</h2>
+        <p class="text-muted small">
+            The masthead logo generated for this site from the National PTA template
+            (site name + "everychild. onevoice." tagline, in PTA blue). Regenerating
+            replaces the current one — it's never generated automatically after that.
+        </p>
+        @if (!string.IsNullOrWhiteSpace(Site.LogoUrl))
+        {
+            <img src="@Site.LogoUrl" alt="@Site.SiteName PTA logo" class="img-thumbnail mb-3" style="max-height:80px;max-width:320px;object-fit:contain;" />
+        }
+        <div>
+            <button type="button" class="btn btn-sm btn-primary" disabled="@_generating" @onclick="GenerateLogoAsync">
+                @(string.IsNullOrWhiteSpace(Site.LogoUrl) ? "Generate PTA Logo" : "Regenerate PTA Logo")
+            </button>
+            @if (_generating)
+            {
+                <span class="text-muted small ms-2">Generating…</span>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(_generateError))
+        {
+            <div class="text-danger small mt-2">@_generateError</div>
+        }
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6 card-title">Logos</h2>
+        <p class="small mb-2">
+            <a href="https://www.pta.org/docs/default-source/files/runyourpta/branding/2026/pta_brandkit_2026_mainbrand.pdf" target="_blank" rel="noopener noreferrer">
+                <i class="fa-solid fa-file-pdf"></i> National PTA Brand Kit (2026, PDF)
+            </a>
+        </p>
+        <p class="text-muted small">Shown in the top band beside the group's name. A logo left empty here uses the parent group's, if its site has one.</p>
+        <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="@Site.PTALogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="url => SaveAsync(SiteLogoField.PTALogoVariant, url)" OnRemoved="() => SaveAsync(SiteLogoField.PTALogoVariant, null)" />
+        <ImageUploadField Label="School Crest" CurrentUrl="@Site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="url => SaveAsync(SiteLogoField.SchoolCrest, url)" OnRemoved="() => SaveAsync(SiteLogoField.SchoolCrest, null)" />
+        <ImageUploadField Label="District Logo" CurrentUrl="@Site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="url => SaveAsync(SiteLogoField.DistrictLogo, url)" OnRemoved="() => SaveAsync(SiteLogoField.DistrictLogo, null)" />
+        <ImageUploadField Label="Partner Logo" CurrentUrl="@Site.PartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="url => SaveAsync(SiteLogoField.PartnerLogo, url)" OnRemoved="() => SaveAsync(SiteLogoField.PartnerLogo, null)" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Site Site { get; set; } = null!;
+
+    private bool _generating;
+    private string? _generateError;
+
+    private async Task GenerateLogoAsync()
+    {
+        _generating = true;
+        _generateError = null;
+        var result = await SiteAdminService.GeneratePtaLogoAsync(Site.Id);
+        _generating = false;
+        if (!result.Success)
+        {
+            _generateError = result.Error;
+            return;
+        }
+        Site.LogoUrl = result.Site!.LogoUrl;
+    }
+
+    // Saves an uploaded logo, or removes it (null): a parent site's may then show instead.
+    private async Task SaveAsync(SiteLogoField field, string? url)
+    {
+        var result = await SiteAdminService.UpdateSiteLogoAsync(Site.Id, field, url);
+        if (!result.Success)
+            return;
+        Site.PTALogoVariantUrl = result.Site!.PTALogoVariantUrl;
+        Site.SchoolCrestUrl = result.Site.SchoolCrestUrl;
+        Site.DistrictLogoUrl = result.Site.DistrictLogoUrl;
+        Site.PartnerLogoUrl = result.Site.PartnerLogoUrl;
+    }
+}

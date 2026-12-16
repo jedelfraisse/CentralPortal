@@ -19,6 +19,7 @@
 @inject SiteNoticeService SiteNoticeService
 @inject OrganizationService OrganizationService
 @inject TerminologyService TerminologyService
+@inject SiteMenuService SiteMenuService
 
 <PageTitle>Site Details</PageTitle>
 
@@ -656,6 +657,7 @@
     // Child organizations ("Our Schools") show on the site's own menu and
     // home page; this site's menu preview needs the same words.
     private SiteTerms? _terms;
+    private List<MenuSection> _menu = [];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -704,6 +706,7 @@
 
         _siteActivity = await SiteAdminService.GetSiteActivityAsync([_site.Id]);
         _terms = await TerminologyService.GetSiteTermsAsync(_site.Id);
+        _menu = await SiteMenuService.GetMenuAsync(_site.Id, isMember: false);
     }
 
     // ---- Status ----
@@ -898,11 +901,11 @@
     // Live preview source: the in-progress edit fields while the Branding
     // card is open, otherwise whatever's actually saved. LogoUrl always comes
     // from the real site. The menu and footer text mirror OrganizationLayout:
-    // the standard pages, "Our {children}" when the Organization has child
+    // the site's menu sections, "Our {children}" when the Organization has child
     // organizations listed, and quick links only from the Organization's own
     // links (edited on the Organization, not here).
     private IEnumerable<string> FooterMenu() =>
-        WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(_terms).Select(i => i.Text);
+        WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(_terms, _menu).Select(i => i.Text);
 
     private string FooterNavText() => string.Join(" | ", FooterMenu());
 

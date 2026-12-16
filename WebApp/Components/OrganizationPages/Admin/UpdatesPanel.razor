@@ -1,0 +1,143 @@
+@* Site admin's Updates tab: the group's posts (newsletter, to-dos, calendar
+   dates; standing pages are on Menu & pages), what has expired, and + Add. Shown to
+   anyone with the Website's PostContent action (md/Roles.md). *@
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteContentService Content
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <p class="text-muted small mb-0">What's posted on the website now. <a href="/">See the home page</a></p>
+    <button type="button" class="btn btn-primary btn-sm" id="content-add" @onclick="() => _choosing = true">
+        <i class="fa-solid fa-plus me-1"></i>Add
+    </button>
+</div>
+
+@if (SavedText is not null)
+{
+    <div class="alert alert-success py-2 small" role="status">@SavedText</div>
+}
+
+<div class="d-flex flex-wrap gap-1 mb-2" role="group" aria-label="Show">
+    <button type="button" class="btn btn-sm @(_filter is null ? "btn-dark" : "btn-outline-secondary")" @onclick="() => _filter = null">
+        All (@Current.Count())
+    </button>
+    @foreach (var kind in Kinds)
+    {
+        var k = kind;
+        var count = Current.Count(i => i.Kind == k);
+        <button type="button" class="btn btn-sm @(_filter == k ? "btn-dark" : "btn-outline-secondary")" @onclick="() => _filter = k">
+            @($"{SiteContentService.KindName(k)} ({count})")
+        </button>
+    }
+</div>
+
+@if (Shown.Count == 0)
+{
+    <div class="card"><div class="card-body text-muted">
+        @(_items.Count == 0
+            ? "Nothing posted yet. Start with this week's newsletter: Add, then Newsletter."
+            : "Nothing here right now.")
+    </div></div>
+}
+else
+{
+    <div class="list-group mb-3">
+        @foreach (var item in Shown)
+        {
+            var expired = SiteContentService.IsExpired(item, _today);
+            <a class="list-group-item list-group-item-action @(expired ? "text-muted" : "")" href="/admin/content/@item.Id">
+                <div class="d-flex justify-content-between gap-2">
+                    <strong class="text-break">@item.Title</strong>
+                    <span class="badge text-bg-light border flex-shrink-0 align-self-start">@SiteContentService.KindName(item.Kind)</span>
+                </div>
+                <div class="small text-muted">@Details(item, expired)</div>
+            </a>
+        }
+    </div>
+}
+
+@if (_items.Count(i => SiteContentService.IsExpired(i, _today)) is var pastCount && pastCount > 0)
+{
+    <div class="form-check">
+        <input id="content-past" class="form-check-input" type="checkbox" @bind="_showPast" />
+        <label class="form-check-label small" for="content-past">@($"Show past items ({pastCount})")</label>
+    </div>
+    <p class="form-text">Past items no longer show on the website. Open one to post it again with new dates, or delete it.</p>
+}
+
+@if (_choosing)
+{
+    <Dialog OnClose="() => _choosing = false">
+        <Title>What are you posting?</Title>
+        <ChildContent>
+            <div class="list-group">
+                @foreach (var kind in Kinds)
+                {
+                    <a class="list-group-item list-group-item-action" href="/admin/content/new?kind=@kind">
+                        <strong>@SiteContentService.KindName(kind)</strong>
+                        <div class="small text-muted">@SiteContentService.KindHint(kind)</div>
+                    </a>
+                }
+            </div>
+        </ChildContent>
+    </Dialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid SiteId { get; set; }
+
+    // The group's type name ("PTA"), for who an item is from.
+    [Parameter] public string? TypeName { get; set; }
+
+    // ?saved= from the edit page: "1" or "deleted".
+    [Parameter] public string? Saved { get; set; }
+
+    private static readonly ContentKind[] Kinds =
+        [ContentKind.Newsletter, ContentKind.ActionNeeded, ContentKind.Event];
+
+    private List<SiteContentItem> _items = [];
+    private ContentKind? _filter;
+    private bool _showPast, _choosing;
+    private DateOnly _today;
+
+    private string? SavedText => Saved switch
+    {
+        "1" => "Saved. It's on the website now.",
+        "deleted" => "Deleted.",
+        _ => null,
+    };
+
+    private IEnumerable<SiteContentItem> Current => _items.Where(i => _showPast || !SiteContentService.IsExpired(i, _today));
+
+    private List<SiteContentItem> Shown => Current.Where(i => _filter is null || i.Kind == _filter).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = SchoolClock.Today();
+        _items = await Content.ListForEditingAsync(SiteId);
+    }
+
+    // "Due Fri, Dec 19 · School · Members only"
+    private string Details(SiteContentItem item, bool expired)
+    {
+        var parts = new List<string>();
+        var when = item.Kind switch
+        {
+            ContentKind.ActionNeeded when item.EndDate is { } due => $"Due {due:ddd, MMM d}",
+            ContentKind.Newsletter when item.StartDate is { } issue => $"Issue of {issue:MMM d}",
+            ContentKind.Event when item.StartDate is { } start =>
+                start.ToString("ddd, MMM d") + (item.StartTime is { } t ? $" · {t:h:mm tt}" : ""),
+            ContentKind.GoodToKnow => string.IsNullOrWhiteSpace(item.GroupName) ? "Other" : item.GroupName,
+            _ => item.EndDate is { } end ? $"Until {end:MMM d}" : null,
+        };
+        if (when is not null)
+            parts.Add(when);
+        if (item.Kind != ContentKind.GoodToKnow)
+            parts.Add(SiteContentService.SourceText(item.Source, TypeName));
+        if (item.Visibility == ContentVisibility.Members)
+            parts.Add("Members only");
+        if (expired)
+            parts.Add("Past");
+        return string.Join(" · ", parts);
+    }
+}

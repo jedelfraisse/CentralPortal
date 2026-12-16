@@ -160,6 +160,74 @@
     background: rgba(255, 255, 255, .06);
 }
 
+/* A section with pages: its arrow, and the pages below it. Desktops open it
+   on hover or keyboard focus too; phones only with the arrow. */
+.unit-menu .has-sub {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+}
+
+.unit-menu .has-sub ::deep .unit-menu-link {
+    padding-right: 0.35rem;
+}
+
+.unit-sub-toggle {
+    display: flex;
+    align-items: center;
+    padding: 0 0.6rem 0 0.15rem;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    background: none;
+    color: rgba(255, 255, 255, .85);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.unit-sub-toggle:hover,
+.unit-sub-toggle:focus-visible {
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+}
+
+.unit-submenu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 50;
+    min-width: 230px;
+    margin: 0;
+    padding: 0.35rem 0;
+    list-style: none;
+    background: var(--footer-color-1, #1F3A5F);
+    border-top: 3px solid var(--accent-color, #2E86AB);
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, .2);
+}
+
+.unit-menu .has-sub:hover .unit-submenu,
+.unit-menu .has-sub:focus-within .unit-submenu,
+.unit-menu .sub-open .unit-submenu {
+    display: block;
+}
+
+.unit-submenu ::deep .unit-submenu-link {
+    display: block;
+    padding: 0.55rem 1rem;
+    color: rgba(255, 255, 255, .92);
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+}
+
+.unit-submenu ::deep .unit-submenu-link:hover,
+.unit-submenu ::deep .unit-submenu-link:focus-visible,
+.unit-submenu ::deep .unit-submenu-link.active {
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+}
+
 /* Members sits at the far end, set apart from the public pages. */
 .unit-menu-members {
     margin-left: auto;
@@ -231,6 +299,35 @@
 
     .unit-nav.open .unit-menu {
         display: flex;
+    }
+
+    .unit-menu .has-sub {
+        flex-wrap: wrap;
+    }
+
+    .unit-menu .has-sub ::deep .unit-menu-link {
+        flex: 1;
+    }
+
+    .unit-sub-toggle {
+        padding: 0 1rem;
+        font-size: 1rem;
+    }
+
+    .unit-menu .has-sub:hover .unit-submenu,
+    .unit-menu .has-sub:focus-within .unit-submenu {
+        display: none;
+    }
+
+    .unit-menu .has-sub.sub-open .unit-submenu {
+        display: block;
+        position: static;
+        flex-basis: 100%;
+        min-width: 0;
+        border-top: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0 0 0.25rem 1rem;
     }
 
     .unit-menu ::deep .unit-menu-link {

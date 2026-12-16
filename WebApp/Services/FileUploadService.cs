@@ -11,6 +11,9 @@ public class FileUploadService(IWebHostEnvironment env)
 {
 	private const long MaxFileSizeBytes = 2 * 1024 * 1024;
 
+	// Page pictures are often straight from a phone.
+	private const long MaxPictureSizeBytes = 5 * 1024 * 1024;
+
 	private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
 	{
 		".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp",
@@ -18,10 +21,22 @@ public class FileUploadService(IWebHostEnvironment env)
 
 	private readonly IWebHostEnvironment _env = env;
 
-	public async Task<string> SaveImageAsync(IBrowserFile file, string subfolder, CancellationToken cancellationToken = default)
+	// Pictures in page text: PNG, JPG, GIF or WEBP only. No SVG, which can
+	// carry script when opened on its own. Up to 5 MB.
+	public Task<string> SavePictureAsync(IBrowserFile file, string subfolder, CancellationToken cancellationToken = default)
 	{
-		if (file.Size > MaxFileSizeBytes)
-			throw new InvalidOperationException("Image must be 2 MB or smaller.");
+		if (Path.GetExtension(file.Name).Equals(".svg", StringComparison.OrdinalIgnoreCase))
+			throw new InvalidOperationException("Use a PNG, JPG, GIF or WEBP picture.");
+		return SaveAsync(file, subfolder, MaxPictureSizeBytes, cancellationToken);
+	}
+
+	public Task<string> SaveImageAsync(IBrowserFile file, string subfolder, CancellationToken cancellationToken = default) =>
+		SaveAsync(file, subfolder, MaxFileSizeBytes, cancellationToken);
+
+	private async Task<string> SaveAsync(IBrowserFile file, string subfolder, long maxBytes, CancellationToken cancellationToken)
+	{
+		if (file.Size > maxBytes)
+			throw new InvalidOperationException($"Image must be {maxBytes / (1024 * 1024)} MB or smaller.");
 
 		var extension = Path.GetExtension(file.Name);
 		if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
@@ -33,7 +48,7 @@ public class FileUploadService(IWebHostEnvironment env)
 		var fileName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
 		var fullPath = Path.Combine(uploadsRoot, fileName);
 
-		await using var sourceStream = file.OpenReadStream(MaxFileSizeBytes, cancellationToken);
+		await using var sourceStream = file.OpenReadStream(maxBytes, cancellationToken);
 		await using var destinationStream = File.Create(fullPath);
 		await sourceStream.CopyToAsync(destinationStream, cancellationToken);
 

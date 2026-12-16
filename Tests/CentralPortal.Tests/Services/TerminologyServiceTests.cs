@@ -140,14 +140,21 @@ public class TerminologyServiceTests : IDisposable
 		var terms = (await _service.GetSiteTermsAsync(councilSite.Id))!;
 
 		Assert.Equal((council.Id, 1, true, "Troops"), (terms.OrganizationId, terms.ChildCount, terms.HasChildren, terms.ChildrenName));
+		var menu = await new SiteMenuService(_db.Factory, new SiteAddresses(new SiteEngine.Tools.ToolRegistry([])))
+			.GetMenuAsync(councilSite.Id, isMember: false);
 		Assert.Equal(
 			["Home", "Our Troops", "News", "Calendar", "Get Involved", "Good to Know", "About Us", "Contact"],
-			WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(terms).Select(i => i.Text));
+			WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(terms, menu).Select(i => i.Text));
 	}
 
 	[Fact]
-	public void A_site_without_child_organizations_has_the_standard_menu() =>
+	public async Task A_site_without_child_organizations_has_no_our_groups_item()
+	{
+		var site = _db.AddSite();
+		var menu = await new SiteMenuService(_db.Factory, new SiteAddresses(new SiteEngine.Tools.ToolRegistry([])))
+			.GetMenuAsync(site.Id, isMember: true);
 		Assert.Equal(
-			WebApp.Components.Layout.OrganizationLayout.StandardMenuItems,
-			WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(new SiteTerms("School", null, null, null)));
+			["Home", "News", "Calendar", "Get Involved", "Good to Know", "About Us", "Contact"],
+			WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(new SiteTerms("School", null, null, null), menu).Select(i => i.Text));
+	}
 }

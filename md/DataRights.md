@@ -34,7 +34,7 @@ tracking (md/LaunchFocus.md, "Funding Central Portal").
 |---|---|---|
 | Organization: name, IDs, description, Info (address, phone, contact email, meetings, join link), links | The organization | `Organizations`, `OrganizationLinks` |
 | Outreach notes and contacts (Global Admin only) | The organization (and the contact people) | `Organizations.Outreach*` |
-| Hosted site: settings, branding, content, uploaded logos and images | The organization | `Sites`, `SiteContentItems`, `wwwroot/uploads/...`, `generated-logos` |
+| Hosted site: settings, branding, content, menu and pages, uploaded logos and images | The organization | `Sites`, `SiteContentItems`, `SiteSections`, `SitePages`, `wwwroot/uploads/...` (incl. `page-images`), `generated-logos` |
 | Account (login) and person record: email, name, phone | The person | `AspNetUsers`, `People` |
 | Person records for people who haven't signed in yet (email, name a group entered) | The group that added them, until the person signs in; then the person | `People.AddedByOrganizationId` (deleted with that group unless another group has a role for them; deleted when their last role is removed) |
 | Memberships and roles | The person, within an organization | `OrganizationRoles`, `CustomRoles`, `BoardPositions` (deleted with the organization; the person's account stays) |

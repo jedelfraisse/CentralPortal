@@ -17,11 +17,11 @@ The **Website** is part of Central Portal itself (`WebsiteManifest`, `IsCore`):
 it's in every build, on for every group with a hosted site, and never shows
 as a switch on a group's Tools tab. It declares its actions like any tool:
 
-- `Website.PostContent` (Officer): post news, events, deadlines and Good to
-  Know at `/admin/content`. Anyone holding it sees **Post an update** in the
-  account bar on the group's site.
-
-Editing pages (About, Members) adds its own action when the page editor is built.
+- `Website.PostContent` (Officer): post the newsletter, deadlines and calendar
+  dates on Site admin's **Updates** tab (`/admin/content`). Anyone holding it
+  sees **Post an update** in the account bar on the group's site.
+- `Website.EditPages` (Admin): change the website's menu and its pages on Site
+  admin's **Menu & pages** tab (`/admin?tab=pages`, `/admin/pages/...`).
 
 ## Roles
 

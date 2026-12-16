@@ -19,7 +19,7 @@
 <PageTitle>@(_isNew ? "Post" : "Edit") @SiteContentService.KindName(_form.Kind)</PageTitle>
 
 <div class="container py-4" style="max-width: 640px;">
-    <p class="small mb-2"><a href="/admin/content">← Website updates</a></p>
+    <p class="small mb-2"><a href="/admin/content">← Updates</a></p>
 
     @if (_access is null)
     {
@@ -269,7 +269,8 @@
         }
 
         _isNew = true;
-        var kind = Enum.TryParse<ContentKind>(KindQuery, ignoreCase: true, out var k) && Enum.IsDefined(k) ? k : ContentKind.Newsletter;
+        var kind = Enum.TryParse<ContentKind>(KindQuery, ignoreCase: true, out var k) && Enum.IsDefined(k) && k is not (ContentKind.GetInvolved or ContentKind.GoodToKnow)
+            ? k : ContentKind.Newsletter;
         _form = NewOf(kind, all);
     }
 

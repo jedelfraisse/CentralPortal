@@ -113,6 +113,8 @@ builder.Services.AddScoped<MembershipLookupService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<SiteAdminService>();
 builder.Services.AddScoped<SiteContentService>();
+builder.Services.AddScoped<SiteMenuService>();
+builder.Services.AddSingleton<SiteAddresses>();
 builder.Services.AddScoped<OrganizationService>();
 builder.Services.AddScoped<FastInfoService>();
 builder.Services.AddScoped<TerminologyService>();
@@ -251,6 +253,9 @@ using (var startupScope = app.Services.CreateScope())
 
 				// What visitors read about each tool: starting text, once, when empty.
 				await startupScope.ServiceProvider.GetRequiredService<ToolListingService>().SeedIfEmptyAsync();
+
+				// Good to Know and Get Involved posts become pages (once).
+				await startupScope.ServiceProvider.GetRequiredService<SiteMenuService>().MoveLegacyPostsAsync();
 
 				// Next year's cycles for types whose cycles repeat (md/Roles.md "Cycles").
 				await startupScope.ServiceProvider.GetRequiredService<CycleService>().EnsureRepeatingCyclesAsync();

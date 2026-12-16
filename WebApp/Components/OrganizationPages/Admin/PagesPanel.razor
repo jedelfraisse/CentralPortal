@@ -1,0 +1,250 @@
+@* Site admin's Menu & pages tab: the website's menu in order (Home first,
+   always), each section's pages, and + Add section / + Add page. Built-in
+   sections (News, Calendar, Contact, Members) can be renamed, moved and
+   hidden but not deleted; Members always shows, to members. Shown to anyone
+   with the Website's EditPages action (md/Roles.md). *@
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteMenuService Menu
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <p class="text-muted small mb-0">The menu across the top of the website, in order. Home always comes first.</p>
+    <button type="button" class="btn btn-primary btn-sm" id="section-add" @onclick="() => Open(null)">
+        <i class="fa-solid fa-plus me-1"></i>Add section
+    </button>
+</div>
+
+@if (Saved == "page")
+{
+    <div class="alert alert-success py-2 small" role="status">Saved. It's on the website now.</div>
+}
+else if (Saved == "page-deleted")
+{
+    <div class="alert alert-success py-2 small" role="status">Page deleted.</div>
+}
+
+<div class="list-group mb-3">
+    <div class="list-group-item d-flex align-items-center gap-2">
+        <strong>Home</strong>
+        <span class="small text-muted">/</span>
+    </div>
+    @for (var i = 0; i < _sections.Count; i++)
+    {
+        var s = _sections[i];
+        var first = i == 0;
+        var last = i == _sections.Count - 1;
+        <div class="list-group-item">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Move @s.Title">
+                    <button type="button" class="btn btn-outline-secondary" disabled="@first" title="Move up" aria-label="Move @s.Title up" @onclick="() => MoveSectionAsync(s, true)">&uarr;</button>
+                    <button type="button" class="btn btn-outline-secondary" disabled="@last" title="Move down" aria-label="Move @s.Title down" @onclick="() => MoveSectionAsync(s, false)">&darr;</button>
+                </div>
+                <strong class="@(s.ShowInMenu ? "" : "text-muted")">@s.Title</strong>
+                <a class="small" href="@SiteMenuService.HrefOf(s)">@SiteMenuService.HrefOf(s)</a>
+                @if (KindText(s.Kind) is { } kind)
+                {
+                    <span class="badge text-bg-light border">@kind</span>
+                }
+                @if (!s.ShowInMenu)
+                {
+                    <span class="badge text-bg-secondary">Hidden</span>
+                }
+                <span class="ms-auto d-flex gap-1">
+                    @if (SiteMenuService.HoldsPages(s.Kind))
+                    {
+                        <a class="btn btn-sm btn-outline-primary" href="/admin/pages/new?section=@s.Id">+ Add page</a>
+                    }
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Open(s)">Edit</button>
+                </span>
+            </div>
+            @if (SiteMenuService.HoldsPages(s.Kind))
+            {
+                @if (s.Pages.Count == 0)
+                {
+                    <p class="small text-muted mb-0 mt-2 ms-1">No pages yet.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0 mt-2 ms-1">
+                        @for (var j = 0; j < s.Pages.Count; j++)
+                        {
+                            var p = s.Pages[j];
+                            var pFirst = j == 0;
+                            var pLast = j == s.Pages.Count - 1;
+                            <li class="d-flex align-items-center gap-2 py-1">
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Move @p.Title">
+                                    <button type="button" class="btn btn-link btn-sm p-0 px-1" disabled="@pFirst" aria-label="Move @p.Title up" @onclick="() => MovePageAsync(p, true)">&uarr;</button>
+                                    <button type="button" class="btn btn-link btn-sm p-0 px-1" disabled="@pLast" aria-label="Move @p.Title down" @onclick="() => MovePageAsync(p, false)">&darr;</button>
+                                </div>
+                                <a href="/admin/pages/@p.Id">@p.Title</a>
+                                @if (p.Visibility == ContentVisibility.Members && s.Kind != SectionKind.Members)
+                                {
+                                    <span class="badge text-bg-light border">Members only</span>
+                                }
+                                <a class="small text-muted ms-auto" href="@SiteMenuService.HrefOf(s, p)">View</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+        </div>
+    }
+</div>
+<p class="form-text">Hidden sections stay at their address but leave the menu. Members shows only to signed-in members.</p>
+
+@if (_editing)
+{
+    <Dialog OnClose="Close">
+        <Title>@(_form.Id is null ? "Add a section" : $"Edit {_editingTitle}")</Title>
+        <ChildContent>
+            @if (_formError is not null)
+            {
+                <div class="alert alert-danger py-2 small" role="alert">@_formError</div>
+            }
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="section-title">Name in the menu</label>
+                <input id="section-title" class="form-control" maxlength="40" placeholder="Sports" @bind="_form.Title" />
+                @if (_form.Id is null)
+                {
+                    <div class="form-text">Its address comes from the name and stays the same if you rename it later.</div>
+                }
+            </div>
+            @if (_editingKind is null or SectionKind.Pages or SectionKind.Members)
+            {
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="section-intro">Introduction</label>
+                    <textarea id="section-intro" class="form-control" rows="3" maxlength="1000" @bind="_form.Intro"></textarea>
+                    <div class="form-text">A sentence or two at the top of the section, above its pages.</div>
+                </div>
+            }
+            @if (_editingKind != SectionKind.Members)
+            {
+                <div class="form-check">
+                    <input id="section-shown" class="form-check-input" type="checkbox" @bind="_form.ShowInMenu" />
+                    <label class="form-check-label" for="section-shown">Show in the menu</label>
+                </div>
+            }
+            @if (_editingKind == SectionKind.Pages)
+            {
+                <hr />
+                @if (_confirmDelete)
+                {
+                    <p class="small mb-2">Delete <strong>@_editingTitle</strong> and its @(_editingPageCount == 1 ? "page" : $"{_editingPageCount} pages")? This can't be undone.</p>
+                    <button type="button" class="btn btn-sm btn-danger" @onclick="DeleteSectionAsync">Yes, delete it</button>
+                    <button type="button" class="btn btn-sm btn-link" @onclick="() => _confirmDelete = false">Keep it</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => _confirmDelete = true">Delete this section</button>
+                }
+            }
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveSectionAsync">Save</button>
+        </Footer>
+    </Dialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid SiteId { get; set; }
+
+    // ?saved= from the page editor: "page" or "page-deleted".
+    [Parameter] public string? Saved { get; set; }
+
+    private sealed class SectionForm
+    {
+        public Guid? Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string? Intro { get; set; }
+        public bool ShowInMenu { get; set; } = true;
+    }
+
+    private List<SiteSection> _sections = [];
+    private SectionForm _form = new();
+    private SectionKind? _editingKind;
+    private string _editingTitle = string.Empty;
+    private int _editingPageCount;
+    private bool _editing, _busy, _confirmDelete;
+    private string? _formError;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => _sections = await Menu.ListForEditingAsync(SiteId);
+
+    // What a built-in section is, beside its name.
+    private static string? KindText(SectionKind kind) => kind switch
+    {
+        SectionKind.News => "News and newsletters",
+        SectionKind.Calendar => "Calendar",
+        SectionKind.Contact => "Contact page",
+        SectionKind.Members => "Members only",
+        _ => null,
+    };
+
+    private void Open(SiteSection? s)
+    {
+        _form = s is null
+            ? new SectionForm()
+            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu };
+        _editingKind = s?.Kind;
+        _editingTitle = s?.Title ?? string.Empty;
+        _editingPageCount = s?.Pages.Count ?? 0;
+        _formError = null;
+        _confirmDelete = false;
+        _editing = true;
+    }
+
+    private void Close() => _editing = false;
+
+    private async Task SaveSectionAsync()
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        try
+        {
+            var result = await Menu.SaveSectionAsync(SiteId, new SiteSectionEdit
+            {
+                Id = _form.Id, Title = _form.Title, Intro = _form.Intro, ShowInMenu = _form.ShowInMenu,
+            });
+            if (!result.Success)
+            {
+                _formError = result.Error;
+                return;
+            }
+            _editing = false;
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteSectionAsync()
+    {
+        if (_form.Id is not { } id)
+            return;
+        var result = await Menu.DeleteSectionAsync(SiteId, id);
+        if (!result.Success)
+        {
+            _formError = result.Error;
+            return;
+        }
+        _editing = false;
+        await LoadAsync();
+    }
+
+    private async Task MoveSectionAsync(SiteSection s, bool up)
+    {
+        await Menu.MoveSectionAsync(SiteId, s.Id, up);
+        await LoadAsync();
+    }
+
+    private async Task MovePageAsync(SitePage p, bool up)
+    {
+        await Menu.MovePageAsync(SiteId, p.Id, up);
+        await LoadAsync();
+    }
+}
