@@ -61,3 +61,25 @@ Hidden types are only copied when live and this site share the same `ToolSync:To
 | Starting types | `SeedData` (a fresh database) and the `OrganizationTypePackages` migration (existing ones) |
 
 **Still to come:** rules and processes per type (§0b milestones, checklists, reminders) join the package when they're built, and are copied the same way.
+
+## District rules (notes for later)
+
+Some rules come from outside the type, from a school district, and differ by
+district. Keep them on the district's or council's Organization (a link, and
+later its own rules and processes, CLAUDE.md §0b), not in the PTA type.
+
+**Virginia Beach City Public Schools, School Board Policy 7-31, "Parent-Teacher
+Associations (PTAs)"** (https://schoolboard.vbschools.com/policies/section-7/7-31;
+adopted 1992, amended 2014 and 2019, reviewed November 2024):
+- The School Board encourages a PTA or PTSA in every school and works with the
+  Virginia Beach Council of PTAs; principals are encouraged to cooperate with
+  their PTA, and principals and teachers to join it.
+- **When a PTA activity conflicts with School Board policy,** the
+  Superintendent (or designee) calls a meeting that may include the principal,
+  the Council of PTAs president and the school PTA's president to resolve it.
+  This is the kind of escalation path §0b means: school PTA → council, through
+  a `ParentAccessGrant`, never an implicit cascade.
+- Legal references: 8 VAC 20-131-270 (school and community communications) and
+  Code of Virginia § 22.1-253.13:6 (Standard 6, planning and public involvement).
+
+Other districts will have their own; add each here when found.

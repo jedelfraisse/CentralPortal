@@ -64,6 +64,7 @@ Today a talk only exists as a schedule slot: `EventSession` holds the title, des
 | `Data/Migrations` (`events` schema) | New migrations | Data moves with event export/import (planned), not by copying the database. |
 
 ## Planned features that belong here
+- **Not here: Tickets & check-in** is its own tool, added to any event (a calendar date or an EventHub event): RSVP or assigned seats, free or paid, QR check-in ([#3](https://github.com/jedelfraisse/CentralPortal/issues/3)).
 - **From the LuxfordPTA app** (see [md/SignalHub/FromLuxfordPTA.md](../../md/SignalHub/FromLuxfordPTA.md)): the "tools added to an event" table with one primary tool, event status with approval, templates and copies, one address per recurring event, multi-day events, categories with rules.
 From md/SignalHub/DevFestPresentation.md:
 - **Event phases:** Setup, Doors open, Live, Wrap-up, Over. EventHub works out the phase, and SignalHub decides what each screen shows in it.

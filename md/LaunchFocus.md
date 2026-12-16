@@ -159,6 +159,19 @@ Next for (3) and (4):
 - Tools feed the calendar through a core **calendar source** hook (SiteEngine);
   EventHub implements it. WebApp never names a tool.
 
+Then (decided 2026-12-16): the Website's actions (`Website.EditMenu`,
+`Website.EditPages` for every page, `Website.EditHomeBoxes`) plus "Also
+edited by" roles on each section; then boxes beside section pages (same side
+column, ordered up and down only, never free placement).
+
+After the website content: **Manage group** on centralportal.org, with the
+Website listed on Site admin's Tools tab
+([#1](https://github.com/jedelfraisse/CentralPortal/issues/1)); groups
+**turn tools on** from Site admin
+([#2](https://github.com/jedelfraisse/CentralPortal/issues/2)). After the
+soft launch: the **Tickets & check-in** tool
+([#3](https://github.com/jedelfraisse/CentralPortal/issues/3)).
+
 Later:
 - **Menus per Organization Type**: the premade sections come from the type's
   package (a PTA's, a league's), not one fixed list.
