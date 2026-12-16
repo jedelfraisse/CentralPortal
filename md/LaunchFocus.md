@@ -223,6 +223,18 @@ centered box, so it doesn't scroll on a laptop.
    _Built 2026-12-16: the link shows to admins, anyone who can post, and
    anyone with a website edit right (`WebsiteRights.Any`)._
 
+**From the inbox (2026-12-16), built:**
+- **Pages use the full width.** A page's text no longer stops at 820 px,
+  and Site admin's page and post editors fill the page too (they were 820
+  and 640 px). When boxes beside section pages come, a page without any
+  stays full width.
+- **Several boxes on a page.** A line of `---` in a page's text (the
+  editor's **New box** button) starts a new box, so a page can be a few
+  boxes instead of one big one (`PageMarkdown.Render`).
+- **"In this article".** A page with two or more headings lists them first,
+  each a link to its place (heading ids `s-<slug>`; "#" and "##" headings),
+  without a docs tool like docfx.
+
 Later:
 - **Menus per Organization Type**: the premade sections come from the type's
   package (a PTA's, a league's), not one fixed list.

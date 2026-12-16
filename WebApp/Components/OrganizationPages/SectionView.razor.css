@@ -21,7 +21,39 @@
     margin: 0;
 }
 
-/* On the page's light title band (OrganizationPage). */
+/* "In this article": the page's headings, as links. */
+.page-toc ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    columns: 2 260px;
+    column-gap: 2rem;
+}
+
+.page-toc li {
+    margin: 0.2rem 0;
+    break-inside: avoid;
+}
+
+.page-toc .page-toc-sub {
+    padding-left: 1rem;
+    font-size: 0.95em;
+}
+
+.page-toc a {
+    color: var(--footer-color-1, #1F3A5F);
+    font-weight: 600;
+}
+
+.page-toc-title {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #4A5568;
+}
+
+/* On the page's light title band (PageHero). */
 .uh-edit-link {
     display: inline-flex;
     align-items: center;

@@ -21,7 +21,7 @@
 
 <PageTitle>@(_isNew ? "Add a " + Noun : "Edit " + Noun)</PageTitle>
 
-<div class="container py-4" style="max-width: 820px;">
+<div class="container py-4">
     <p class="small mb-2"><a href="/admin?tab=pages">← Menu &amp; pages</a></p>
 
     @if (!_loaded)
@@ -108,16 +108,20 @@
 
         @if (_preview)
         {
-            <div class="border rounded p-3 mb-3 page-body" style="min-height: 12rem;">
-                @if (string.IsNullOrWhiteSpace(_form.Body))
-                {
+            @if (string.IsNullOrWhiteSpace(_form.Body))
+            {
+                <div class="border rounded p-3 mb-3 page-body" style="min-height: 12rem;">
                     <p class="text-muted">Nothing written yet.</p>
-                }
-                else
+                </div>
+            }
+            else
+            {
+                @* One box per --- line, as the page shows them. *@
+                @foreach (var box in PageMarkdown.Render(_form.Body).Boxes)
                 {
-                    @((MarkupString)PageMarkdown.ToHtml(_form.Body))
+                    <div class="border rounded p-3 mb-3 page-body">@((MarkupString)box)</div>
                 }
-            </div>
+            }
         }
         else
         {
@@ -127,6 +131,10 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Bullet list" @onclick='() => Lines("- ", "List item")'>&bull; List</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Link" @onclick='() => Wrap("[", "](https://example.org)", "link text")'>Link</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Button" @onclick='() => Block("[Sign up](https://example.org)")'>Button</button>
+                @if (!IsBox)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Start a new box below this point" @onclick='() => Block("---")'>New box</button>
+                }
                 <label class="btn btn-sm btn-outline-secondary mb-0 @(_uploading ? "disabled" : "")" title="Add a picture">
                     @(_uploading ? "Uploading…" : "Picture")
                     <InputFile OnChange="AddPictureAsync" accept=".png,.jpg,.jpeg,.gif,.webp" class="d-none" disabled="@_uploading" />
@@ -136,6 +144,10 @@
             <p class="form-text mb-3">
                 # starts a heading, - starts a list item, **two stars** make bold.
                 A link alone on its own line shows as a button. Replace example.org with the real address.
+                @if (!IsBox)
+                {
+                    <text> A line of --- (New box) starts a new box. With two or more headings, the page lists them first ("In this article").</text>
+                }
             </p>
         }
 

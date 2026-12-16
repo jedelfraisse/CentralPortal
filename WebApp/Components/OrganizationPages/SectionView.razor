@@ -3,6 +3,8 @@
 @* Questions this page answers:
    - (A section) What's in this part of the site: Good to Know, Sports, Clubs?
    - (A page) The answer itself: the hours, the dress code, the soccer season.
+     A long page lists its headings first ("In this article"), and its text
+     may be split into several boxes (--- lines).
    Every section of pages a group's admins set up (SiteSection), and each of
    its pages (SitePage), including Members (members only). Literal routes
    (/login, /news, /admin) always win over these, and a section can't take
@@ -73,9 +75,27 @@ else if (_page is not null)
             }
         </Actions>
         <ChildContent>
-            <article class="cp-panel page-body">
-                @((MarkupString)PageMarkdown.ToHtml(_page.Body))
-            </article>
+            @* Two or more headings: list them first, each a link to its place. *@
+            @if (_rendered.Headings.Count >= 2)
+            {
+                <nav class="cp-panel page-toc" aria-labelledby="page-toc-title">
+                    <h2 id="page-toc-title" class="page-toc-title">In this article</h2>
+                    <ul>
+                        @foreach (var h in _rendered.Headings)
+                        {
+                            @* The page's own address before the #: the site's base is "/". *@
+                            <li class="@(h.Level > 2 ? "page-toc-sub" : null)"><a href="@($"{SiteMenuService.HrefOf(_section, _page)}#{h.Id}")">@h.Text</a></li>
+                        }
+                    </ul>
+                </nav>
+            }
+            @* The text as the boxes its --- lines make. *@
+            @foreach (var box in _rendered.Boxes)
+            {
+                <article class="cp-panel page-body">
+                    @((MarkupString)box)
+                </article>
+            }
             @if (_page.LastReviewedOn is { } checkedOn)
             {
                 <p class="page-checked">Last checked @checkedOn.ToString("MMMM d, yyyy")</p>
@@ -151,6 +171,7 @@ else
     private bool _loaded, _isPortal, _signedIn, _isMember, _canEdit, _membersOnly;
     private SiteEngine.Entities.SiteSection? _section;
     private SiteEngine.Entities.SitePage? _page;
+    private PageMarkdown.RenderedPage _rendered = new([], []);
     private IReadOnlyList<SiteEngine.Entities.SitePage> _pages = [];
     private GeneralInfo? _info;
 
@@ -195,6 +216,7 @@ else
                 NotFound();
                 return;
             }
+            _rendered = PageMarkdown.Render(_page.Body);
         }
         else
             _membersOnly = section.Kind == SectionKind.Members;

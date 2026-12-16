@@ -80,8 +80,9 @@ h1:focus {
 }
 
 /* A website page's text (PageMarkdown's HTML): on the page and in the editor's preview. */
+/* Full width: the page has the room (side boxes will take some when a page
+   has them). */
 .page-body {
-    max-width: 820px;
     font-size: 17px;
     line-height: 1.6;
 }
@@ -90,6 +91,8 @@ h1:focus {
 .page-body h3,
 .page-body h4 {
     margin: 1.4em 0 .5em;
+    /* "In this article" links land below the pinned menu, not under it. */
+    scroll-margin-top: 72px;
     color: var(--footer-color-1, #1F3A5F);
 }
 
