@@ -1,6 +1,7 @@
 @* Shown at a website's own address while it isn't live (Pending, e.g. built
    but not approved yet, or Inactive, paused) to anyone without a role on it:
-   the same listing as the group's directory page, with a Log in link. People
+   the same listing as the group's directory page, inside the site's own
+   frame (OrganizationLayout, whose menu has only Home and Log in). People
    with a role (and Global Admins) see the real site as a preview instead
    (SiteLayoutBase.RefreshMembersOnlyGateAsync, PreviewBanner). *@
 @using SiteEngine.Entities
@@ -11,30 +12,20 @@
 @inject FastInfoService FastInfoService
 @inject OrganizationService OrganizationService
 @inject DashboardService DashboardService
-@inject NavigationManager NavigationManager
 
 <PageTitle>@Name</PageTitle>
 
 <div class="cp-page">
-    <PageHero Eyebrow="@(_org?.OrganizationTypeName)" Title="@Name">
-        <Leading>
-            @{ var (bg, ink) = CommunityFinder.BadgeColors(Name); }
-            <span class="cp-badge cp-badge-lg" style="background: @bg; color: @ink" aria-hidden="true">@CommunityFinder.Initials(Name)</span>
-        </Leading>
-        <Subtitle>
+    <h1 class="visually-hidden">@Name</h1>
+    @if (!IsAuthenticated)
+    {
+        <p class="cp-section-lead">
             @(Site.SiteStatus == SiteStatus.Inactive
                 ? "This website is taking a break. Here's how to reach the group in the meantime."
                 : "Our new website is on its way. Here's how to reach the group in the meantime.")
-        </Subtitle>
-        <ChildContent>
-            @if (!IsAuthenticated)
-            {
-                <a class="cp-btn cp-btn-accent" href="@LoginUrl">Log in</a>
-            }
-        </ChildContent>
-    </PageHero>
-
-    @if (IsAuthenticated)
+        </p>
+    }
+    else
     {
         <section class="cp-panel cp-panel-butter">
             <h2 class="cp-section-title">You're signed in, but can't preview this website yet</h2>
@@ -78,15 +69,6 @@
     private string? _listingUrl;
 
     private string Name => _org?.Name ?? Site.SiteName;
-
-    private string LoginUrl
-    {
-        get
-        {
-            var path = "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-            return $"/login?ReturnUrl={Uri.EscapeDataString(path)}";
-        }
-    }
 
     protected override async Task OnParametersSetAsync()
     {

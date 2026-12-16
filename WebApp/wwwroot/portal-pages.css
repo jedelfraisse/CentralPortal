@@ -262,13 +262,12 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
 .cp-facts dt { font-weight: 700; color: var(--cp-muted); }
 .cp-facts dd { margin: 0; overflow-wrap: anywhere; }
 
-/* ---------- Centered single-card pages (sign in, profile, notices) ---------- */
+/* ---------- Single-card pages, centered across (sign in, profile, notices) ---------- */
 .cp-auth {
     display: flex;
     justify-content: center;
-    align-items: center;
-    min-height: 70vh;
-    padding: 24px 0;
+    align-items: flex-start;
+    padding: 32px 0 48px;
 }
 
 .cp-auth-card {
@@ -353,7 +352,6 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
     .cp-hero-identity { flex-direction: column; align-items: flex-start; }
     .cp-facts { grid-template-columns: 1fr; gap: 2px; }
     .cp-facts dd { margin-bottom: 10px; }
-    .cp-auth { min-height: 0; }
 }
 
 /* ---------- Portal footer (PortalLayout) ---------- */

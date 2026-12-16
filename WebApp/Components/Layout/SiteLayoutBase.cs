@@ -122,13 +122,17 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	// site by giving them a role on it first.
 	//
 	// Account pages (/login and friends) are never gated: they're how you
-	// get past the gate. Nor is /privacy, which anyone signing in may want.
+	// get past the gate. Nor are /privacy and /young-members, the promises
+	// anyone signing in may want to read. Visitors who can't see inside a
+	// site that isn't live get the site's frame with only Home in its menu
+	// (IsLimitedMenu), on the gate and on those open pages alike.
 	protected bool IsBlockedNotLive { get; private set; }
+	protected bool IsLimitedMenu { get; private set; }
 	protected bool IsPreview { get; private set; }
 
 	public static bool IsNotLive(SiteStatus status) => status is SiteStatus.Pending or SiteStatus.Inactive;
 
-	private static readonly string[] AccountPaths = ["login", "logout", "auth", "complete-profile", "banned", "email-repair", "privacy"];
+	private static readonly string[] AccountPaths = ["login", "logout", "auth", "complete-profile", "banned", "email-repair", "privacy", "young-members"];
 
 	public static bool IsAccountPage(string relativePath)
 	{
@@ -141,12 +145,14 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 		IsBlockedByMembersOnly = false;
 		IsBlockedNotLive = false;
 		IsPreview = false;
+		IsLimitedMenu = false;
 
 		var notLive = site is not null && IsNotLive(site.SiteStatus);
 		if (site is null || (!notLive && site.SiteStatus != SiteStatus.MembersOnly))
 			return;
 
 		var allowed = await CanSeeInsideAsync();
+		IsLimitedMenu = notLive && !allowed;
 		if (IsAccountPage(NavigationManager.ToBaseRelativePath(NavigationManager.Uri)))
 			return;
 

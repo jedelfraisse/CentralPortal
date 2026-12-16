@@ -40,7 +40,20 @@
 
     private List<MenuSection> _sections = [];
 
-    private IReadOnlyList<MenuItem> MenuItems => MenuItemsFor(Terms, _sections);
+    // A visitor to a site that isn't live yet gets only Home (IsLimitedMenu).
+    private IReadOnlyList<MenuItem> MenuItems => IsLimitedMenu ? [new("/", "Home", [])] : MenuItemsFor(Terms, _sections);
+
+    private bool OnLoginPage => NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('?', '#')[0].Trim('/').Equals("login", StringComparison.OrdinalIgnoreCase);
+
+    // Log in brings you back to the page you were on.
+    private string LoginHref
+    {
+        get
+        {
+            var path = "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            return IsAccountPage(path) || path == "/" ? "/login" : $"/login?ReturnUrl={Uri.EscapeDataString(path)}";
+        }
+    }
 
     private MenuItem? MembersItem =>
         _sections.FirstOrDefault(s => s.Section.Kind == SectionKind.Members) is { } m ? ItemFor(m) : new("/members", "Members", []);
@@ -132,10 +145,6 @@
 {
     <MembersOnlyGate SiteName="@(Site?.SiteName ?? "This site")" IsAuthenticated="IsAuthenticated" />
 }
-else if (IsBlockedNotLive && Site is not null)
-{
-    <NotLiveGate Site="Site" IsAuthenticated="IsAuthenticated" />
-}
 else
 {
 @* The banner sits inside the shell so the whole page, banner included,
@@ -148,7 +157,7 @@ else
     }
     <div class="theme-topbar"></div>
 
-    @* Three columns: an empty one, the group in the middle, Log in on the right.
+    @* Three columns: the group in the middle, an empty one each side to keep it centered.
        The middle reads as one line: the group's own logo, its name, then the
        logos it's part of or works with (school crest, district, partner). *@
     <header class="page-header" role="banner">
@@ -172,17 +181,11 @@ else
             }
         </a>
 
-        <div class="unit-header-end">
-            <AuthorizeView>
-                <NotAuthorized>
-                    <a class="unit-login" href="/login">Log in</a>
-                </NotAuthorized>
-            </AuthorizeView>
-        </div>
+        <span class="unit-header-spacer" aria-hidden="true"></span>
     </header>
 
     @* The one menu. On phones it folds behind a Menu button and opens in place. *@
-    <nav class="unit-nav @(_menuOpen ? "open" : "")" aria-label="Main menu">
+    <nav class="unit-nav @(_menuOpen ? "open" : "") @(IsLimitedMenu ? "limited" : "")" aria-label="Main menu">
         <div class="unit-nav-inner">
             <button class="unit-menu-toggle" type="button"
                     aria-controls="unit-menu" aria-expanded="@_menuOpen.ToString().ToLowerInvariant()"
@@ -201,6 +204,15 @@ else
                     @MenuEntry(members, "unit-menu-members")
                 }
             </ul>
+            @* Log in sits where Members will, and stays out of the phone fold. *@
+            <AuthorizeView>
+                <NotAuthorized>
+                    @if (!OnLoginPage)
+                    {
+                        <a class="unit-login" href="@LoginHref">Log in</a>
+                    }
+                </NotAuthorized>
+            </AuthorizeView>
         </div>
     </nav>
 
@@ -213,7 +225,14 @@ else
     }
 
     <main id="main-content" class="layout-body" tabindex="-1">
-        @Body
+        @if (IsBlockedNotLive && Site is not null)
+        {
+            <NotLiveGate Site="Site" IsAuthenticated="IsAuthenticated" />
+        }
+        else
+        {
+            @Body
+        }
     </main>
 
     <div class="unit-footer-stack">

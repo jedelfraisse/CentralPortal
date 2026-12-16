@@ -28,7 +28,7 @@
 }
 
 /* -------------------------------------------------------
-   MASTHEAD: the group's logo, its name, its partners' logos; Log in
+   MASTHEAD: the group's logo, its name, its partners' logos
 ------------------------------------------------------- */
 .local-shell .page-header {
     display: grid;
@@ -38,10 +38,6 @@
     padding: 1rem 1.25rem;
     background: #fff;
     color: #111;
-}
-
-.unit-header-end {
-    justify-self: end;
 }
 
 .brand-block {
@@ -81,12 +77,14 @@
     line-height: 1.2;
 }
 
+/* Log in, at the menu's far end where Members shows once you're in. */
 .unit-login {
     flex-shrink: 0;
-    padding: 0.5rem 1.1rem;
+    margin-left: 0.75rem;
+    padding: 0.3rem 1.1rem;
     border-radius: 999px;
-    border: 2px solid var(--accent-color, #2E86AB);
-    color: var(--accent-color, #2E86AB);
+    border: 2px solid rgba(255, 255, 255, .85);
+    color: #fff;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
@@ -94,8 +92,8 @@
 
 .unit-login:hover,
 .unit-login:focus-visible {
-    background: var(--accent-color, #2E86AB);
-    color: #fff;
+    background: #fff;
+    color: var(--footer-color-1, #1F3A5F);
 }
 
 /* -------------------------------------------------------
@@ -117,10 +115,15 @@
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
 }
 
 .unit-menu {
     display: flex;
+    flex: 1 1 auto;
+    align-self: stretch;
     flex-wrap: wrap;
     align-items: stretch;
     margin: 0;
@@ -289,9 +292,17 @@
 
     .unit-menu-toggle {
         display: flex;
+        width: auto;
+        flex: 1;
+    }
+
+    .unit-login {
+        margin: 0.4rem 0;
     }
 
     .unit-menu {
+        order: 2;
+        flex-basis: 100%;
         display: none;
         flex-direction: column;
         padding-bottom: 0.5rem;
@@ -358,14 +369,6 @@
     }
 
     .unit-header-spacer {
-        display: none;
-    }
-
-    .unit-header-end {
-        justify-self: center;
-    }
-
-    .unit-header-end:empty {
         display: none;
     }
 
@@ -489,4 +492,17 @@
 .unit-footer-links a:hover,
 .unit-footer-legal a:hover {
     text-decoration: underline;
+}
+
+/* A site that isn't live yet, to a visitor: just Home, never folded. */
+.unit-nav.limited .unit-menu-toggle {
+    display: none;
+}
+
+.unit-nav.limited .unit-menu {
+    display: flex;
+    flex-direction: row;
+    flex-basis: auto;
+    order: 0;
+    padding-bottom: 0;
 }

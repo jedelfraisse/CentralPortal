@@ -54,7 +54,7 @@ public class NotLiveSiteTests : Bunit.TestContext, IDisposable
 	}
 
 	[Fact]
-	public void Visitors_see_the_listing_and_can_log_in()
+	public void Visitors_see_the_listing()
 	{
 		var site = PendingSiteFor("Arrowhead Elementary PTA", OrganizationVisibility.Public, "We support Arrowhead families.");
 
@@ -63,7 +63,6 @@ public class NotLiveSiteTests : Bunit.TestContext, IDisposable
 
 		Assert.Contains("Arrowhead Elementary PTA", cut.Markup);
 		Assert.Contains("on its way", cut.Markup);
-		Assert.NotNull(cut.Find("a[href^='/login?ReturnUrl=']"));
 		Assert.Contains("https://centralportal.org/communities/00014553", cut.Markup);
 	}
 
@@ -86,6 +85,7 @@ public class NotLiveSiteTests : Bunit.TestContext, IDisposable
 		var cut = RenderComponent<NotLiveGate>(p => p.Add(x => x.Site, site).Add(x => x.IsAuthenticated, true));
 
 		Assert.Contains("can't preview this website yet", cut.Markup);
+		Assert.DoesNotContain("on its way", cut.Markup);
 		Assert.Empty(cut.FindAll("a[href^='/login']"));
 	}
 
@@ -97,6 +97,7 @@ public class NotLiveSiteTests : Bunit.TestContext, IDisposable
 	[InlineData("events", false)]
 	[InlineData("loginhelp", false)]
 	[InlineData("privacy", true)]
+	[InlineData("young-members", true)]
 	public void Account_pages_are_never_gated(string path, bool isAccount) =>
 		Assert.Equal(isAccount, SiteLayoutBase.IsAccountPage(path));
 

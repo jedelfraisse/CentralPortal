@@ -175,6 +175,17 @@ Website listed on Site admin's Tools tab
 soft launch: the **Tickets & check-in** tool
 ([#3](https://github.com/jedelfraisse/CentralPortal/issues/3)).
 
+Done 2026-12-16 (from the inbox): a site that isn't live shows visitors its
+own frame (logos, name) with only **Home** and **Log in** in the menu, on the
+listing, the login page, `/privacy` and `/young-members` (now open like
+privacy). **Log in** moved to the menu's right end, where Members shows once
+you're in, on every group site. The login card no longer sits in a tall
+centered box, so it doesn't scroll on a laptop.
+
+Open (inbox, 2026-12-16): group site page heroes feel too big. Proposal: a
+slim title band joined to the menu (full width, the site's colors, title and
+one line), on every page but the home page.
+
 Later:
 - **Menus per Organization Type**: the premade sections come from the type's
   package (a PTA's, a league's), not one fixed list.
