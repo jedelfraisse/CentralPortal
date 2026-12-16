@@ -3,7 +3,7 @@
 **Status: folder and notes only (2026-12-13).** No project yet. The working code is in the delfraisseapp repo (MainPortal) and is being copied in piece by piece, reworked for Central Portal's Organizations and permissions. Working notes and history: [md/SignalHub/](../../md/SignalHub/README.md). Product description: delfraisseapp/Docs/vision.md ("a real-time display and digital signage solution for organizations").
 
 ## What it is
-**Screens an Organization controls live**: TVs on Raspberry Pis, projectors, a speaker's laptop. They're paired once and then driven from a phone.
+**Screens an Organization controls live**: TVs on Raspberry Pis, projectors, a speaker's laptop. They're paired once and then driven from a phone, tablet or another computer.
 
 - **Owns:**
   - Screens and their approval (pairing, sign-off, auto-join links) and TV addresses (`/tv/meetup` follows whichever event is on).
