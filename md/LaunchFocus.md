@@ -184,9 +184,14 @@ centered box, so it doesn't scroll on a laptop.
 
 **Next (decided 2026-12-16), before boxes beside section pages:**
 
-1. **Slim page heroes.** A title band joined to the menu (full width, the
-   site's colors, title and one line) on every group site page but the home
-   page, in place of today's big rounded hero.
+1. **Slim page heroes.** A title band joined to the menu on every group site
+   page but the home page, in place of today's big rounded hero. Keep it
+   light so the top doesn't get crowded: a pale tint of the site's color (or
+   white) with a thin accent line along its top, never a second dark stripe
+   under the dark menu. Short: the title and at most one line (about 70-90 px
+   on desktop; the title only on phones). Move the signed-in account bar to a
+   slim line at the very top, above the masthead, so it doesn't split the
+   menu from the band. Show screenshots before it goes live.
 2. **The site's name on one line** in the masthead ("Bayside Middle School
    PTA", not wrapped onto two lines), shrinking on phones.
 3. **Logos where you want them.** On Site admin → Branding, each logo gets
