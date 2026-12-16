@@ -15,13 +15,16 @@ Main Goal: To remove all signs of "This page is being set up" or "Coming soon": 
 
 ## What stands between us and the goal
 
-_Checked on live 2026-12-16._ Bayside is live; Luxford isn't yet (visitors
-see only its Home and Log in).
+_Checked on live 2026-12-16._ Both sites are live (Luxford since
+2026-12-16, at its centralportal.org address; Jonathan moves the
+luxfordpta.org domain over once its content is in). **News is hidden from
+both menus for now** (Jonathan, 2026-12-16): it comes back after launch,
+once it's built from posts.
 
 | Page | Bayside today | What it needs | Kind of work |
 |---|---|---|---|
 | **Home** | "Coming up: No upcoming events are posted yet. Check back soon." | Calendar dates posted (below); this week's newsletter | Content, after Calendar (code) |
-| **News** | "What you'll find here: Coming soon. This page is being set up." | **Build News** from posts: the newest newsletter on top, announcements (School, PTA or District), past issues | **Code**, then content |
+| **News** | Hidden from the menu for now | Nothing for launch. After launch: **build News** from posts (the newest newsletter on top, announcements, past issues), then show it again | After launch |
 | **Calendar** | "Coming soon. This page is being set up." (the Schedule shows once its days are read in) | **Build Calendar dates** (the Event post kind becomes a dated item: date(s), time, place, short description) listed soonest first; read in the A/B and district PDFs | **Code**, then content |
 | **Get Involved** | "Nothing here yet. Check back soon." | Pages: join the PTA, volunteer, meetings | Content |
 | **Good to Know** | Has pages | Keep going from the school's Google Site list (A/B Day Calendars, Hours, First Day Checklist, Backpacks/Lockers/Textbooks, Arrival & Departure, Supplies, Bell Schedule, Dress Code, Chromebook Expectations, Food and Beverage, Technology, Tips for Success, Visitors, FAQ) | Content |
@@ -40,20 +43,17 @@ Givebacks):
 - **Good to Know** ← Programs (PTA Reflections) and the school's own standing
   information.
 - **Contact** ← its contact email (General information).
-- **News** has nothing to move: post the first announcement or newsletter,
-  or hide News from Luxford's menu until there's one (Menu & pages → Edit →
-  Show in the menu). _Jonathan to decide._
+- **News** is hidden for now (above).
 
 **Order of work:**
 1. **Contact** without placeholders (small; code).
 2. **Calendar dates** and the Calendar page listing them; Home's "Coming up"
    fills from them (code).
-3. **News** from posts (code).
-4. **Content for Bayside:** Get Involved, About Us, the rest of Good to Know,
-   the first Calendar dates and newsletter, the A/B and district PDFs.
-5. **Content for Luxford** from luxfordpta.org (above), then make it live
-   (Global Admin → Sites: Active; search engines on).
-6. **Check both sites:** no page says "coming soon", "being set up" or
+3. **Content for Bayside:** Get Involved, About Us, the rest of Good to Know,
+   the first Calendar dates, the A/B and district PDFs.
+4. **Content for Luxford** from luxfordpta.org (above); then Jonathan moves
+   the luxfordpta.org domain over.
+5. **Check both sites:** no page says "coming soon", "being set up" or
    "check back soon"; a few parents try them on their phones.
 
 ## Guiding principle: every page answers questions

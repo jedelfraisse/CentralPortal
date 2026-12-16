@@ -275,6 +275,16 @@ SignalHub's lobby board (md/SignalHub/DevFestPresentation.md).
 - **LaunchFocus is the main goal** (Jonathan's two sites, no "coming soon"
   anywhere) and what's left for it; this log took the rest.
 
+**From the inbox (2026-12-16, fifth round):**
+- **News is hidden on both sites for now** (each site's Menu & pages); News
+  from posts moves to after launch.
+- **Luxford is live** at its centralportal.org address; the luxfordpta.org
+  domain moves over once its content is in.
+- **Admin wording and colors:** clearer subtitles ("You see the tabs that
+  your roles in this group allow…"). The tab you're on is now in the site's
+  own colors (menu text color behind, main color for its words), not the
+  sketch's yellow.
+
 Later:
 - **Menus per Organization Type**: the premade sections come from the type's
   package (a PTA's, a league's), not one fixed list.

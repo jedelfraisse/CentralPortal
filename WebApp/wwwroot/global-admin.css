@@ -471,4 +471,4 @@ a.config-item-value:hover { text-decoration: underline; color: #003366; }
     color: var(--menu-text-color, #fff);
 }
 
-.admin-tabs .ga-top-link.active { background: var(--ga-yellow); color: var(--ga-ink); }
+.admin-tabs .ga-top-link.active { background: var(--menu-text-color, #fff); color: var(--footer-color-1, var(--ga-navy)); }
