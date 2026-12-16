@@ -2,9 +2,32 @@
 @page "/events"
 @* Questions this page answers:
    - What's coming up in the next few weeks?
-   - What do I need to do, and by when (forms, money due, sign-ups)? *@
+   - What do I need to do, and by when (forms, money due, sign-ups)?
+   - What's the schedule: is today an A or a B day (or a game day), and
+     which days are off? (Kept on Site admin → Menu & pages → Calendar →
+     Schedule; shown from this month on, when the group keeps one.) *@
+@using System.Globalization
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteContext SiteContext
+@inject ScheduleService ScheduleDays
+@inject NavigationManager Navigation
 
-<OrganizationPage Kind="SiteEngine.Enums.SectionKind.Calendar" Title="Calendar" Subtitle="What's coming up, and what needs doing by when." Planned="Planned" />
+<OrganizationPage Kind="SectionKind.Calendar" Title="Calendar" Subtitle="What's coming up, and what needs doing by when." Planned="Planned">
+    @if (_days.Count > 0)
+    {
+        <section class="cp-panel mb-4" aria-labelledby="schedule-heading">
+            <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
+                <h2 id="schedule-heading" class="cp-section-title mb-0 me-auto">Schedule</h2>
+                <span class="text-muted">
+                    @_todayDate.ToString("dddd, MMMM d", CultureInfo.InvariantCulture):
+                    <strong>@(_days.FirstOrDefault(d => d.Date == _todayDate) is { } t ? new TodayOnSchedule(t.Date, t.Label, t.Closed, t.Note, ScheduleService.IsRotation(_days.Select(d => d.Label))).Text : "nothing on the schedule")</strong>
+                </span>
+            </div>
+            <ScheduleMonths Days="_days" From="_todayDate" Today="_todayDate" />
+        </section>
+    }
+</OrganizationPage>
 
 @code {
     private static readonly OrganizationPage.PlannedItem[] Planned =
@@ -13,4 +36,22 @@
         new("To do and deadlines", "Forms to turn in, money due and sign-ups closing soon, soonest first."),
         new("Old dates clear themselves", "Each item disappears once its date has passed, so what you see is always current."),
     ];
+
+    private List<ReviewDay> _days = [];
+    private DateOnly _todayDate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _todayDate = SchoolClock.Today();
+        if (SiteContext.CurrentSite is null)
+            await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
+        if (SiteContext.CurrentSite is { SiteType: SiteType.Organization } site)
+        {
+            var days = await ScheduleDays.ListAsync(site.Id);
+            // Only a calendar still running: from this month on.
+            _days = days.Any(d => d.Date >= _todayDate)
+                ? days.Select(d => new ReviewDay(d.Date, d.Label, d.Closed, d.Note)).ToList()
+                : [];
+        }
+    }
 }

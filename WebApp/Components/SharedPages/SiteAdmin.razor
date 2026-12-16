@@ -3,6 +3,9 @@
 @* Questions this page answers:
    - What's posted on our website, and how do I post something? (Updates)
    - What is on our menu, and how do I add or change a page? (Menu & pages)
+   - Is today an A or B day (or a game day), and which days are off? How do
+     I read in this year's calendar, or close a day for snow? (Menu & pages →
+     Calendar → Schedule, ?tab=pages&part=schedule)
    - How does our site look, and how do I change its name lines, logos and colors? (Branding)
    - Which tools does this group have, and where do I use them? (Tools)
    Tabs like Global Admin's (CLAUDE.md §7c), ?tab= opens one directly.
@@ -69,6 +72,12 @@
             {
                 case Tab.Updates:
                     <UpdatesPanel SiteId="_site.Id" TypeName="@_typeName" Saved="@Saved" />
+                    break;
+                case Tab.Pages when Part == "schedule" && _rights.EditSchedule:
+                    <p class="mb-2"><a href="/admin?tab=pages">&larr; Menu &amp; pages</a></p>
+                    <h3 class="h5 mb-1">Schedule</h3>
+                    <p class="text-muted small">Shown on the Calendar page and the home page: which days are A or B days (or game days), and which are off.</p>
+                    <SchedulePanel SiteId="_site.Id" />
                     break;
                 case Tab.Pages:
                     <PagesPanel SiteId="_site.Id" Rights="_rights" Saved="@Saved" />

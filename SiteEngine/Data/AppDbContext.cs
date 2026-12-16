@@ -40,6 +40,7 @@ public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 public DbSet<SiteSection> SiteSections => Set<SiteSection>();
 public DbSet<SitePage> SitePages => Set<SitePage>();
+	public DbSet<ScheduleDay> ScheduleDays => Set<ScheduleDay>();
 	public DbSet<TypeHomeBox> TypeHomeBoxes => Set<TypeHomeBox>();
 public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 public DbSet<OrganizationTool> OrganizationTools => Set<OrganizationTool>();
@@ -180,6 +181,8 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.DistrictLogoUrl).HasMaxLength(512);
 			entity.Property(x => x.SchoolCrestUrl).HasMaxLength(512);
 			entity.Property(x => x.HeaderText).HasMaxLength(1024).IsRequired();
+			entity.Property(x => x.HeaderName).HasMaxLength(100);
+			entity.Property(x => x.MenuTextColor).HasMaxLength(7);
 
 			entity.Property(x => x.PrimaryColor).HasMaxLength(32);
 			entity.Property(x => x.AccentColor).HasMaxLength(32);
@@ -602,6 +605,24 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.HasOne(x => x.Section)
 				.WithMany(s => s.Pages)
 				.HasForeignKey(x => x.SectionId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
+
+		// ---------------------------
+		// ScheduleDay: a site's schedule (A/B days, game days) and days off
+		// ---------------------------
+		modelBuilder.Entity<ScheduleDay>(entity =>
+		{
+			entity.ToTable("ScheduleDays");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Label).HasMaxLength(20);
+			entity.Property(x => x.Note).HasMaxLength(200);
+			entity.HasIndex(x => new { x.SiteId, x.Date }).IsUnique();
+
+			// The days go with their Site.
+			entity.HasOne<Site>()
+				.WithMany()
+				.HasForeignKey(x => x.SiteId)
 				.OnDelete(DeleteBehavior.Cascade);
 		});
 

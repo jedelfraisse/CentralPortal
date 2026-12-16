@@ -27,6 +27,24 @@
             <span class="text-muted small">Uploading…</span>
         }
     </div>
+    @* No upload of its own: what a parent group's site provides, which can
+       be hidden here and put back. *@
+    @if (string.IsNullOrWhiteSpace(CurrentUrl) && !string.IsNullOrWhiteSpace(InheritedUrl) && OnHiddenChanged.HasDelegate)
+    {
+        <div class="d-flex align-items-center gap-2 flex-wrap mt-2 small inherited-logo">
+            <img src="@InheritedUrl" alt="" class="img-thumbnail" style="max-height:40px;max-width:120px;object-fit:contain;@(Hidden ? "opacity:.35;" : null)" />
+            @if (Hidden)
+            {
+                <span class="text-muted">Hidden here. It comes from @InheritedFrom.</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => OnHiddenChanged.InvokeAsync(false)">Put it back</button>
+            }
+            else
+            {
+                <span class="text-muted">Shown here from @InheritedFrom.</span>
+                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => OnHiddenChanged.InvokeAsync(true)">Remove</button>
+            }
+        </div>
+    }
     @if (!string.IsNullOrEmpty(_error))
     {
         <div class="text-danger small mt-1">@_error</div>
@@ -45,6 +63,13 @@
 
     // Optional: offers Remove when set and there's an image.
     [Parameter] public EventCallback OnRemoved { get; set; }
+
+    // Optional: a parent group's logo shown when this site has none of its
+    // own, with Remove (hide it here) and Put it back.
+    [Parameter] public string? InheritedUrl { get; set; }
+    [Parameter] public string? InheritedFrom { get; set; }
+    [Parameter] public bool Hidden { get; set; }
+    [Parameter] public EventCallback<bool> OnHiddenChanged { get; set; }
 
     private bool _uploading;
     private string? _error;

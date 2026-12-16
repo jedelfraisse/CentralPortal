@@ -39,10 +39,10 @@ public class RoleServiceTests : IDisposable
 	public void Actions_come_from_tool_manifests_and_levels_bring_their_own()
 	{
 		// EventHub's, then the Website's (part of Central Portal, in every build).
-		Assert.Equal([View, Manage, WebsiteManifest.Keys.PostContent, WebsiteManifest.Keys.EditHomeBoxes, WebsiteManifest.Keys.EditPages, WebsiteManifest.Keys.EditMenu], _roles.Actions().Select(a => a.Key));
+		Assert.Equal([View, Manage, WebsiteManifest.Keys.PostContent, WebsiteManifest.Keys.EditHomeBoxes, WebsiteManifest.Keys.EditSchedule, WebsiteManifest.Keys.EditPages, WebsiteManifest.Keys.EditMenu], _roles.Actions().Select(a => a.Key));
 		Assert.Empty(_roles.ActionsForLevel(SiteRole.Member));
-		Assert.Equal([View, WebsiteManifest.Keys.PostContent, WebsiteManifest.Keys.EditHomeBoxes], _roles.ActionsForLevel(SiteRole.Officer).Select(a => a.Key));
-		Assert.Equal(6, _roles.ActionsForLevel(SiteRole.SiteAdmin).Count);
+		Assert.Equal([View, WebsiteManifest.Keys.PostContent, WebsiteManifest.Keys.EditHomeBoxes, WebsiteManifest.Keys.EditSchedule], _roles.ActionsForLevel(SiteRole.Officer).Select(a => a.Key));
+		Assert.Equal(7, _roles.ActionsForLevel(SiteRole.SiteAdmin).Count);
 	}
 
 	[Fact]

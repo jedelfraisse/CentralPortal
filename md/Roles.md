@@ -22,6 +22,11 @@ as a switch on a group's Tools tab. It declares its actions like any tool:
   sees **Post an update** in the account bar on the group's site.
 - `Website.EditHomeBoxes` (Officer): add and change the home page's boxes on
   Site admin's **Menu & pages** tab.
+- `Website.EditSchedule` (Officer): keep the Calendar's **Schedule** (Menu &
+  pages → Calendar → Schedule): A/B or game days, read in the A/B and
+  district calendars, and close a
+  day for snow. Both the PTA and the school office keep them, so give it to a
+  "School office" role too.
 - `Website.EditPages` (Admin): add and change every page of every section
   (`/admin?tab=pages`, `/admin/pages/...`).
 - `Website.EditMenu` (Admin): add, rename, hide, order and delete the menu's

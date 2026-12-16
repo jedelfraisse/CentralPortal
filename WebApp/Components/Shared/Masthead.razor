@@ -56,5 +56,6 @@
             (Site.ResolvedPartnerLogoUrl(), "partner-logo"),
         }
         .Where(l => !string.IsNullOrWhiteSpace(l.Item1))
+        .DistinctBy(l => l.Item1) // a parent's district logo can fill both crest and district
         .Select(l => (l.Item1!, l.Item2));
 }

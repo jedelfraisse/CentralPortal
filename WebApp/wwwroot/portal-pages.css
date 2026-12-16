@@ -127,14 +127,14 @@
     border: 2px solid var(--band-ink);
     border-radius: 12px;
     background: var(--band-ink);
-    color: #fff;
+    color: var(--menu-text-color, #fff);
     font-size: 15px;
     font-weight: 700;
     text-decoration: none;
 }
-.cp-band-btn:hover, .cp-band-btn:focus-visible { filter: brightness(1.15); color: #fff; }
+.cp-band-btn:hover, .cp-band-btn:focus-visible { filter: brightness(1.15); color: var(--menu-text-color, #fff); }
 .cp-band-btn-outline { background: #fff; color: var(--band-ink); }
-.cp-band-btn-outline:hover, .cp-band-btn-outline:focus-visible { filter: none; background: var(--band-ink); color: #fff; }
+.cp-band-btn-outline:hover, .cp-band-btn-outline:focus-visible { filter: none; background: var(--band-ink); color: var(--menu-text-color, #fff); }
 
 /* Phones: on a group's site, the title only (and the way back). */
 @media (max-width: 599px) {

@@ -3,7 +3,7 @@ using SiteEngine.Entities;
 namespace CentralPortal.Tests;
 
 // A group's two colors (Site admin → Branding → Colors): the rest of the
-// theme comes from them, and a color white text can't be read on is refused.
+// theme comes from them, and a color white text can't be read on gets a warning.
 public class SiteColorsTests
 {
 	[Theory]
@@ -23,7 +23,7 @@ public class SiteColorsTests
 	}
 
 	[Fact]
-	public void A_light_main_color_is_refused_with_a_darker_one_to_try()
+	public void A_light_main_color_is_warned_about_with_a_darker_one_to_try()
 	{
 		var problem = SiteColors.CheckMain("#FFCC00");
 
@@ -43,5 +43,41 @@ public class SiteColorsTests
 		Assert.Equal("#2E86AB", p.Accent);
 		var contrasts = new[] { p.Footer1, p.Footer2, p.Footer3, p.Footer4 }.Select(SiteColors.ContrastWithWhite).ToList();
 		Assert.Equal(contrasts.OrderBy(c => c), contrasts);
+	}
+
+	[Fact]
+	public void A_bright_main_color_can_have_black_menu_text()
+	{
+		// Bright red: white text doesn't read well enough on it, black does.
+		Assert.True(SiteColors.SuitsDarkText("#ED1C24"));
+		Assert.Contains("Use black menu text", SiteColors.CheckMain("#ED1C24"));
+		Assert.Null(SiteColors.CheckMain("#ED1C24", darkText: true));
+
+		var p = SiteColors.From("#ED1C24", "#2E86AB", darkText: true);
+
+		Assert.Equal(SiteColors.DarkText, p.MenuText);
+		Assert.Equal("#ED1C24", p.Footer1);
+		// The lower footer strips keep white text, so they're dark enough for it.
+		Assert.All([p.Footer2, p.Footer3, p.Footer4], f => Assert.True(SiteColors.ContrastWithWhite(f) >= SiteColors.MainMinContrast));
+	}
+
+	[Fact]
+	public void Black_text_is_refused_on_a_dark_main_color()
+	{
+		Assert.False(SiteColors.SuitsDarkText("#1F3A5F"));
+		Assert.NotNull(SiteColors.CheckMain("#1F3A5F", darkText: true));
+		Assert.Equal(SiteColors.LightText, SiteColors.From("#1F3A5F", "#2E86AB").MenuText);
+	}
+
+	[Fact]
+	public void A_site_takes_its_menu_text_from_whoever_sets_its_main_color()
+	{
+		var parent = new Site { FooterColor1 = "#ED1C24", MenuTextColor = SiteColors.DarkText };
+		var follows = new Site { AncestorSites = [parent] };
+		var own = new Site { FooterColor1 = "#1F3A5F", AncestorSites = [parent] };
+
+		Assert.Equal(SiteColors.DarkText, follows.ResolvedMenuTextColor());
+		Assert.Equal(SiteColors.LightText, own.ResolvedMenuTextColor());
+		Assert.Equal(SiteColors.LightText, new Site().ResolvedMenuTextColor());
 	}
 }

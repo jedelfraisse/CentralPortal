@@ -30,13 +30,21 @@ public class Site
 	// that no longer fits the name (renamed shorter) means one line.
 	public int? NameBreakAfter { get; set; }
 
-	// The masthead's lines, from NameBreakAfter.
+	// The name in the masthead when it isn't the whole SiteName: "Bayside
+	// Elementary PTA" for "Bayside Elementary School Parent Teacher
+	// Association". Set on Site admin → Branding; page titles and listings
+	// keep SiteName.
+	public string? HeaderName { get; set; }
+
+	public string NameAtTop => string.IsNullOrWhiteSpace(HeaderName) ? SiteName : HeaderName.Trim();
+
+	// The masthead's lines, from NameAtTop and NameBreakAfter.
 	public IReadOnlyList<string> NameLines()
 	{
-		var words = SiteName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		var words = NameAtTop.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		return NameBreakAfter is int n && n > 0 && n < words.Length
 			? [string.Join(' ', words[..n]), string.Join(' ', words[n..])]
-			: [SiteName];
+			: [NameAtTop];
 	}
 
 	// This site's generated PTA-style masthead logo (site name + tagline
@@ -58,6 +66,13 @@ public class Site
 	// nearest ancestor site that sets one (SiteThemeExtensions).
 	public string? PartnerLogoUrl { get; set; }
 
+	// A logo a parent group's site provides, hidden on this one (Site admin →
+	// Branding → Remove; Put it back undoes it). This site's own upload
+	// always shows. Not passed down: a child site decides for itself.
+	public bool HideSchoolCrest { get; set; }
+	public bool HideDistrictLogo { get; set; }
+	public bool HidePartnerLogo { get; set; }
+
 	// School district/city logo. A site with no value of its own uses the
 	// nearest ancestor site's (SiteThemeExtensions.ResolvedDistrictLogoUrl).
 	public string? DistrictLogoUrl { get; set; }
@@ -78,6 +93,11 @@ public class Site
 	public string? FooterColor2 { get; set; }
 	public string? FooterColor3 { get; set; }
 	public string? FooterColor4 { get; set; }
+
+	// The text on the main color (the menu, the footer's first strip):
+	// "#FFFFFF", or "#000000" for a bright main color white doesn't read
+	// well on (SiteColors). Inherited with the colors; unset is white.
+	public string? MenuTextColor { get; set; }
 
 	// Background images. Nullable, same inheritance chain as the theme
 	// colors above but with no global default — unset means no image.

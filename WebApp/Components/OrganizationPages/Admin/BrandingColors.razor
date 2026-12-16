@@ -1,9 +1,11 @@
 @* Site admin → Branding → Colors: the group's own two colors, a main color
-   (dark: the menu, the footer, titles; white text on it) and an accent (the
+   (the menu, the footer, titles; white text on it, or black text for a
+   bright color like #ED1C24) and an accent (the
    page you're on, the title band's line and tint, highlights). The other
    shades are worked out from the main color (SiteColors), a live preview
-   shows the top of the site and its footer, and a color too light for
-   white text is refused with a darker one to try. "Use … colors" clears
+   shows the top of the site and its footer, and a color that's hard to
+   read gets a warning with a darker one (or black text) to try. It's a
+   warning, never a stop: the colors are the group's choice. "Use … colors" clears
    them, so the site follows its parent group's again. Admins only. *@
 @using SiteEngine.Entities
 @using WebApp.Services
@@ -34,10 +36,27 @@
                     <input id="color-main" type="color" class="form-control form-control-color" value="@_main" @oninput="e => Pick(ref _main, e)" />
                     <input class="form-control form-control-sm color-hex" aria-label="Main color as a code" maxlength="7" placeholder="#1F3A5F" value="@_main" @onchange="e => Pick(ref _main, e)" />
                 </div>
-                <div class="form-text">Dark: the menu, the footer and titles, with white text on it.</div>
-                @if (SiteColors.CheckMain(_main) is { } mainWarning)
+                <div class="form-text">The menu, the footer and titles.</div>
+                <div class="d-flex align-items-center gap-3 mt-2" role="radiogroup" aria-label="Menu text">
+                    <span class="small fw-semibold">Menu text</span>
+                    <div class="form-check form-check-inline m-0">
+                        <input class="form-check-input" type="radio" name="menu-text" id="menu-text-white" checked="@(!_darkText)" @onchange="() => SetDarkText(false)" />
+                        <label class="form-check-label small" for="menu-text-white">White</label>
+                    </div>
+                    <div class="form-check form-check-inline m-0">
+                        <input class="form-check-input" type="radio" name="menu-text" id="menu-text-black" checked="@_darkText" @onchange="() => SetDarkText(true)" />
+                        <label class="form-check-label small" for="menu-text-black">Black</label>
+                    </div>
+                </div>
+                @if (SiteColors.CheckMain(_main, _darkText) is { } mainWarning)
                 {
-                    <div class="small text-danger mt-1">@mainWarning</div>
+                    <div class="small text-warning-emphasis mt-1">
+                        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>@mainWarning
+                        @if (!_darkText && SiteColors.SuitsDarkText(_main))
+                        {
+                            <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @onclick="() => SetDarkText(true)">Use black menu text</button>
+                        }
+                    </div>
                 }
             </div>
             <div class="col-sm-6">
@@ -49,7 +68,7 @@
                 <div class="form-text">The page you're on, the title band, highlights and icons.</div>
                 @if (SiteColors.CheckAccent(_accent) is { } accentWarning)
                 {
-                    <div class="small text-danger mt-1">@accentWarning</div>
+                    <div class="small text-warning-emphasis mt-1"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>@accentWarning</div>
                 }
             </div>
         </div>
@@ -82,7 +101,11 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2 mt-3">
-            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || !CanSave)" @onclick="SaveAsync">Save colors</button>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveAsync">Save colors</button>
+            @if (HasWarning)
+            {
+                <span class="small text-muted align-self-center">Some text may be hard to read. You can still save them.</span>
+            }
             @if (HasOwn)
             {
                 <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@_busy" @onclick="UseParentAsync">Use @ParentText</button>
@@ -99,14 +122,22 @@
 
     private string _main = SiteThemeDefaults.FooterColor1;
     private string _accent = SiteThemeDefaults.AccentColor;
-    private bool _busy, _saved;
+    private bool _busy, _saved, _darkText;
     private string? _error;
 
     protected override void OnInitialized()
     {
         _main = SiteColors.Normalize(Site.ResolvedFooterColor1()) ?? SiteThemeDefaults.FooterColor1;
         _accent = SiteColors.Normalize(Site.ResolvedAccentColor()) ?? SiteThemeDefaults.AccentColor;
+        _darkText = Site.ResolvedMenuTextColor() == SiteColors.DarkText;
         _saved = JustSaved;
+    }
+
+    private void SetDarkText(bool dark)
+    {
+        _darkText = dark;
+        _saved = false;
+        _error = null;
     }
 
     private bool HasOwn => !string.IsNullOrWhiteSpace(Site.FooterColor1) || !string.IsNullOrWhiteSpace(Site.AccentColor);
@@ -118,7 +149,7 @@
     private string ParentText => ColorParent is { } p ? $"{p.SiteName}'s colors" : "Central Portal's colors";
     private string SourceText => HasOwn ? "your own colors" : ParentText;
 
-    private bool CanSave => SiteColors.CheckMain(_main) is null && SiteColors.CheckAccent(_accent) is null;
+    private bool HasWarning => SiteColors.CheckMain(_main, _darkText) is not null || SiteColors.CheckAccent(_accent) is not null;
 
     private void Pick(ref string field, ChangeEventArgs e)
     {
@@ -132,21 +163,21 @@
     {
         get
         {
-            var p = SiteColors.From(_main, _accent);
-            return $"--primary-color:{p.Primary};--accent-color:{p.Accent};--top-bar-color:{p.TopBar};" +
+            var p = SiteColors.From(_main, _accent, _darkText);
+            return $"--primary-color:{p.Primary};--accent-color:{p.Accent};--top-bar-color:{p.TopBar};--menu-text-color:{p.MenuText};" +
                 $"--footer-color-1:{p.Footer1};--footer-color-2:{p.Footer2};--footer-color-3:{p.Footer3};--footer-color-4:{p.Footer4};";
         }
     }
 
-    private Task SaveAsync() => SaveAsync(_main, _accent);
+    private Task SaveAsync() => SaveAsync(_main, _accent, _darkText);
 
-    private Task UseParentAsync() => SaveAsync(null, null);
+    private Task UseParentAsync() => SaveAsync(null, null, false);
 
-    private async Task SaveAsync(string? main, string? accent)
+    private async Task SaveAsync(string? main, string? accent, bool darkText)
     {
         _busy = true;
         _error = null;
-        var result = await SiteAdminService.UpdateSiteColorsAsync(Site.Id, main, accent);
+        var result = await SiteAdminService.UpdateSiteColorsAsync(Site.Id, main, accent, darkText);
         _busy = false;
         if (!result.Success)
         {

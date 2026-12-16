@@ -79,4 +79,36 @@ public class SiteAncestryTests : IDisposable
 		Assert.Equal(1, (await terms.GetSiteTermsAsync(council.Id))!.ChildCount);
 		Assert.False((await terms.GetSiteTermsAsync(school.Id))!.HasChildren);
 	}
+
+	[Fact]
+	public async Task A_school_can_hide_its_parents_logo_and_put_it_back()
+	{
+		var (_, _, school) = Chain();
+		var admin = new SiteAdminService(_db.Factory, logoGenerator: null!, userManager: null!);
+
+		await admin.UpdateLogoHiddenAsync(school.Id, SiteLogoField.SchoolCrest, hidden: true);
+		await admin.UpdateLogoHiddenAsync(school.Id, SiteLogoField.DistrictLogo, hidden: true);
+		var hidden = await LoadAsync(school.Id);
+		Assert.Null(hidden.ResolvedSchoolCrestUrl());
+		Assert.Null(hidden.ResolvedDistrictLogoUrl());
+		Assert.Equal("/state.png", hidden.InheritedDistrictLogo()?.Url);
+		Assert.Equal("Virginia PTA", hidden.InheritedDistrictLogo()?.From.SiteName);
+
+		await admin.UpdateLogoHiddenAsync(school.Id, SiteLogoField.DistrictLogo, hidden: false);
+		Assert.Equal("/state.png", (await LoadAsync(school.Id)).ResolvedDistrictLogoUrl());
+	}
+
+	[Fact]
+	public async Task Its_own_logo_always_shows_and_removing_it_brings_the_parents_back()
+	{
+		var (_, _, school) = Chain();
+		var admin = new SiteAdminService(_db.Factory, logoGenerator: null!, userManager: null!);
+		await admin.UpdateLogoHiddenAsync(school.Id, SiteLogoField.SchoolCrest, hidden: true);
+
+		await admin.UpdateSiteLogoAsync(school.Id, SiteLogoField.SchoolCrest, "/crest.png");
+		Assert.Equal("/crest.png", (await LoadAsync(school.Id)).ResolvedSchoolCrestUrl());
+
+		await admin.UpdateSiteLogoAsync(school.Id, SiteLogoField.SchoolCrest, null);
+		Assert.Equal("/state.png", (await LoadAsync(school.Id)).ResolvedSchoolCrestUrl());
+	}
 }

@@ -23,6 +23,7 @@
 @inject OrganizationService OrganizationService
 @inject DashboardService DashboardService
 @inject SiteMenuService Menu
+@inject ScheduleService ScheduleDays
 
 @if (_content is null)
 {
@@ -32,7 +33,7 @@
 <div class="cp-page unit-home">
 
     @* ---------- Welcome: the same title band as every page, under the menu ---------- *@
-    <PageHero Title="Welcome">
+    <PageHero Title="Welcome" Eyebrow="@TodayLine">
         <Subtitle>News, dates and ways to help, all in one place.</Subtitle>
         <ChildContent>
             @if (_content.LatestNewsletter is { LinkUrl: not null and not "" } nl)
@@ -307,6 +308,13 @@
     private Dictionary<Guid, List<FastInfoItem>> _childCardItems = [];
     private string? _portalDomain;
     private GeneralInfo? _info;
+
+    // "Wednesday, December 16 · A day" from the schedule (Menu & pages →
+    // Calendar → Schedule); nothing when it doesn't cover today.
+    private TodayOnSchedule? _today;
+    private string? TodayLine => _today is { } t
+        ? $"{t.Date.ToString("dddd, MMMM d", System.Globalization.CultureInfo.InvariantCulture)} · {t.Text}"
+        : null;
     private bool _signedIn, _isMember, _canEdit;
 
     private string SiteName => SiteContext.CurrentSite?.SiteName ?? "our site";
@@ -354,6 +362,7 @@
         _terms = await TerminologyService.GetSiteTermsAsync(SiteId);
         _menu = await Menu.GetMenuAsync(SiteId, _isMember);
         _boxes = await Menu.GetHomeBoxesAsync(SiteId, _isMember);
+        _today = await ScheduleDays.TodayAsync(SiteId);
         if (_terms is not null)
         {
             _info = await FastInfoService.GetGeneralInfoAsync(_terms.OrganizationId);

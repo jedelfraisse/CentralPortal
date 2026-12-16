@@ -512,7 +512,7 @@ public class SiteAdminService(
 	// the theme worked out from them (SiteColors). Both null: clear every
 	// color, so the site follows its parent group's colors (or the default).
 	public async Task<SiteAdminResult> UpdateSiteColorsAsync(
-		Guid siteId, string? main, string? accent, CancellationToken cancellationToken = default)
+		Guid siteId, string? main, string? accent, bool darkText = false, CancellationToken cancellationToken = default)
 	{
 		SiteColors.Palette? palette = null;
 		if (main is not null || accent is not null)
@@ -521,11 +521,9 @@ public class SiteAdminService(
 			var a = SiteColors.Normalize(accent);
 			if (m is null || a is null)
 				return new SiteAdminResult(false, "Pick both colors.");
-			if (SiteColors.CheckMain(m) is { } mainError)
-				return new SiteAdminResult(false, mainError);
-			if (SiteColors.CheckAccent(a) is { } accentError)
-				return new SiteAdminResult(false, accentError);
-			palette = SiteColors.From(m, a);
+			// Hard-to-read colors are warned about on Branding, never refused:
+			// the group's choice.
+			palette = SiteColors.From(m, a, darkText);
 		}
 
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
@@ -540,6 +538,7 @@ public class SiteAdminService(
 		site.FooterColor2 = palette?.Footer2;
 		site.FooterColor3 = palette?.Footer3;
 		site.FooterColor4 = palette?.Footer4;
+		site.MenuTextColor = palette?.MenuText;
 		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
 		await db.SaveChangesAsync(cancellationToken);
 
@@ -557,11 +556,56 @@ public class SiteAdminService(
 		if (site is null)
 			return new SiteAdminResult(false, "Site not found.");
 
-		var words = site.SiteName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+		var words = site.NameAtTop.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 		site.NameBreakAfter = breakAfter is int n && n > 0 && n < words ? n : null;
 		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
 		await db.SaveChangesAsync(cancellationToken);
 
+		return new SiteAdminResult(true, null, site);
+	}
+
+	// The name at the top, when it isn't the whole name (Branding). Empty
+	// goes back to the name. A two-line break that no longer fits is dropped.
+	public async Task<SiteAdminResult> UpdateHeaderNameAsync(
+		Guid siteId, string? headerName, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
+		if (site is null)
+			return new SiteAdminResult(false, "Site not found.");
+
+		var name = string.IsNullOrWhiteSpace(headerName) ? null : headerName.Trim();
+		if (name is { Length: > 100 })
+			return new SiteAdminResult(false, "Keep the name at the top to 100 characters.");
+		if (string.Equals(name, site.SiteName, StringComparison.Ordinal))
+			name = null;
+		var changed = name != site.HeaderName;
+		site.HeaderName = name;
+		if (changed)
+			site.NameBreakAfter = null;
+		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(cancellationToken);
+		return new SiteAdminResult(true, null, site);
+	}
+
+	// Hides (or puts back) a logo a parent group's site provides.
+	public async Task<SiteAdminResult> UpdateLogoHiddenAsync(
+		Guid siteId, SiteLogoField field, bool hidden, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
+		if (site is null)
+			return new SiteAdminResult(false, "Site not found.");
+
+		switch (field)
+		{
+			case SiteLogoField.SchoolCrest: site.HideSchoolCrest = hidden; break;
+			case SiteLogoField.DistrictLogo: site.HideDistrictLogo = hidden; break;
+			case SiteLogoField.PartnerLogo: site.HidePartnerLogo = hidden; break;
+			default: return new SiteAdminResult(false, "That logo isn't one a parent group provides.");
+		}
+		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(cancellationToken);
 		return new SiteAdminResult(true, null, site);
 	}
 
@@ -591,6 +635,16 @@ public class SiteAdminService(
 			case SiteLogoField.PartnerLogo:
 				site.PartnerLogoUrl = url;
 				break;
+		}
+		// Removing an upload brings back the parent group's logo, if any.
+		if (url is null)
+		{
+			switch (field)
+			{
+				case SiteLogoField.SchoolCrest: site.HideSchoolCrest = false; break;
+				case SiteLogoField.DistrictLogo: site.HideDistrictLogo = false; break;
+				case SiteLogoField.PartnerLogo: site.HidePartnerLogo = false; break;
+			}
 		}
 
 		site.UpdatedAtUtc = DateTimeOffset.UtcNow;

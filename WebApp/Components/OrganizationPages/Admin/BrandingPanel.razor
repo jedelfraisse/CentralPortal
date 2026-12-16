@@ -26,6 +26,21 @@
 <div class="card shadow-sm mb-4">
     <div class="card-body">
         <h2 class="h6 card-title">Your name at the top</h2>
+        <div class="mb-3" style="max-width: 32rem;">
+            <label class="form-label small fw-semibold" for="header-name">Name at the top</label>
+            <div class="d-flex gap-2">
+                <input id="header-name" class="form-control form-control-sm" maxlength="100" placeholder="@ShortExample" @bind="_headerName" />
+                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="SaveHeaderNameAsync">Save</button>
+            </div>
+            <div class="form-text">
+                Only for the top of the site, when the full name is long. Empty uses the full name,
+                <strong>@Site.SiteName</strong>, which page titles and listings always use.
+            </div>
+            @if (_headerError is not null)
+            {
+                <div class="small text-danger mt-1">@_headerError</div>
+            }
+        </div>
         <p class="text-muted small">
             The name shrinks to fit on one line. If it's too long for that, put it on two
             lines and choose where the second starts. The previews show what visitors see.
@@ -107,11 +122,17 @@
                 <i class="fa-solid fa-file-pdf"></i> National PTA Brand Kit (2026, PDF)
             </a>
         </p>
-        <p class="text-muted small">Shown in the top band beside the group's name. A logo left empty here uses the parent group's, if its site has one.</p>
+        <p class="text-muted small">
+            Shown in the top band beside the group's name. A logo left empty here uses the parent group's, if its
+            site has one; Remove hides that here, and Put it back shows it again.
+        </p>
         <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="@Site.PTALogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="url => SaveAsync(SiteLogoField.PTALogoVariant, url)" OnRemoved="() => SaveAsync(SiteLogoField.PTALogoVariant, null)" />
-        <ImageUploadField Label="School Crest" CurrentUrl="@Site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="url => SaveAsync(SiteLogoField.SchoolCrest, url)" OnRemoved="() => SaveAsync(SiteLogoField.SchoolCrest, null)" />
-        <ImageUploadField Label="District Logo" CurrentUrl="@Site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="url => SaveAsync(SiteLogoField.DistrictLogo, url)" OnRemoved="() => SaveAsync(SiteLogoField.DistrictLogo, null)" />
-        <ImageUploadField Label="Partner Logo" CurrentUrl="@Site.PartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="url => SaveAsync(SiteLogoField.PartnerLogo, url)" OnRemoved="() => SaveAsync(SiteLogoField.PartnerLogo, null)" />
+        <ImageUploadField Label="School Crest" CurrentUrl="@Site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="url => SaveAsync(SiteLogoField.SchoolCrest, url)" OnRemoved="() => SaveAsync(SiteLogoField.SchoolCrest, null)"
+                          InheritedUrl="@Site.InheritedSchoolCrest()?.Url" InheritedFrom="@Site.InheritedSchoolCrest()?.From.SiteName" Hidden="Site.HideSchoolCrest" OnHiddenChanged="h => HideAsync(SiteLogoField.SchoolCrest, h)" />
+        <ImageUploadField Label="District Logo" CurrentUrl="@Site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="url => SaveAsync(SiteLogoField.DistrictLogo, url)" OnRemoved="() => SaveAsync(SiteLogoField.DistrictLogo, null)"
+                          InheritedUrl="@Site.InheritedDistrictLogo()?.Url" InheritedFrom="@Site.InheritedDistrictLogo()?.From.SiteName" Hidden="Site.HideDistrictLogo" OnHiddenChanged="h => HideAsync(SiteLogoField.DistrictLogo, h)" />
+        <ImageUploadField Label="Partner Logo" CurrentUrl="@Site.PartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="url => SaveAsync(SiteLogoField.PartnerLogo, url)" OnRemoved="() => SaveAsync(SiteLogoField.PartnerLogo, null)"
+                          InheritedUrl="@Site.InheritedPartnerLogo()?.Url" InheritedFrom="@Site.InheritedPartnerLogo()?.From.SiteName" Hidden="Site.HidePartnerLogo" OnHiddenChanged="h => HideAsync(SiteLogoField.PartnerLogo, h)" />
     </div>
 </div>
 
@@ -133,8 +154,8 @@
     {
         get
         {
-            var words = Site.SiteName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            yield return new(null, [Site.SiteName]);
+            var words = Site.NameAtTop.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            yield return new(null, [Site.NameAtTop]);
             for (var n = 1; n < words.Length; n++)
                 yield return new(n, [string.Join(' ', words[..n]), string.Join(' ', words[n..])]);
         }
@@ -142,6 +163,41 @@
 
     // What the masthead shows now: a break that no longer fits the name is one line.
     private int? Chosen => Site.NameLines().Count > 1 ? Site.NameBreakAfter : null;
+
+    private string? _headerName;
+    private string? _headerError;
+
+    protected override void OnInitialized() => _headerName = Site.HeaderName;
+
+    // A shorter name to suggest: "Parent Teacher Association" as "PTA".
+    private string ShortExample =>
+        Site.SiteName.Replace("Parent Teacher Association", "PTA", StringComparison.OrdinalIgnoreCase) is var s && s != Site.SiteName
+            ? s
+            : "Bayside Elementary PTA";
+
+    private async Task SaveHeaderNameAsync()
+    {
+        _headerError = null;
+        var result = await SiteAdminService.UpdateHeaderNameAsync(Site.Id, _headerName);
+        if (!result.Success)
+        {
+            _headerError = result.Error;
+            return;
+        }
+        Site.HeaderName = result.Site!.HeaderName;
+        Site.NameBreakAfter = result.Site.NameBreakAfter;
+        _headerName = Site.HeaderName;
+    }
+
+    private async Task HideAsync(SiteLogoField field, bool hidden)
+    {
+        var result = await SiteAdminService.UpdateLogoHiddenAsync(Site.Id, field, hidden);
+        if (!result.Success)
+            return;
+        Site.HideSchoolCrest = result.Site!.HideSchoolCrest;
+        Site.HideDistrictLogo = result.Site.HideDistrictLogo;
+        Site.HidePartnerLogo = result.Site.HidePartnerLogo;
+    }
 
     private ElementReference _previews;
     private int _cutLines;
@@ -195,5 +251,8 @@
         Site.SchoolCrestUrl = result.Site.SchoolCrestUrl;
         Site.DistrictLogoUrl = result.Site.DistrictLogoUrl;
         Site.PartnerLogoUrl = result.Site.PartnerLogoUrl;
+        Site.HideSchoolCrest = result.Site.HideSchoolCrest;
+        Site.HideDistrictLogo = result.Site.HideDistrictLogo;
+        Site.HidePartnerLogo = result.Site.HidePartnerLogo;
     }
 }

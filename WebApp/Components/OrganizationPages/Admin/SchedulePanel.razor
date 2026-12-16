@@ -1,0 +1,386 @@
+@* Site admin → Menu & pages → Calendar → Schedule
+   (/admin?tab=pages&part=schedule). Questions it answers:
+   - What's the schedule: is today an A or a B day (a school), or a game
+     day (a league), and which days are off?
+   - How do I put in this year's? (A school reads in its A/B calendar PDF,
+     and the district's calendar to check it against, then looks it over
+     before saving: nothing read from a file is saved unchecked. Anyone can
+     add days one at a time.)
+   - It snowed: how do I close a day and move the A/B letters along?
+   For whoever has the Website's EditSchedule action (officers by default;
+   give it to a "School office" role so the office can keep it too). *@
+@using System.Globalization
+@using WebApp.Services
+@inject ScheduleService Days
+
+@if (_review is not null)
+{
+    @* ---------- Looking over what the files gave, before saving ---------- *@
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <h2 class="h6 card-title">Look it over, then save</h2>
+            <p class="small mb-2">
+                From @string.Join(" and ", _readFrom):
+                <strong>@_review.Count(d => !d.Closed) days on the schedule</strong>
+                @if (_review.Any(d => d.Label is not null))
+                {
+                    <span>(@string.Join(", ", ScheduleService.Rotation(_review.Select(d => d.Label)).Select(l => $"{_review.Count(d => d.Label == l)} {l}")))</span>
+                }
+                and <strong>@_review.Count(d => d.Closed) days off</strong>,
+                @FirstAndLast(_review).
+                Saving replaces any days already kept in those dates.
+            </p>
+            @if (_problems.Count > 0)
+            {
+                <div class="alert alert-warning py-2 small mb-2">
+                    <strong>Couldn't read everything:</strong>
+                    <ul class="mb-0">
+                        @foreach (var p in _problems)
+                        {
+                            <li>@p</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (_review.Where(d => d.Flag is not null).ToList() is { Count: > 0 } flagged)
+            {
+                <div class="alert alert-warning py-2 small mb-2">
+                    <strong>@flagged.Count @(flagged.Count == 1 ? "day" : "days") to check</strong> (marked <span class="sd-flag-key">!</span> below; click one to fix it):
+                    <ul class="mb-0">
+                        @foreach (var d in flagged.Take(12))
+                        {
+                            <li><button type="button" class="btn btn-link btn-sm p-0 align-baseline" @onclick="() => Pick(d.Date)">@d.Date.ToString("ddd, MMM d", CultureInfo.InvariantCulture)</button>: @d.Flag</li>
+                        }
+                        @if (flagged.Count > 12)
+                        {
+                            <li>and @(flagged.Count - 12) more.</li>
+                        }
+                    </ul>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-success py-2 small mb-2" role="status">Nothing looks off: the letters take turns over every school day@(_readFrom.Count > 1 ? ", and the two calendars agree" : "").</div>
+            }
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveReviewAsync">Save these days</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@_busy" @onclick="() => _review = null">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <ScheduleMonths Days="_review" OnPick="Pick" Today="_today" />
+}
+else
+{
+    @* ---------- The days kept now ---------- *@
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <p class="mb-0 me-auto">
+            @if (_saved.Count == 0)
+            {
+                <span class="text-muted">Nothing on the schedule yet. A school can read in its A/B calendar; anyone can add days one at a time.</span>
+            }
+            else
+            {
+                <span><strong>Today:</strong> @TodayText.</span>
+                <span class="text-muted small ms-2">@_saved.Count(d => !d.Closed) days on it, @FirstAndLast(_saved). Click a day to change it.</span>
+            }
+        </p>
+        <button type="button" class="btn btn-outline-primary btn-sm" @onclick="AddDay">+ Add a day</button>
+        <button type="button" class="btn btn-primary btn-sm" @onclick="OpenReadIn">+ Read in a calendar</button>
+    </div>
+    @if (_message is not null)
+    {
+        <div class="alert alert-success py-2 small" role="status">@_message</div>
+    }
+    @if (_saved.Count > 0)
+    {
+        <ScheduleMonths Days="_saved" OnPick="Pick" Today="_today" />
+    }
+}
+
+@if (_readingIn)
+{
+    <Dialog Title="@((RenderFragment)(b => b.AddContent(0, "Read in a calendar")))" OnClose="() => _readingIn = false">
+        <ChildContent>
+            <p class="small text-muted">
+                PDF files as the school hands them out. You'll see every day before anything is saved.
+            </p>
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="sd-letters">The school's A/B calendar</label>
+                <InputFile id="sd-letters" class="form-control" accept=".pdf,application/pdf" OnChange="e => KeepAsync(e, letters: true)" />
+                <div class="form-text">One month a page, with each day's A or B.</div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label fw-semibold" for="sd-district">The district's calendar <span class="fw-normal text-muted">(optional)</span></label>
+                <InputFile id="sd-district" class="form-control" accept=".pdf,application/pdf" OnChange="e => KeepAsync(e, letters: false)" />
+                <div class="form-text">Its list of holidays, breaks and staff days is used to check the A/B calendar (or, on its own, gives just the days off).</div>
+            </div>
+            @if (_readError is not null)
+            {
+                <div class="alert alert-danger py-2 small mt-2" role="alert">@_readError</div>
+            }
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || (_lettersFile is null && _districtFile is null))" @onclick="Read">Read the files</button>
+        </Footer>
+    </Dialog>
+}
+
+@if (_editing is { } editDate)
+{
+    <Dialog Title="@((RenderFragment)(b => b.AddContent(0, _adding ? "Add a day" : editDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture))))" Size="" OnClose="() => _editing = null">
+        <ChildContent>
+            @if (_adding)
+            {
+                <label class="form-label small fw-semibold" for="sd-date">Date</label>
+                <input id="sd-date" type="date" class="form-control form-control-sm mb-1" style="max-width:12rem" value="@editDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="PickNewDate" />
+                @if (ScheduleService.IsWeekend(editDate))
+                {
+                    <div class="small text-danger mb-2">The schedule keeps weekdays only.</div>
+                }
+                <div class="mb-3"></div>
+            }
+            @if (_editFlag is not null)
+            {
+                <div class="alert alert-warning py-2 small">@_editFlag</div>
+            }
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="sd-kind" id="sd-school" checked="@(!_editClosed)" @onchange="() => _editClosed = false" />
+                <label class="form-check-label" for="sd-school">On the schedule</label>
+            </div>
+            @if (!_editClosed)
+            {
+                <div class="ms-4 mb-2 d-flex align-items-center gap-2">
+                    <label class="small" for="sd-letter">Day</label>
+                    <input id="sd-letter" class="form-control form-control-sm" style="width:9rem" maxlength="20" placeholder="A" @bind="_editLetter" />
+                    <span class="form-text m-0">A, B, Game 1</span>
+                </div>
+            }
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="radio" name="sd-kind" id="sd-closed" checked="@_editClosed" @onchange="() => _editClosed = true" />
+                <label class="form-check-label" for="sd-closed">A day off (a holiday, a break, a staff day, a snow day)</label>
+            </div>
+            <label class="form-label small fw-semibold" for="sd-note">Note</label>
+            <input id="sd-note" class="form-control form-control-sm mb-3" maxlength="200" placeholder="Snow day" @bind="_editNote" />
+            @if (ScheduleService.IsRotation((_review ?? _saved).Select(d => d.Label)))
+            {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="sd-recount" @bind="_editRecount" />
+                <label class="form-check-label" for="sd-recount">Move the letters along after this day</label>
+                <div class="form-text">The school days after it take turns again from here, so if Thursday becomes a snow day, Friday gets Thursday's letter.</div>
+            </div>
+            }
+        </ChildContent>
+        <Footer>
+            @if (_review is null && _saved.Any(d => d.Date == editDate))
+            {
+                <button type="button" class="btn btn-outline-danger btn-sm me-auto" disabled="@_busy" @onclick="RemoveDayAsync">Take it off the schedule</button>
+            }
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || ScheduleService.IsWeekend(editDate))" @onclick="SaveDayAsync">@(_review is null ? "Save" : "Change")</button>
+        </Footer>
+    </Dialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid SiteId { get; set; }
+
+    private const long MaxPdfBytes = 10 * 1024 * 1024;
+
+    private List<ReviewDay> _saved = [];
+    private List<ReviewDay>? _review;
+    private List<string> _problems = [];
+    private List<string> _readFrom = [];
+    private DateOnly _today;
+    private string? _message;
+    private bool _busy;
+
+    private bool _readingIn;
+    private byte[]? _lettersFile;
+    private byte[]? _districtFile;
+    private string? _readError;
+
+    private DateOnly? _editing;
+    private bool _editClosed;
+    private string? _editLetter;
+    private string? _editNote;
+    private string? _editFlag;
+    private bool _editRecount;
+    private bool _adding;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _today = SchoolClock.Today();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() =>
+        _saved = (await Days.ListAsync(SiteId)).Select(d => new ReviewDay(d.Date, d.Label, d.Closed, d.Note)).ToList();
+
+    private string TodayText =>
+        _saved.FirstOrDefault(d => d.Date == _today) is { } d
+            ? new TodayOnSchedule(d.Date, d.Label, d.Closed, d.Note, ScheduleService.IsRotation(_saved.Select(x => x.Label))).Text
+            : ScheduleService.IsWeekend(_today) ? "the weekend" : "not on the schedule";
+
+    private static string FirstAndLast(IReadOnlyList<ReviewDay> days)
+    {
+        var school = days.Where(d => !d.Closed).ToList();
+        return school.Count == 0
+            ? "none of them school days"
+            : $"{school[0].Date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)} to {school[^1].Date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}";
+    }
+
+    // ---------- Reading in ----------
+
+    private void OpenReadIn()
+    {
+        _lettersFile = _districtFile = null;
+        _readError = null;
+        _message = null;
+        _readingIn = true;
+    }
+
+    private async Task KeepAsync(InputFileChangeEventArgs e, bool letters)
+    {
+        _readError = null;
+        try
+        {
+            await using var stream = e.File.OpenReadStream(MaxPdfBytes);
+            using var copy = new MemoryStream();
+            await stream.CopyToAsync(copy);
+            if (letters)
+                _lettersFile = copy.ToArray();
+            else
+                _districtFile = copy.ToArray();
+        }
+        catch (IOException)
+        {
+            _readError = "That file is too big (10 MB at most).";
+        }
+    }
+
+    private void Read()
+    {
+        _busy = true;
+        _readError = null;
+        try
+        {
+            DayCalendarRead? letters = null, district = null;
+            _readFrom = [];
+            if (_lettersFile is not null)
+            {
+                letters = DayCalendarPdf.ReadLetterCalendar(new MemoryStream(_lettersFile));
+                _readFrom.Add("the A/B calendar");
+            }
+            if (_districtFile is not null)
+            {
+                district = DayCalendarPdf.ReadDistrictCalendar(new MemoryStream(_districtFile));
+                _readFrom.Add("the district's calendar");
+            }
+
+            var days = ScheduleService.Combine(letters, district);
+            if (days.Count == 0)
+            {
+                _readError = "No days were found in " + (letters is not null ? "that file" : "those files") + ". Is it a calendar with its text in it (not a scanned picture)?";
+                return;
+            }
+            _problems = [.. letters?.Problems ?? [], .. district?.Problems ?? []];
+            _review = days;
+            _readingIn = false;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _readError = "That doesn't look like a PDF that can be read. Try saving it again as a PDF.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SaveReviewAsync()
+    {
+        if (_review is null)
+            return;
+        _busy = true;
+        await Days.ReplaceAsync(SiteId, _review);
+        _message = $"Saved {_review.Count} days.";
+        _review = null;
+        await LoadAsync();
+        _busy = false;
+    }
+
+    // ---------- One day ----------
+
+    // + Add a day: the next weekday after the last one kept (or today).
+    private void AddDay()
+    {
+        var date = _saved.Count > 0 ? _saved[^1].Date.AddDays(1) : _today;
+        while (ScheduleService.IsWeekend(date))
+            date = date.AddDays(1);
+        Pick(date);
+        _adding = true;
+    }
+
+    private void PickNewDate(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParse(e.Value as string, CultureInfo.InvariantCulture, out var date))
+        {
+            var adding = _adding;
+            Pick(date);
+            _adding = adding;
+        }
+    }
+
+    private void Pick(DateOnly date)
+    {
+        _adding = false;
+        var day = (_review ?? _saved).FirstOrDefault(d => d.Date == date);
+        _editing = date;
+        _editClosed = day?.Closed ?? false;
+        _editLetter = day?.Label;
+        _editNote = day?.Note;
+        _editFlag = day?.Flag;
+        _editRecount = false;
+        _message = null;
+    }
+
+    private async Task SaveDayAsync()
+    {
+        if (_editing is not { } date)
+            return;
+        if (_review is not null)
+        {
+            var letter = _editClosed ? null : ScheduleService.CleanLabel(_editLetter);
+            var note = string.IsNullOrWhiteSpace(_editNote) ? null : _editNote.Trim();
+            var rotation = ScheduleService.Rotation(_review.Select(d => d.Label));
+            _review.RemoveAll(d => d.Date == date);
+            _review.Add(new ReviewDay(date, letter, _editClosed, note));
+            _review.Sort((a, b) => a.Date.CompareTo(b.Date));
+            if (_editRecount)
+            {
+                var letters = ScheduleService.Recount(_review, date, rotation);
+                _review = _review.Select(d => d.Date >= date ? d with { Label = letters[d.Date] } : d).ToList();
+            }
+        }
+        else
+        {
+            _busy = true;
+            await Days.SaveDayAsync(SiteId, date, _editLetter, _editClosed, _editNote, _editRecount);
+            await LoadAsync();
+            _message = $"Saved {date.ToString("dddd, MMMM d", CultureInfo.InvariantCulture)}{(_editRecount ? ", and moved the letters after it along" : "")}.";
+            _busy = false;
+        }
+        _editing = null;
+    }
+
+    private async Task RemoveDayAsync()
+    {
+        if (_editing is not { } date)
+            return;
+        _busy = true;
+        await Days.ClearAsync(SiteId, date, date);
+        await LoadAsync();
+        _busy = false;
+        _editing = null;
+    }
+}

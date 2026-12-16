@@ -67,9 +67,10 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 			? await SiteRoleResolver.ResolveAsync(identityUserId, siteId.Value)
 			: SiteRole.Viewer;
 
-		ShowPostLink = siteId is not null
-			&& (await ToolAccess.ForCurrentSiteAsync(SiteEngine.Tools.WebsiteManifest.Name)).Has(SiteEngine.Tools.WebsiteManifest.Keys.PostContent);
-		ShowAdminLink = CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin || ShowPostLink;
+		var website = siteId is null ? null : await ToolAccess.ForCurrentSiteAsync(SiteEngine.Tools.WebsiteManifest.Name);
+		ShowPostLink = website?.Has(SiteEngine.Tools.WebsiteManifest.Keys.PostContent) == true;
+		ShowAdminLink = CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin || ShowPostLink
+			|| website?.Has(SiteEngine.Tools.WebsiteManifest.Keys.EditSchedule) == true;
 
 		// Someone with a role here may edit pages without being an admin or
 		// poster; a visitor with no role can't, so skip the lookup for them.
@@ -185,7 +186,8 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 		Task.FromResult(IsAuthenticated && CurrentRole > SiteRole.Viewer);
 
 	// CSS custom properties consumed by OrganizationLayout.razor.css
-	// (--primary-color, --accent-color, --top-bar-color, --footer-color-1..4).
+	// (--primary-color, --accent-color, --top-bar-color, --footer-color-1..4,
+	// --menu-text-color: white or black text on --footer-color-1).
 	// Returns "" (no inline style) while
 	// site is still null/loading — CSS var() fallbacks cover that gap.
 	// Public (not just protected) so admin pages that don't inherit this base
@@ -200,6 +202,7 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 			$"--accent-color:{site.ResolvedAccentColor()};" +
 			$"--top-bar-color:{site.ResolvedTopBarColor()};" +
 			$"--footer-color-1:{site.ResolvedFooterColor1()};" +
+			$"--menu-text-color:{site.ResolvedMenuTextColor()};" +
 			$"--footer-color-2:{site.ResolvedFooterColor2()};" +
 			$"--footer-color-3:{site.ResolvedFooterColor3()};" +
 			$"--footer-color-4:{site.ResolvedFooterColor4()};";

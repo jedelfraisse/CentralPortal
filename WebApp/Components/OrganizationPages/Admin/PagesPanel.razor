@@ -7,7 +7,8 @@
    hidden but not deleted; Members always shows, to members. Each part shows
    to who may change it (WebsiteRights): the boxes with EditHomeBoxes, the
    menu itself with EditMenu, a section's pages with EditPages or one of its
-   "Roles that can edit". *@
+   "Roles that can edit", and the Calendar's Schedule button (its A/B or
+   game days, ?part=schedule) with EditSchedule. *@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
 @using WebApp.Services
@@ -23,7 +24,7 @@ else if (Saved == "page-deleted")
     <div class="alert alert-success py-2 small" role="status">Deleted.</div>
 }
 
-@if (Rights.EditMenu || Rights.EditHomeBoxes || Shown.Any())
+@if (Rights.EditMenu || Rights.EditHomeBoxes || Rights.EditSchedule || Shown.Any())
 {
 @* ---------- The menu ---------- *@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
@@ -92,6 +93,10 @@ else if (Saved == "page-deleted")
                     <span class="badge text-bg-secondary">Hidden</span>
                 }
                 <span class="ms-auto d-flex gap-1">
+                    @if (s.Kind == SectionKind.Calendar && Rights.EditSchedule)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" href="/admin?tab=pages&part=schedule">Schedule</a>
+                    }
                     @if (canPages)
                     {
                         <a class="btn btn-sm btn-outline-primary" href="/admin/pages/new?section=@s.Id">+ Add page</a>
@@ -355,7 +360,9 @@ else if (Saved == "page-deleted")
 
     // The sections this person may see here: all of them with EditMenu, else
     // the ones whose pages they may edit.
-    private IEnumerable<SiteSection> Shown => Rights.EditMenu ? _sections : _sections.Where(Rights.CanEditPagesIn);
+    private IEnumerable<SiteSection> Shown => Rights.EditMenu
+        ? _sections
+        : _sections.Where(s => Rights.CanEditPagesIn(s) || s.Kind == SectionKind.Calendar && Rights.EditSchedule);
 
     private void ToggleEditor(Guid id, bool on)
     {

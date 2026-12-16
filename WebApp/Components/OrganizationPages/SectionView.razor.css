@@ -75,5 +75,5 @@
 .uh-edit-link:hover,
 .uh-edit-link:focus-visible {
     background: var(--footer-color-1, #1F3A5F);
-    color: #fff;
+    color: var(--menu-text-color, #fff);
 }

@@ -11,9 +11,10 @@ namespace WebApp.Services;
 //   EditMenu      - add, rename, hide and order sections
 //   EditPages     - every page of every section
 //   EditHomeBoxes - the home page's boxes
+//   EditSchedule  - the Calendar's schedule (A/B days, game days)
 // and a section's own editor roles - that section's pages only.
 // Code checks these, never a role by name.
-public sealed record WebsiteRights(Guid? OrganizationId, bool EditMenu, bool EditAllPages, bool EditHomeBoxes, IReadOnlySet<Guid> RoleIds)
+public sealed record WebsiteRights(Guid? OrganizationId, bool EditMenu, bool EditAllPages, bool EditHomeBoxes, IReadOnlySet<Guid> RoleIds, bool EditSchedule = false)
 {
 	public static readonly WebsiteRights None = new(null, false, false, false, new HashSet<Guid>());
 
@@ -28,7 +29,7 @@ public sealed record WebsiteRights(Guid? OrganizationId, bool EditMenu, bool Edi
 
 	// Anything at all on Site admin's Menu & pages.
 	public bool Any(IEnumerable<SiteSection> sections) =>
-		EditMenu || EditAllPages || EditHomeBoxes || sections.Any(CanEditPagesIn);
+		EditMenu || EditAllPages || EditHomeBoxes || EditSchedule || sections.Any(CanEditPagesIn);
 }
 
 public sealed class WebsiteRightsService(IToolAccess toolAccess, SiteRoleResolver roles, AuthenticationStateProvider auth)
@@ -48,6 +49,7 @@ public sealed class WebsiteRightsService(IToolAccess toolAccess, SiteRoleResolve
 			website.Has(WebsiteManifest.Keys.EditMenu),
 			website.Has(WebsiteManifest.Keys.EditPages),
 			website.Has(WebsiteManifest.Keys.EditHomeBoxes),
-			roleIds);
+			roleIds,
+			website.Has(WebsiteManifest.Keys.EditSchedule));
 	}
 }

@@ -29,15 +29,15 @@
 .color-preview-menu span {
     padding: 10px 12px 8px;
     border-bottom: 4px solid transparent;
-    color: rgba(255, 255, 255, .92);
+    color: color-mix(in srgb, var(--menu-text-color, #fff) 92%, transparent);
     font-weight: 600;
     font-size: 15px;
 }
 
 .color-preview-menu span.active {
-    color: #fff;
+    color: var(--menu-text-color, #fff);
     border-bottom-color: var(--accent-color);
-    background: rgba(255, 255, 255, .06);
+    background: color-mix(in srgb, var(--menu-text-color, #fff) 6%, transparent);
 }
 
 .color-preview-body {
@@ -67,7 +67,7 @@
     text-align: center;
 }
 
-.color-preview-foot.f1 { background: var(--footer-color-1); }
+.color-preview-foot.f1 { background: var(--footer-color-1); color: var(--menu-text-color, #fff); }
 .color-preview-foot.f2 { background: var(--footer-color-2); }
 .color-preview-foot.f3 { background: var(--footer-color-3); }
 .color-preview-foot.f4 { background: var(--footer-color-4); height: 6px; padding: 0; }

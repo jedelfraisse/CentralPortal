@@ -1,0 +1,123 @@
+@* The schedule as month grids, Monday to Friday: each day's label (A, B,
+   Game 1), a grey box with its reason on a day off, and its note. Used by
+   the Calendar's Schedule in Site admin (OnPick opens a day to change;
+   flagged days stand out) and the public Calendar page. Weekdays the
+   schedule doesn't cover are left blank. *@
+@using System.Globalization
+@using WebApp.Services
+
+<div class="sd-months">
+    @foreach (var month in Months)
+    {
+        <section class="sd-month" aria-label="@month.ToString("MMMM yyyy", CultureInfo.InvariantCulture)">
+            <h3 class="sd-month-title">@month.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</h3>
+            <div class="sd-grid" role="grid">
+                @foreach (var name in DayNames)
+                {
+                    <div class="sd-head" role="columnheader">@name</div>
+                }
+                @foreach (var date in Weekdays(month))
+                {
+                    if (date is not { } d)
+                    {
+                        <div class="sd-cell sd-cell--outside" aria-hidden="true"></div>
+                        continue;
+                    }
+                    var day = _byDate.GetValueOrDefault(d);
+                    var css = CellClass(d, day);
+                    if (OnPick.HasDelegate)
+                    {
+                        <button type="button" class="@css" title="@Describe(d, day)" @onclick="() => OnPick.InvokeAsync(d)">
+                            @Cell(d, day)
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="@css" title="@Describe(d, day)" role="gridcell">@Cell(d, day)</div>
+                    }
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ReviewDay> Days { get; set; } = [];
+
+    // Click a day to change it (admin only).
+    [Parameter] public EventCallback<DateOnly> OnPick { get; set; }
+
+    // Show only months that end on or after this date (the public page).
+    [Parameter] public DateOnly? From { get; set; }
+
+    [Parameter] public DateOnly? Today { get; set; }
+
+    private static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+    private Dictionary<DateOnly, ReviewDay> _byDate = [];
+    private List<string> _rotation = [];
+
+    protected override void OnParametersSet()
+    {
+        _byDate = Days.ToDictionary(d => d.Date);
+        _rotation = ScheduleService.Rotation(Days.Select(d => d.Label));
+    }
+
+    private IEnumerable<DateOnly> Months => Days
+        .Select(d => new DateOnly(d.Date.Year, d.Date.Month, 1))
+        .Distinct()
+        .Where(m => From is not { } from || m.AddMonths(1) > from)
+        .OrderBy(m => m);
+
+    // The month's weekdays, with blanks before the 1st so it lines up.
+    private static IEnumerable<DateOnly?> Weekdays(DateOnly month)
+    {
+        var first = month;
+        while (ScheduleService.IsWeekend(first))
+            first = first.AddDays(1);
+        for (var i = 1; i < (int)first.DayOfWeek; i++)
+            yield return null;
+        for (var d = first; d.Month == month.Month; d = d.AddDays(1))
+            if (!ScheduleService.IsWeekend(d))
+                yield return d;
+    }
+
+    private string CellClass(DateOnly date, ReviewDay? day) => string.Join(' ', new[]
+    {
+        "sd-cell",
+        day is null ? "sd-cell--none" : day.Closed ? "sd-cell--off" : null,
+        day?.Flag is not null ? "sd-cell--flag" : null,
+        date == Today ? "sd-cell--today" : null,
+    }.Where(c => c is not null));
+
+    private static string Describe(DateOnly date, ReviewDay? day)
+    {
+        var text = date.ToString("dddd, MMMM d", CultureInfo.InvariantCulture);
+        if (day is null)
+            return text;
+        var what = day.Closed ? "Day off" : day.Label is { } l ? (l.Length <= 2 ? $"{l} day" : l) : "On the schedule";
+        return string.Join(". ", new[] { $"{text}: {what}", day.Note, day.Flag }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    private RenderFragment Cell(DateOnly date, ReviewDay? day) => __builder =>
+    {
+        <span class="sd-num">@date.Day</span>
+        @if (day is { Closed: false, Label: { } letter })
+        {
+            <span class="sd-letter @(LetterIndex(letter) % 2 == 0 ? "sd-letter--a" : "sd-letter--b")">@letter</span>
+        }
+        @if (day?.Note is { Length: > 0 } note)
+        {
+            <span class="sd-note">@note</span>
+        }
+        else if (day is { Closed: true })
+        {
+            <span class="sd-note">Day off</span>
+        }
+        @if (day?.Flag is not null)
+        {
+            <span class="sd-flag" aria-hidden="true">!</span>
+        }
+    };
+
+    private int LetterIndex(string letter) => _rotation.IndexOf(letter);
+}

@@ -22,7 +22,7 @@
 
 .uh-btn-solid {
     background: var(--footer-color-1, #1F3A5F);
-    color: #fff;
+    color: var(--menu-text-color, #fff);
     flex-shrink: 0;
 }
 
@@ -221,7 +221,7 @@
     padding: 6px 0;
     border-radius: 12px;
     background: var(--footer-color-1, #1F3A5F);
-    color: #fff;
+    color: var(--menu-text-color, #fff);
     line-height: 1.1;
 }
 

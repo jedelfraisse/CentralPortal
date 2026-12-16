@@ -3,6 +3,14 @@
 _Created 2026-11-19. Read this before starting new work. If a task doesn't move an
 item on the "Launch scope" list forward, it waits until after launch._
 
+## Main Goal
+
+We are focused on two websites.  
+
+https://baysidemspta.centralportal.org/ and https://luxfordespta.centralportal.org/
+
+Main Goal: To remove all signs of "This page is being setup" or "Comming soon", all public pages should be completed with some information in it from the school or existing https://luxfordpta.org/ which is getting moved over to this platform.
+
 ## Guiding principle: every page answers questions
 
 Every page answers one main question. The test: **can a parent on a phone, between
@@ -243,9 +251,49 @@ centered box, so it doesn't scroll on a laptop.
    _Built 2026-12-16: Branding → **Name & logos** | **Colors**
    (`?tab=branding&part=colors`, `BrandingColors`). The shades come from
    `SiteColors.From` (top bar and footer darker steps of the main color);
-   the main color needs 4.5:1 with white text and the accent 3:1, else Save
-   is refused with a darker color to try. Global Admin's own color fields
-   are unchanged._
+   the main color needs 4.5:1 with white text and the accent 3:1, else a
+   warning offers a darker color to try. Global Admin's own color fields
+   are unchanged._ _A warning, never a stop (Jonathan, 2026-12-16): if a
+   group picks colors that are hard to read, that's its choice._
+   _Inbox (2026-12-16), built: **black menu text** for a bright main color
+   white doesn't read well on (#ED1C24). Colors has **Menu text: White |
+   Black**; a too-light color's warning offers "Use black menu text". Black
+   needs 4.5:1 too. It covers the menu, the footer's first strip, and buttons
+   and date tiles in the main color (`--menu-text-color`); the lower footer
+   strips start from a shade white reads on. Saved as `Site.MenuTextColor`
+   and inherited with the main color._
+   _Also built 2026-12-16 (Jonathan): a **name at the top** on Name & logos
+   (`Site.HeaderName`), for a long name like "Bayside Elementary School
+   Parent Teacher Association" shown as "Bayside Elementary PTA"; page
+   titles and listings keep the full name. And a logo a parent group's site
+   provides (school crest, district, partner) can be hidden on a unit's
+   site: **Remove** beside it, then **Put it back** (`Site.Hide*`).
+   Removing the unit's own upload brings the parent's back. The masthead
+   no longer shows the same picture twice (a parent's district logo used
+   to fill both the crest and the district slots)._
+
+**The Calendar's Schedule: A/B days, game days and days off (2026-12-16,
+built; ahead of the launch tasks at Jonathan's word).** A school runs on an
+A/B rotation; a league could have Game 1 on 12/16 and Game 2 on 12/17. So
+each weekday on the schedule has a **label** ("A", "B", "Game 1") or is a
+day off, with a note (`ScheduleDay`, `ScheduleService`). It's part of the
+Calendar: Site admin → Menu & pages → the Calendar row's **Schedule** button
+(`?tab=pages&part=schedule`, `SchedulePanel`), for the Website's
+`EditSchedule` action (officers by default; the PTA and the school office
+both keep it). **+ Add a day** adds one at a time. **+ Read in a calendar**
+takes a school's A/B calendar PDF and, optionally, the district's calendar
+PDF (`DayCalendarPdf`, with PdfPig): the A/B file is read by position (day
+numbers give the grid; each box's bold letter and labels), the district
+file by its legend ("Labor Day: Sept. 4 and 7", lists under a "closed"
+heading). The two are checked against each other
+(`ScheduleService.Combine`) and shown as months, with anything odd flagged,
+to fix before **Save** (it replaces only those dates). Click any day later
+to change it; on a rotation (labels of one or two characters), "Move the
+letters along after this day" handles a snow day. Bayside's 2026-27 files
+read cleanly: 180 school days (90 A, 90 B), 39 days off, no flags. Shown on
+the group's home page band ("Wednesday, December 16 · A day", "Game 2")
+and the Calendar page's **Schedule** (months from now on). Next for it:
+SignalHub's lobby board (md/SignalHub/DevFestPresentation.md).
 
 **From the inbox (2026-12-16), built:**
 - **Pages use the full width.** A page's text no longer stops at 820 px,

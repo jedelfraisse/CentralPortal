@@ -815,6 +815,37 @@ namespace SiteEngine.Migrations
                     b.ToTable("PortalTools");
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.ScheduleDay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Closed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("ScheduleDays", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.SignInHandoff", b =>
                 {
                     b.Property<Guid>("Id")
@@ -912,10 +943,23 @@ namespace SiteEngine.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("HeaderName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("HeaderText")
                         .IsRequired()
                         .HasMaxLength(1024)
                         .HasColumnType("nvarchar(1024)");
+
+                    b.Property<bool>("HideDistrictLogo")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HidePartnerLogo")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HideSchoolCrest")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Hostname")
                         .IsRequired()
@@ -936,6 +980,10 @@ namespace SiteEngine.Migrations
                     b.Property<string>("MenuBackgroundImageUrl")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("MenuTextColor")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
 
                     b.Property<int?>("NameBreakAfter")
                         .HasColumnType("int");
@@ -1944,6 +1992,15 @@ namespace SiteEngine.Migrations
                     b.Navigation("ChildOrganization");
 
                     b.Navigation("ParentOrganization");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.ScheduleDay", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.SignInHandoff", b =>

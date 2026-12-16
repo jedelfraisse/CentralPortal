@@ -18,4 +18,14 @@ public class SiteNameLinesTests
 		var site = new Site { SiteName = "Virginia Beach Council of PTAs", NameBreakAfter = breakAfter };
 		Assert.Equal(expected, site.NameLines());
 	}
+
+	[Fact]
+	public void A_shorter_name_at_the_top_replaces_the_full_one_there_only()
+	{
+		var site = new Site { SiteName = "Bayside Elementary School Parent Teacher Association", HeaderName = " Bayside Elementary PTA ", NameBreakAfter = 2 };
+
+		Assert.Equal(["Bayside Elementary", "PTA"], site.NameLines());
+		Assert.Equal("Bayside Elementary School Parent Teacher Association", site.SiteName);
+		Assert.Equal(site.SiteName, new Site { SiteName = site.SiteName, HeaderName = "  " }.NameAtTop);
+	}
 }
