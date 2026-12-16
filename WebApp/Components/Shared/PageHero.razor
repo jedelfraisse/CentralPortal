@@ -4,7 +4,8 @@
    to the menu. It's drawn by the layout under the menu (its "page-band"
    SectionOutlet), not where the page puts it, so nothing sits between the
    two. Optional back link, eyebrow, Leading (a badge beside the title),
-   Subtitle, and ChildContent for buttons on the right. Styles:
+   Subtitle, and ChildContent for buttons on the right, beside the
+   signed-in box the layout puts there. Styles:
    wwwroot/portal-pages.css, "Title band". *@
 @using Microsoft.AspNetCore.Components.Sections
 
@@ -36,10 +37,14 @@
                     }
                 </div>
             </div>
-            @if (ChildContent is not null)
-            {
-                <div class="cp-band-actions">@ChildContent</div>
-            }
+            <div class="cp-band-side">
+                @if (ChildContent is not null)
+                {
+                    <div class="cp-band-actions">@ChildContent</div>
+                }
+                @* The signed-in box, which the layout fills (AccountBar, Boxed). *@
+                <SectionOutlet SectionName="@AccountBar.BoxSection" />
+            </div>
         </div>
     </section>
 </SectionContent>

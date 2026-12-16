@@ -21,6 +21,11 @@
     margin: 0;
 }
 
+/* A section's search box, above its pages. */
+.page-search {
+    max-width: 420px;
+}
+
 /* "In this article": the page's headings, as links. */
 .page-toc ul {
     margin: 0;

@@ -32,7 +32,11 @@ public class SiteSection
 	public int SortOrder { get; set; }
 	public bool ShowInMenu { get; set; } = true;
 
-	// "Also edited by": the roles (a premade TypeRole's or the group's own
+	// A section of pages can show visitors a search box that finds its pages
+	// by title, summary and text (Good to Know with many pages).
+	public bool ShowSearch { get; set; }
+
+	// "Roles that can edit" (was "Also edited by"): the roles (a premade TypeRole's or the group's own
 	// CustomRole's Id, comma separated) whose holders may edit this section's
 	// pages without the Website's EditPages action. A Volunteer coordinator
 	// edits Get Involved, not Good to Know. Ids no longer a role just match no one.

@@ -7,7 +7,7 @@ using SiteEngine.Tools;
 namespace WebApp.Services;
 
 // What one person may change on a group's website menu and pages, from the
-// Website's actions (md/Roles.md) and each section's "Also edited by" roles:
+// Website's actions (md/Roles.md) and each section's "Roles that can edit" roles:
 //   EditMenu      - add, rename, hide and order sections
 //   EditPages     - every page of every section
 //   EditHomeBoxes - the home page's boxes

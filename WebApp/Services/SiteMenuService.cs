@@ -13,7 +13,10 @@ public record SiteSectionEdit
 	public string? Intro { get; init; }
 	public bool ShowInMenu { get; init; } = true;
 
-	// "Also edited by" role Ids; null leaves them as they are.
+	// A search box above a section's pages (sections of pages only).
+	public bool ShowSearch { get; init; }
+
+	// "Roles that can edit" role Ids; null leaves them as they are.
 	public IReadOnlyCollection<Guid>? EditorRoleIds { get; init; }
 }
 
@@ -229,6 +232,7 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 		section.Intro = string.IsNullOrWhiteSpace(edit.Intro) ? null : edit.Intro.Trim();
 		if (edit.EditorRoleIds is not null && HasOwnPage(section.Kind))
 			section.EditorRoles = SiteSection.FormatIds(edit.EditorRoleIds);
+		section.ShowSearch = HasOwnPage(section.Kind) && edit.ShowSearch;
 		section.ShowInMenu = section.Kind switch
 		{
 			SectionKind.Members => true,

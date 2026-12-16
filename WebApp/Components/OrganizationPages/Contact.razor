@@ -6,7 +6,7 @@
 @inject SiteContext SiteContext
 @inject FastInfoService FastInfoService
 
-<OrganizationPage Title="Contact" Subtitle="How to reach us, and who to ask about what." Planned="Planned">
+<OrganizationPage Kind="SiteEngine.Enums.SectionKind.Contact" Title="Contact" Subtitle="How to reach us, and who to ask about what." Planned="Planned">
     @if (_info is { } info && HasAny(info))
     {
         <section class="cp-panel">

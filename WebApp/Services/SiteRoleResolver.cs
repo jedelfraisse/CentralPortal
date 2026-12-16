@@ -139,7 +139,7 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory, TimePro
 
 	// The roles (premade TypeRole or the group's own CustomRole Ids) the
 	// person holds in the organization now, for things that name roles, like
-	// a website section's "Also edited by".
+	// a website section's "Roles that can edit".
 	public async Task<IReadOnlySet<Guid>> RoleIdsInOrganizationAsync(string identityUserId, Guid organizationId, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);

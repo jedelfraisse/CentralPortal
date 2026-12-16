@@ -1,10 +1,13 @@
 @* Site admin's Menu & pages tab: the website's menu in order (Home first,
-   always), each section's pages, and + Add section / + Add page. Built-in
+   always, with its Boxes button for the home page's boxes), each section's
+   pages (Edit, View, a "Find a page" filter), and + Add section / + Add
+   page. A section run by a tool (News, Calendar, Contact) shows its
+   introduction and the roles the tool lets edit it. Built-in
    sections (News, Calendar, Contact, Members) can be renamed, moved and
    hidden but not deleted; Members always shows, to members. Each part shows
    to who may change it (WebsiteRights): the boxes with EditHomeBoxes, the
    menu itself with EditMenu, a section's pages with EditPages or one of its
-   "Also edited by" roles. *@
+   "Roles that can edit". *@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
 @using WebApp.Services
@@ -20,53 +23,7 @@ else if (Saved == "page-deleted")
     <div class="alert alert-success py-2 small" role="status">Deleted.</div>
 }
 
-@* ---------- The home page's boxes ---------- *@
-@if (Rights.EditHomeBoxes)
-{
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <div>
-        <h3 class="h6 mb-0">Home page boxes</h3>
-        <p class="text-muted small mb-0">Short standing notes beside the home page's news, like school hours.</p>
-    </div>
-    @if (_home is not null)
-    {
-        <button type="button" class="btn btn-primary btn-sm" id="box-add" @onclick="() => _choosingBox = true">
-            <i class="fa-solid fa-plus me-1"></i>Add box
-        </button>
-    }
-</div>
-@if (_home is null || _home.Pages.Count == 0)
-{
-    <div class="card mb-4"><div class="card-body text-muted small">
-        No boxes yet.@(_suggestions.Count > 0 ? $" Add box suggests {string.Join(", ", _suggestions.Take(3).Select(b => b.Title))}." : "")
-    </div></div>
-}
-else
-{
-    <div class="list-group mb-4">
-        @for (var j = 0; j < _home.Pages.Count; j++)
-        {
-            var p = _home.Pages[j];
-            var pFirst = j == 0;
-            var pLast = j == _home.Pages.Count - 1;
-            <div class="list-group-item d-flex align-items-center gap-2">
-                <div class="btn-group btn-group-sm" role="group" aria-label="Move @p.Title">
-                    <button type="button" class="btn btn-outline-secondary" disabled="@pFirst" aria-label="Move @p.Title up" @onclick="() => MovePageAsync(p, true)">&uarr;</button>
-                    <button type="button" class="btn btn-outline-secondary" disabled="@pLast" aria-label="Move @p.Title down" @onclick="() => MovePageAsync(p, false)">&darr;</button>
-                </div>
-                <strong>@p.Title</strong>
-                @if (p.Visibility == ContentVisibility.Members)
-                {
-                    <span class="badge text-bg-light border">Members only</span>
-                }
-                <a class="btn btn-sm btn-outline-secondary ms-auto" href="/admin/pages/@p.Id">Edit</a>
-            </div>
-        }
-    </div>
-}
-}
-
-@if (Rights.EditMenu || Shown.Any())
+@if (Rights.EditMenu || Rights.EditHomeBoxes || Shown.Any())
 {
 @* ---------- The menu ---------- *@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
@@ -82,15 +39,34 @@ else
     }
 </div>
 
+@if (_sections.Sum(x => x.Pages.Count) > 0)
+{
+    <div class="mb-2" style="max-width: 360px;">
+        <label class="form-label small mb-1" for="page-filter">Find a page</label>
+        <input id="page-filter" type="search" class="form-control form-control-sm" placeholder="Dress code"
+               value="@_filter" @oninput="e => _filter = e.Value as string ?? string.Empty" />
+    </div>
+}
+
 <div class="list-group mb-3">
-    @if (Rights.EditMenu)
+    @if ((Rights.EditMenu || Rights.EditHomeBoxes) && !Filtering)
     {
-    <div class="list-group-item d-flex align-items-center gap-2">
+    <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
         <strong>Home</strong>
-        <span class="small text-muted">/</span>
+        <a class="small" href="/">/</a>
+        @if (_home is { Pages.Count: > 0 } home)
+        {
+            <span class="badge text-bg-light border">@(home.Pages.Count == 1 ? "1 box" : $"{home.Pages.Count} boxes")</span>
+        }
+        @if (Rights.EditHomeBoxes && _home is not null)
+        {
+            <span class="ms-auto">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="boxes-open" @onclick="() => _boxesOpen = true">Boxes</button>
+            </span>
+        }
     </div>
     }
-    @foreach (var s in Shown)
+    @foreach (var s in Shown.Where(SectionMatches))
     {
         var i = _sections.IndexOf(s);
         var first = i == 0;
@@ -128,6 +104,7 @@ else
             </div>
             @if (SiteMenuService.HoldsPages(s.Kind))
             {
+                var listed = PagesShown(s);
                 @if (s.Pages.Count == 0)
                 {
                     <p class="small text-muted mb-0 mt-2 ms-1">No pages yet.</p>
@@ -135,11 +112,11 @@ else
                 else
                 {
                     <ul class="list-unstyled mb-0 mt-2 ms-1">
-                        @for (var j = 0; j < s.Pages.Count; j++)
+                        @foreach (var p in listed)
                         {
-                            var p = s.Pages[j];
-                            var pFirst = j == 0;
-                            var pLast = j == s.Pages.Count - 1;
+                            var j = s.Pages.IndexOf(p);
+                            var pFirst = j == 0 || Filtering;
+                            var pLast = j == s.Pages.Count - 1 || Filtering;
                             <li class="d-flex align-items-center gap-2 py-1">
                                 @if (canPages)
                                 {
@@ -157,7 +134,13 @@ else
                                 {
                                     <span class="badge text-bg-light border">Members only</span>
                                 }
-                                <a class="small text-muted ms-auto" href="@SiteMenuService.HrefOf(s, p)">View</a>
+                                <span class="ms-auto d-flex gap-1">
+                                    @if (canPages)
+                                    {
+                                        <a class="btn btn-sm btn-outline-secondary py-0" href="/admin/pages/@p.Id">Edit</a>
+                                    }
+                                    <a class="btn btn-sm btn-link py-0" href="@SiteMenuService.HrefOf(s, p)">View</a>
+                                </span>
                             </li>
                         }
                     </ul>
@@ -168,19 +151,53 @@ else
 </div>
 @if (Rights.EditMenu)
 {
+@if (Filtering && !Shown.Any(SectionMatches))
+{
+    <p class="small text-muted">No page or section called that.</p>
+}
 <p class="form-text">Hidden sections stay at their address but leave the menu. Members shows only to signed-in members.</p>
 }
 }
 
-@if (_choosingBox && _home is not null)
+@if (_boxesOpen && _home is not null)
 {
-    <Dialog OnClose="() => _choosingBox = false">
-        <Title>Add a box to the home page</Title>
+    <Dialog OnClose="() => _boxesOpen = false">
+        <Title>Home page boxes</Title>
         <ChildContent>
+            <p class="small text-muted">Short standing notes beside the home page's news, like school hours. In the order they show.</p>
+            @if (_home.Pages.Count == 0)
+            {
+                <p class="small mb-3">No boxes yet.</p>
+            }
+            else
+            {
+                <div class="list-group mb-3">
+                    @for (var j = 0; j < _home.Pages.Count; j++)
+                    {
+                        var p = _home.Pages[j];
+                        var pFirst = j == 0;
+                        var pLast = j == _home.Pages.Count - 1;
+                        <div class="list-group-item d-flex align-items-center gap-2">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Move @p.Title">
+                                <button type="button" class="btn btn-outline-secondary" disabled="@pFirst" aria-label="Move @p.Title up" @onclick="() => MovePageAsync(p, true)">&uarr;</button>
+                                <button type="button" class="btn btn-outline-secondary" disabled="@pLast" aria-label="Move @p.Title down" @onclick="() => MovePageAsync(p, false)">&darr;</button>
+                            </div>
+                            <strong>@p.Title</strong>
+                            @if (p.Visibility == ContentVisibility.Members)
+                            {
+                                <span class="badge text-bg-light border">Members only</span>
+                            }
+                            <a class="btn btn-sm btn-outline-secondary ms-auto" href="/admin/pages/@p.Id">Edit</a>
+                        </div>
+                    }
+                </div>
+            }
+
+            <h3 class="h6">Add a box</h3>
             @if (_suggestions.Count > 0)
             {
                 <p class="small text-muted mb-2">Suggested for groups like yours:</p>
-                <div class="list-group mb-3">
+                <div class="list-group mb-2">
                     @foreach (var b in _suggestions)
                     {
                         <a class="list-group-item list-group-item-action" href="/admin/pages/new?section=@_home.Id&suggestion=@b.Key">
@@ -220,14 +237,13 @@ else
                     <div class="form-text">Its address comes from the name and stays the same if you rename it later.</div>
                 }
             </div>
-            @if (_editingKind is null or SectionKind.Pages or SectionKind.Members)
-            {
-                <div class="mb-3">
-                    <label class="form-label fw-semibold" for="section-intro">Introduction</label>
-                    <textarea id="section-intro" class="form-control" rows="3" maxlength="1000" @bind="_form.Intro"></textarea>
-                    <div class="form-text">A sentence or two at the top of the section, above its pages.</div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="section-intro">Introduction</label>
+                <textarea id="section-intro" class="form-control" rows="3" maxlength="1000" @bind="_form.Intro"></textarea>
+                <div class="form-text">
+                    @(ToolSection ? "A sentence under the page's title. Left empty, the page says what it's for." : "A sentence or two under the section's title, above its pages.")
                 </div>
-            }
+            </div>
             @if (_editingKind != SectionKind.Members)
             {
                 <div class="form-check">
@@ -235,10 +251,25 @@ else
                     <label class="form-check-label" for="section-shown">Show in the menu</label>
                 </div>
             }
+            @if (_editingKind is null or SectionKind.Pages or SectionKind.Members)
+            {
+                <div class="form-check">
+                    <input id="section-search" class="form-check-input" type="checkbox" @bind="_form.ShowSearch" />
+                    <label class="form-check-label" for="section-search">Show a search box above its pages</label>
+                </div>
+            }
+            @if (ToolSection && _editingKind is { } toolKind)
+            {
+                <div class="mt-3">
+                    <p class="form-label fw-semibold mb-1">Roles that can edit</p>
+                    <p class="small mb-1">@ToolRolesText(toolKind)</p>
+                    <div class="form-text mt-0">This page is run by a part of the website, and its roles come with it. Change them on your group's Roles.</div>
+                </div>
+            }
             @if ((_editingKind is null or SectionKind.Pages or SectionKind.Members) && _roleChoices.Count > 0)
             {
                 <fieldset class="mt-3">
-                    <legend class="form-label fw-semibold fs-6 mb-1">Also edited by</legend>
+                    <legend class="form-label fw-semibold fs-6 mb-1">Roles that can edit</legend>
                     <div class="form-text mt-0 mb-2">People in these roles can add and change this section's pages, and no others. Admins can edit every page.</div>
                     @foreach (var (roleId, roleName) in _roleChoices)
                     {
@@ -287,7 +318,36 @@ else
         public string Title { get; set; } = string.Empty;
         public string? Intro { get; set; }
         public bool ShowInMenu { get; set; } = true;
+        public bool ShowSearch { get; set; }
         public HashSet<Guid> EditorRoleIds { get; set; } = [];
+    }
+
+    // "Find a page": section and page names containing it.
+    private string _filter = string.Empty;
+    private bool Filtering => !string.IsNullOrWhiteSpace(_filter);
+    private bool Has(string text) => text.Contains(_filter.Trim(), StringComparison.OrdinalIgnoreCase);
+    private bool SectionMatches(SiteSection s) => !Filtering || Has(s.Title) || s.Pages.Any(p => Has(p.Title));
+    private IEnumerable<SitePage> PagesShown(SiteSection s) =>
+        !Filtering || Has(s.Title) ? s.Pages : s.Pages.Where(p => Has(p.Title));
+
+    // A section a part of the website runs (News, Calendar, Contact), not a section of pages.
+    private bool ToolSection => _editingKind is SectionKind.News or SectionKind.Calendar or SectionKind.Contact;
+
+    // The group's roles with what each can do, for a tool section's "Roles that can edit".
+    private List<(string Name, SiteRole Level, IReadOnlyList<string> Actions)> _roles = [];
+
+    // Who edits a tool's section: News and Calendar come from posts (the
+    // Website's PostContent action); Contact from the group's details.
+    private string ToolRolesText(SectionKind kind)
+    {
+        if (kind == SectionKind.Contact)
+            return "Admins, on the group's General information.";
+        var action = Roles.Actions().FirstOrDefault(a => a.Key == SiteEngine.Tools.WebsiteManifest.Keys.PostContent);
+        if (action is null)
+            return "Admins.";
+        var named = _roles.Where(r => r.Level >= action.MinimumRole || r.Actions.Contains(action.Key)).Select(r => r.Name).Distinct().ToList();
+        var levels = $"{RoleService.LevelName(action.MinimumRole)}s and above";
+        return named.Count == 0 ? levels : $"{string.Join(", ", named)} ({levels.ToLowerInvariant()})";
     }
 
     private List<SiteSection> _sections = [];
@@ -306,7 +366,7 @@ else
     }
     private SiteSection? _home;
     private List<TypeHomeBox> _suggestions = [];
-    private bool _choosingBox;
+    private bool _boxesOpen;
     private SectionForm _form = new();
     private SectionKind? _editingKind;
     private string _editingTitle = string.Empty;
@@ -324,10 +384,14 @@ else
         _sections = all.Where(s => s.Kind != SectionKind.Home).ToList();
         _suggestions = await Menu.SuggestedBoxesAsync(SiteId);
 
-        // The group's roles for "Also edited by": its type's premade ones, then its own.
+        // The group's roles for "Roles that can edit": its type's premade ones, then its own.
         if (Rights.EditMenu && Rights.OrganizationId is { } orgId && _roleChoices.Count == 0
             && await Roles.GetOrganizationRolesAsync(orgId) is { } roles)
+        {
             _roleChoices = roles.Premade.Select(r => (r.Id, r.Name)).Concat(roles.Own.Select(r => (r.Id, r.Name))).ToList();
+            _roles = roles.Premade.Select(r => (r.Name, r.AccessLevel, r.Actions))
+                .Concat(roles.Own.Select(r => (r.Name, r.AccessLevel, r.Actions))).ToList();
+        }
     }
 
     // What a built-in section is, beside its name.
@@ -344,7 +408,7 @@ else
     {
         _form = s is null
             ? new SectionForm()
-            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu, EditorRoleIds = s.EditorRoleIds().ToHashSet() };
+            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu, ShowSearch = s.ShowSearch, EditorRoleIds = s.EditorRoleIds().ToHashSet() };
         _editingKind = s?.Kind;
         _editingTitle = s?.Title ?? string.Empty;
         _editingPageCount = s?.Pages.Count ?? 0;
@@ -365,7 +429,7 @@ else
             var result = await Menu.SaveSectionAsync(SiteId, new SiteSectionEdit
             {
                 Id = _form.Id, Title = _form.Title, Intro = _form.Intro, ShowInMenu = _form.ShowInMenu,
-                EditorRoleIds = _form.EditorRoleIds,
+                ShowSearch = _form.ShowSearch, EditorRoleIds = _form.EditorRoleIds,
             });
             if (!result.Success)
             {

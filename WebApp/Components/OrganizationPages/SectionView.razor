@@ -143,8 +143,21 @@ else
             }
             else
             {
+                @* Turned on per section (Site admin → Menu & pages): finds pages by title, summary and text. *@
+                @if (_section.ShowSearch)
+                {
+                    <div class="page-search">
+                        <label class="form-label small fw-bold mb-1" for="page-search">Search @_section.Title</label>
+                        <input id="page-search" type="search" class="form-control" placeholder="@(_pages.FirstOrDefault()?.Title.ToLowerInvariant())"
+                               value="@_search" @oninput="e => _search = e.Value as string ?? string.Empty" />
+                    </div>
+                    @if (!FoundPages.Any())
+                    {
+                        <p class="cp-section-lead">Nothing here mentions &ldquo;@_search.Trim()&rdquo;.</p>
+                    }
+                }
                 <div class="cp-grid">
-                    @foreach (var p in _pages)
+                    @foreach (var p in FoundPages)
                     {
                         <a class="cp-card page-card" href="@SiteMenuService.HrefOf(_section, p)">
                             <h2 class="h5">@p.Title</h2>
@@ -174,6 +187,22 @@ else
     private PageMarkdown.RenderedPage _rendered = new([], []);
     private IReadOnlyList<SiteEngine.Entities.SitePage> _pages = [];
     private GeneralInfo? _info;
+
+    // The section's search box: pages whose title, summary or text has every word typed.
+    private string _search = string.Empty;
+    private IEnumerable<SiteEngine.Entities.SitePage> FoundPages
+    {
+        get
+        {
+            var words = _search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return words.Length == 0
+                ? _pages
+                : _pages.Where(p => words.All(w =>
+                    p.Title.Contains(w, StringComparison.OrdinalIgnoreCase)
+                    || (p.Summary?.Contains(w, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (p.Body?.Contains(w, StringComparison.OrdinalIgnoreCase) ?? false)));
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {

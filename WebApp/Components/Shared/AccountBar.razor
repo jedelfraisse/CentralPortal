@@ -1,5 +1,7 @@
-@* Purpose: a slim strip under the menu, for signed-in people only, on every
-   page of the portal and of each organization site. It answers "who am
+@* Purpose: for signed-in people only, on every page of the portal and of
+   each organization site: a small box on the right of the page's title band
+   (Boxed, drawn there through PageHero's "account-box" outlet), or a slim
+   strip under the menu on pages without a band. It answers "who am
    I signed in as, and what's mine here?" and keeps personal and admin links
    (Dashboard, Site admin / Global Admin, Log out) apart from the public menu.
    On the portal home page it greets ("Welcome back, Jane."). Anonymous
@@ -13,6 +15,33 @@
 
 <AuthorizeView>
     <Authorized>
+        @if (Boxed)
+        {
+            <div class="account-box" role="navigation" aria-label="Your account">
+                <p class="account-box-who">
+                    <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+                    <strong>@(string.IsNullOrWhiteSpace(_firstName) ? "Signed in" : _firstName)</strong>
+                    @if (ShortRole is { } role)
+                    {
+                        <span class="account-box-role">@role</span>
+                    }
+                </p>
+                <nav class="account-box-links" aria-label="Your links">
+                    <a href="/dashboard">Dashboard</a>
+                    @if (!string.IsNullOrEmpty(PostHref))
+                    {
+                        <a href="@PostHref">Post</a>
+                    }
+                    @if (!string.IsNullOrEmpty(AdminHref))
+                    {
+                        <a href="@AdminHref">@AdminText</a>
+                    }
+                    <a href="/logout">Log out</a>
+                </nav>
+            </div>
+        }
+        else
+        {
         <div class="account-bar" role="navigation" aria-label="Your account">
             <div class="account-bar-inner">
                 <p class="account-bar-who">
@@ -44,6 +73,7 @@
                 </nav>
             </div>
         </div>
+        }
     </Authorized>
 </AuthorizeView>
 
@@ -63,7 +93,23 @@
     // Where this person posts website updates, if they can.
     [Parameter] public string? PostHref { get; set; }
 
+    // The small box in the title band rather than the strip.
+    [Parameter] public bool Boxed { get; set; }
+
+    // Where layouts put the box: PageHero's outlet on the band's right.
+    public const string BoxSection = "account-box";
+
     private string? _firstName;
+
+    // The role in a word, for the box ("Officer"); nothing for a visitor.
+    private string? ShortRole => Role switch
+    {
+        SiteRole.Member => "Member",
+        SiteRole.Officer => "Officer",
+        SiteRole.SiteAdmin => "Admin",
+        SiteRole.SuperAdmin => "Global Admin",
+        _ => null,
+    };
 
     private bool IsPortalHome =>
         SiteName is null && NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('#', '?')[0].Length == 0;

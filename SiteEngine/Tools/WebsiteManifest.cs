@@ -32,7 +32,7 @@ public sealed class WebsiteManifest : IToolManifest
 	[
 		new(Keys.PostContent, "Post the newsletter, deadlines and calendar dates on the website", SiteRole.Officer),
 		new(Keys.EditHomeBoxes, "Change the boxes on the website's home page", SiteRole.Officer),
-		new(Keys.EditPages, "Add and change every page of the website (a section's \"Also edited by\" roles can edit just its pages)", SiteRole.SiteAdmin),
+		new(Keys.EditPages, "Add and change every page of the website (a section's \"Roles that can edit\" roles can edit just its pages)", SiteRole.SiteAdmin),
 		new(Keys.EditMenu, "Change the website's menu: add, rename, hide and order its sections", SiteRole.SiteAdmin),
 	];
 

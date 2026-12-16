@@ -112,6 +112,9 @@
     text-overflow: ellipsis;
 }
 
+/* The band's right side: the page's buttons, then the signed-in box. */
+.cp-band-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; margin-left: auto; }
+.cp-band-side:empty { display: none; }
 .cp-band-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cp-band .cp-btn { min-height: 40px; padding: 7px 16px; font-size: 15px; }
 
@@ -478,10 +481,37 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
     .account-bar-inner { padding: 6px 1rem; }
     .account-bar-label, .account-bar-role { display: none; }
 }
-/* On a group's site it's a slim line at the very top, above the masthead,
-   so nothing sits between the menu and the page's title band. */
+/* The strip is only the fallback, for pages without a title band; on the
+   others the small box in the band (.account-box) says it instead. */
+body:has(.cp-band) .account-fallback { display: none; }
 .local-shell .account-bar { font-size: 13px; }
 .local-shell .account-bar-inner { min-height: 32px; padding-top: 3px; padding-bottom: 3px; }
+
+/* The signed-in box on the right of the title band (AccountBar, Boxed). */
+.account-box {
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--band-ink, #1F3A5F) 18%, #fff);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--cp-ink, #1A2433);
+}
+.account-box-who { margin: 0 0 2px; white-space: nowrap; }
+.account-box-who i { color: var(--band-ink, #1F3A5F); margin-right: 2px; }
+.account-box-role {
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--band-ink, #1F3A5F) 10%, #fff);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--band-ink, #1F3A5F);
+}
+.account-box-links { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.account-box-links a { color: var(--band-ink, #1F3A5F); font-weight: 700; text-decoration: none; }
+.account-box-links a:hover, .account-box-links a:focus-visible { text-decoration: underline; }
 
 /* ---------- Graceful publish (md/PublishPlan.md) ---------- */
 /* Update countdown banner: fixed, so it never shifts the layout. */

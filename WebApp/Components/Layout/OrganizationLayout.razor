@@ -146,10 +146,6 @@ else
     }
     <div class="theme-topbar"></div>
 
-    @* Signed-in people: who they are here, Dashboard, Site admin, Log out.
-       A slim line at the very top, so nothing splits the menu from the
-       page's title band. *@
-    <AccountBar SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" PostHref="@(ShowPostLink ? "/admin/content" : null)" />
 
     @if (Site is not null)
     {
@@ -194,6 +190,16 @@ else
     }
 
     @* Each page's title band (PageHero), joined to the menu. *@
+    @* Signed-in people: who they are here, Dashboard, admin, Log out. A small
+       box on the right of the page's title band; on a page without a band,
+       the slim strip here under the menu instead (hidden by CSS when a band
+       shows). *@
+    <SectionContent SectionName="@AccountBar.BoxSection">
+        <AccountBar Boxed="true" SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" PostHref="@(ShowPostLink ? "/admin/content" : null)" />
+    </SectionContent>
+    <div class="account-fallback">
+        <AccountBar SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" PostHref="@(ShowPostLink ? "/admin/content" : null)" />
+    </div>
     <SectionOutlet SectionName="@PageHero.SectionName" />
 
     <main id="main-content" class="layout-body" tabindex="-1">

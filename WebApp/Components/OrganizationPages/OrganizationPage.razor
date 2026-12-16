@@ -8,8 +8,10 @@
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject SiteContext SiteContext
+@inject SiteMenuService Menu
+@inject NavigationManager Navigation
 
-<PageTitle>@Title — @(SiteContext.CurrentSite?.SiteName ?? "Central Portal")</PageTitle>
+<PageTitle>@ShownTitle — @(SiteContext.CurrentSite?.SiteName ?? "Central Portal")</PageTitle>
 
 <div class="cp-page">
     @if (SiteContext.CurrentSite is { SiteType: SiteType.Portal })
@@ -24,8 +26,8 @@
     else
     {
         @* The title band, drawn by the layout right under the menu. *@
-        <PageHero Title="@Title" BackHref="@Back?.Href" BackText="@(Back?.Text ?? "Back")"
-                  Subtitle="@(string.IsNullOrWhiteSpace(Subtitle) ? null : (RenderFragment)(b => b.AddContent(0, Subtitle)))">
+        <PageHero Title="@ShownTitle" BackHref="@Back?.Href" BackText="@(Back?.Text ?? "Back")"
+                  Subtitle="@(string.IsNullOrWhiteSpace(ShownSubtitle) ? null : (RenderFragment)(b => b.AddContent(0, ShownSubtitle)))">
             @Actions
         </PageHero>
 
@@ -68,6 +70,25 @@
 
     // Buttons on the band's right, e.g. "Edit this page" for editors.
     [Parameter] public RenderFragment? Actions { get; set; }
+
+    // A page a part of the website runs (News, Calendar, Contact): its
+    // section's name and introduction (Site admin → Menu & pages) replace
+    // Title and Subtitle when the group has set them.
+    [Parameter] public SiteEngine.Enums.SectionKind? Kind { get; set; }
+
+    private SiteEngine.Entities.SiteSection? _section;
+
+    private string ShownTitle => _section?.Title is { Length: > 0 } t ? t : Title;
+    private string? ShownSubtitle => _section?.Intro is { Length: > 0 } i ? i : Subtitle;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Kind is not null && SiteContext.CurrentSite is null)
+            await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
+        _section = Kind is { } kind && SiteContext.CurrentSite is { SiteType: not SiteType.Portal } site
+            ? await Menu.FindSectionByKindAsync(site.Id, kind)
+            : null;
+    }
 
     // Placeholder cards until then.
     [Parameter] public IReadOnlyList<PlannedItem> Planned { get; set; } = [];

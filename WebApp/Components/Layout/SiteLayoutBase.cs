@@ -22,7 +22,7 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	// Site admin, for everyone who can change something there: the group's
 	// admins, anyone who can post, and anyone with a website edit right (the
 	// menu, every page, the home boxes, or one section's pages through its
-	// "Also edited by" roles). Site admin shows each person only their tabs.
+	// "Roles that can edit" roles). Site admin shows each person only their tabs.
 	protected bool ShowAdminLink { get; private set; }
 
 	[Inject]

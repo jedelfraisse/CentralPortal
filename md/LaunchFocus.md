@@ -128,7 +128,7 @@ Tips for Success, Visitors, FAQ. Each becomes a page in Good to Know.
   (`SiteAddresses` reads every `@page` route); renaming keeps the address.
 - **Who:** `Website.EditMenu` and `Website.EditPages` (admins by default) for
   the menu and every page; `Website.EditHomeBoxes` (officers) for the home
-  page boxes; a section's **Also edited by** roles for just its pages;
+  page boxes; a section's **Roles that can edit** roles for just its pages;
   `Website.PostContent` (officers) for posts. Site admin is tabs now
   (Updates, Menu & pages, Branding, Tools), each shown to who can use it.
 - **Formatting is simple:** a toolbar (Heading, Bold, List, Link, Button,
@@ -217,7 +217,7 @@ centered box, so it doesn't scroll on a laptop.
    button instead of uploading again. Today each upload lands in
    `uploads/page-images/` with nothing listing them.
 5. **A Site admin link for everyone who can edit something,** in the account
-   bar, not just officers and admins (e.g. a section's "Also edited by"
+   bar, not just officers and admins (e.g. a section's "Roles that can edit"
    roles). Site admin already shows each person only the tabs and controls
    they can use.
    _Built 2026-12-16: the link shows to admins, anyone who can post, and
@@ -234,6 +234,29 @@ centered box, so it doesn't scroll on a laptop.
 - **"In this article".** A page with two or more headings lists them first,
   each a link to its place (heading ids `s-<slug>`; "#" and "##" headings),
   without a docs tool like docfx.
+
+**From the inbox (2026-12-16, second round), built:**
+- **Home page boxes sit on the Home row.** Menu & pages no longer lists
+  the boxes on their own: the menu's Home row has a **Boxes** button that
+  opens them in a pop-up (order, Edit, and + a suggested box or one of
+  your own).
+- **Sections a tool runs** (News, Calendar, Contact; the tag beside the
+  name says which) show their page's display from that part of the
+  website. Their Edit pop-up now has the introduction too (shown under the
+  page's title on the website, else the page's own line) and lists the
+  **Roles that can edit**, which the tool brings: News and Calendar come
+  from posts (`Website.PostContent`: officers and up, plus any role with
+  it); Contact from the group's General information (admins).
+- **"Also edited by" is now "Roles that can edit".**
+- **Edit beside View** on every page in the list.
+- **Search, both kinds:** "Find a page" filters the tab's sections and
+  pages by name; a section's **Show a search box above its pages** option
+  (`SiteSection.ShowSearch`) gives visitors a box that finds its pages by
+  title, summary and text (every word typed).
+- **The signed-in bar is a small box on the title band's right** (name,
+  role, Dashboard, Post, Site admin, Log out), not a line above the
+  masthead. Pages without a band (Site admin, sign-in, the portal home)
+  keep the slim strip under the menu, so the links are never missing.
 
 Later:
 - **Menus per Organization Type**: the premade sections come from the type's
@@ -424,6 +447,32 @@ new role is testable and demoable the day it's added.
 3. The demo request form and requests list, then approved sandboxes with
    expiry, once the showcase template is solid.
 4. Demo people per role, once roles come from the Organization Type.
+
+## Future idea: Pages for one Operational Cycle (asked 2026-12-16)
+
+From the inbox: some pages hold only for one cycle. The dress code may
+change for 2027-2028, but families still need 2026-2027's until that year
+ends. Nothing in the data does this yet (pages have "Last checked", not a
+cycle). Recommendation:
+
+- **Each page is "Always" (the default) or for one Operational Cycle**
+  (`SitePage.OperationalCycleId`, null = always), picked from the group's
+  own cycles (its type's words: "School year 2027-2028", "Season").
+- **Visitors see what holds now:** an Always page, or one whose cycle is
+  running. A page for the next cycle stays hidden until its cycle starts,
+  then takes over by itself; the old one leaves the website when its cycle
+  ends.
+- **Same address, no broken links:** next year's version shares the page's
+  address, and whichever holds now answers it. Editors get **Make next
+  year's version** on a page: a copy for the next cycle, to change ahead of
+  time. In the list they see both, tagged "2026-2027" and "Starts
+  2027-2028".
+- **Past versions are kept,** not deleted: last year's dress code is part
+  of the group's record (§0b organizational memory), shown to editors
+  under "Earlier years".
+- The same "for one cycle" choice fits home page boxes and, later, posts
+  and roles' handoffs. Not needed for launch; build it before the first
+  school year rolls over (by July 2027).
 
 ## Future idea: Milestones and organizational memory
 

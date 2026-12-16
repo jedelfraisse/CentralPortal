@@ -25,9 +25,9 @@ as a switch on a group's Tools tab. It declares its actions like any tool:
 - `Website.EditPages` (Admin): add and change every page of every section
   (`/admin?tab=pages`, `/admin/pages/...`).
 - `Website.EditMenu` (Admin): add, rename, hide, order and delete the menu's
-  sections, and pick each section's **Also edited by** roles.
+  sections, and pick each section's **Roles that can edit**.
 
-**Also edited by** (`SiteSection.EditorRoles`) lets a section's pages be
+**Roles that can edit** (`SiteSection.EditorRoles`) lets a section's pages be
 edited by people in chosen roles, without `Website.EditPages`: tick a
 "Volunteer coordinator" role on Get Involved and they can change Get
 Involved's pages and no others. The roles are data, picked per section; the

@@ -1187,6 +1187,9 @@ namespace SiteEngine.Migrations
                     b.Property<bool>("ShowInMenu")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("ShowSearch")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("SiteId")
                         .HasColumnType("uniqueidentifier");
 
