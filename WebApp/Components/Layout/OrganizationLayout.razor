@@ -24,7 +24,8 @@
 
     // This site's menu: Home, then "Our {children}" when the Organization has
     // child organizations listed, then the sections the group's admins set
-    // (SiteSection, Site admin → Menu & pages), each with its pages. Members
+    // (SiteSection, Site admin → Menu & pages), each with a drop-down of its
+    // pages when the group turned that on (ShowPagesInMenu). Members
     // is separate: only members see it. The same list draws the top menu, the
     // phone menu and the footer, so they never drift apart.
     public static IReadOnlyList<MenuItem> MenuItemsFor(SiteTerms? terms, IEnumerable<MenuSection> sections)
@@ -37,7 +38,9 @@
     }
 
     private static MenuItem ItemFor(MenuSection s) =>
-        new(s.Href, s.Section.Title, s.Pages.Select(p => (SiteMenuService.HrefOf(s.Section, p), p.Title)).ToList());
+        new(s.Href, s.Section.Title, s.Section.ShowPagesInMenu
+            ? s.Pages.Select(p => (SiteMenuService.HrefOf(s.Section, p), p.Title)).ToList()
+            : []);
 
     private List<MenuSection> _sections = [];
 

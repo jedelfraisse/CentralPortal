@@ -1235,6 +1235,9 @@ namespace SiteEngine.Migrations
                     b.Property<bool>("ShowInMenu")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("ShowPagesInMenu")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("ShowSearch")
                         .HasColumnType("bit");
 

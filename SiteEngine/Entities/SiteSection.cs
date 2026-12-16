@@ -3,8 +3,9 @@ using SiteEngine.Enums;
 namespace SiteEngine.Entities;
 
 // One item of a group website's top menu, after Home (always first): a
-// section of pages ("Good to Know", "Sports") shown with its pages as a
-// sub-menu, or a built-in one (News, Calendar, Contact, Members). The
+// section of pages ("Good to Know", "Sports"), whose own page lists its
+// pages (and, if the group turns it on, a drop-down of them in the menu),
+// or a built-in one (News, Calendar, Contact, Members). The
 // group's admins add, rename, reorder and hide sections; a new site starts
 // with Defaults. Served at /{Slug}, its pages at /{Slug}/{page slug}.
 public class SiteSection
@@ -35,6 +36,12 @@ public class SiteSection
 	// A section of pages can show visitors a search box that finds its pages
 	// by title, summary and text (Good to Know with many pages).
 	public bool ShowSearch { get; set; }
+
+	// List the section's pages in a drop-down under it in the menu. Off by
+	// default: with a drop-down, visitors skip the section's own page (its
+	// introduction and list of pages); without one they click the section and
+	// see every page there.
+	public bool ShowPagesInMenu { get; set; }
 
 	// "Roles that can edit" (was "Also edited by"): the roles (a premade TypeRole's or the group's own
 	// CustomRole's Id, comma separated) whose holders may edit this section's

@@ -16,6 +16,9 @@ public record SiteSectionEdit
 	// A search box above a section's pages (sections of pages only).
 	public bool ShowSearch { get; init; }
 
+	// A drop-down of its pages in the menu (sections of pages only).
+	public bool ShowPagesInMenu { get; init; }
+
 	// "Roles that can edit" role Ids; null leaves them as they are.
 	public IReadOnlyCollection<Guid>? EditorRoleIds { get; init; }
 }
@@ -233,6 +236,7 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 		if (edit.EditorRoleIds is not null && HasOwnPage(section.Kind))
 			section.EditorRoles = SiteSection.FormatIds(edit.EditorRoleIds);
 		section.ShowSearch = HasOwnPage(section.Kind) && edit.ShowSearch;
+		section.ShowPagesInMenu = HasOwnPage(section.Kind) && edit.ShowPagesInMenu;
 		section.ShowInMenu = section.Kind switch
 		{
 			SectionKind.Members => true,

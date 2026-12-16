@@ -130,7 +130,10 @@ Tips for Success, Visitors, FAQ. Each becomes a page in Good to Know.
   to members). The rest are **sections** (`SiteSection`): premade ones a site
   gets the first time (News, Calendar, Get Involved, Good to Know, About Us,
   Contact, Members), and any the group adds (Sports, Clubs). Each section of
-  pages has its own pages (`SitePage`), shown as its sub-menu. Built-in
+  pages has its own pages (`SitePage`), listed on the section's own page
+  (and in a drop-down under it in the menu only if the group turns that on,
+  `ShowPagesInMenu`: Jonathan, 2026-12-16, so visitors click "Good to Know"
+  and see every page, rather than skip it for the drop-down). Built-in
   sections can be renamed, moved and hidden but not deleted. A new section's
   address comes from its name and can never take one the app uses
   (`SiteAddresses` reads every `@page` route); renaming keeps the address.

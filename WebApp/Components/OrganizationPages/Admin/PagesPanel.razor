@@ -262,6 +262,14 @@ else if (Saved == "page-deleted")
                     <input id="section-search" class="form-check-input" type="checkbox" @bind="_form.ShowSearch" />
                     <label class="form-check-label" for="section-search">Show a search box above its pages</label>
                 </div>
+                @if (_editingKind is not SectionKind.Members)
+                {
+                    <div class="form-check">
+                        <input id="section-dropdown" class="form-check-input" type="checkbox" @bind="_form.ShowPagesInMenu" />
+                        <label class="form-check-label" for="section-dropdown">List its pages in a drop-down in the menu</label>
+                        <div class="form-text">Off, visitors click the section and see all its pages listed on its page, with its introduction.</div>
+                    </div>
+                }
             }
             @if (ToolSection && _editingKind is { } toolKind)
             {
@@ -324,6 +332,7 @@ else if (Saved == "page-deleted")
         public string? Intro { get; set; }
         public bool ShowInMenu { get; set; } = true;
         public bool ShowSearch { get; set; }
+        public bool ShowPagesInMenu { get; set; }
         public HashSet<Guid> EditorRoleIds { get; set; } = [];
     }
 
@@ -415,7 +424,7 @@ else if (Saved == "page-deleted")
     {
         _form = s is null
             ? new SectionForm()
-            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu, ShowSearch = s.ShowSearch, EditorRoleIds = s.EditorRoleIds().ToHashSet() };
+            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu, ShowSearch = s.ShowSearch, ShowPagesInMenu = s.ShowPagesInMenu, EditorRoleIds = s.EditorRoleIds().ToHashSet() };
         _editingKind = s?.Kind;
         _editingTitle = s?.Title ?? string.Empty;
         _editingPageCount = s?.Pages.Count ?? 0;
@@ -436,7 +445,7 @@ else if (Saved == "page-deleted")
             var result = await Menu.SaveSectionAsync(SiteId, new SiteSectionEdit
             {
                 Id = _form.Id, Title = _form.Title, Intro = _form.Intro, ShowInMenu = _form.ShowInMenu,
-                ShowSearch = _form.ShowSearch, EditorRoleIds = _form.EditorRoleIds,
+                ShowSearch = _form.ShowSearch, ShowPagesInMenu = _form.ShowPagesInMenu, EditorRoleIds = _form.EditorRoleIds,
             });
             if (!result.Success)
             {

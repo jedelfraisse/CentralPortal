@@ -41,6 +41,25 @@ public class SiteMenuServiceTests : IDisposable
 	}
 
 	[Fact]
+	public async Task A_section_lists_its_pages_in_a_menu_drop_down_only_when_turned_on()
+	{
+		var section = await SectionAsync("GoodToKnow");
+		await AddPageAsync(section.Id, "Hours");
+		await AddPageAsync(section.Id, "Dress Code");
+
+		WebApp.Components.Layout.OrganizationLayout.MenuItem Item() =>
+			WebApp.Components.Layout.OrganizationLayout.MenuItemsFor(null, _menu.GetMenuAsync(_siteId, isMember: false).Result)
+				.Single(i => i.Text == section.Title);
+
+		Assert.Empty(Item().Children);
+
+		var result = await _menu.SaveSectionAsync(_siteId, new SiteSectionEdit { Id = section.Id, Title = section.Title, ShowPagesInMenu = true });
+		Assert.True(result.Success, result.Error);
+
+		Assert.Equal(["Hours", "Dress Code"], Item().Children.Select(c => c.Text));
+	}
+
+	[Fact]
 	public async Task Built_in_sections_have_their_own_addresses_and_page_sections_use_their_slug()
 	{
 		var menu = await _menu.GetMenuAsync(_siteId, isMember: false);

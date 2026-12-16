@@ -5,7 +5,8 @@ namespace SiteEngine.Entities;
 
 // One standing page of a group's website, in one of its menu sections
 // (SiteSection): "Hours" and "Dress Code" under Good to Know, "Soccer" under
-// Sports. It shows in its section's sub-menu. Unlike a SiteContentItem (a post
+// Sports. It's listed on its section's page (and in a menu drop-down if
+// the section turns that on). Unlike a SiteContentItem (a post
 // with dates that goes away), a page stays until someone changes it;
 // LastReviewedOn shows when it was last checked, so stale pages stand out
 // each year.
