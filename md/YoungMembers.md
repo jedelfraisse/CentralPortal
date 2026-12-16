@@ -65,7 +65,7 @@ on its Terminology tab.
 ## Guardians act for their young members
 
 The common case is a guardian doing things for the young people they're linked to, from their own login,
-e.g. RSVPing their young pool players to each match date (see "Events with RSVPs" in md/LaunchFocus.md).
+e.g. RSVPing their young pool players to each match date (see "Events with RSVPs" in md/PostLaunchTasks.md).
 
 - **One place for the whole family:** a guardian with two young members sees both and answers for each.
 - **A record is often just a name**, plus a member number if the group uses one (the Organization Type's

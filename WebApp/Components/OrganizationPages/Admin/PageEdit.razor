@@ -90,7 +90,7 @@
             <div class="mb-3">
                 <label class="form-label fw-semibold" for="page-summary">One-line summary</label>
                 <input id="page-summary" class="form-control" maxlength="300" placeholder="Drop-off and pick-up times and where to go" @bind="_form.Summary" />
-                <div class="form-text">Shown under the title in the section's list.</div>
+                <div class="form-text">Shown under the page's title in its title band, and in the section's list.</div>
             </div>
         }
         else if (_hint is not null)
@@ -129,6 +129,9 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Heading" @onclick='() => Lines("# ", "Heading")'>Heading</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Bold" @onclick='() => Wrap("**", "**", "bold text")'><strong>B</strong></button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Bullet list" @onclick='() => Lines("- ", "List item")'>&bull; List</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Indent: make a sub-item (Tab)" aria-label="Indent" @onclick="() => Indent(false)">&rarr; Indent</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Outdent (Shift+Tab)" aria-label="Outdent" @onclick="() => Indent(true)">&larr;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Highlight" @onclick='() => Wrap("==", "==", "highlighted text")'><mark class="p-0">Highlight</mark></button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Link" @onclick='() => Wrap("[", "](https://example.org)", "link text")'>Link</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Button" @onclick='() => Block("[Sign up](https://example.org)")'>Button</button>
                 @if (!IsBox)
@@ -140,9 +143,10 @@
                     <InputFile OnChange="AddPictureAsync" accept=".png,.jpg,.jpeg,.gif,.webp" class="d-none" disabled="@_uploading" />
                 </label>
             </div>
-            <textarea id="page-body" class="form-control font-monospace mb-1" rows="@(IsBox ? 6 : 16)" value="@_bodyShown" placeholder="@_example" @oninput="e => _form.Body = e.Value as string ?? string.Empty"></textarea>
+            <textarea id="page-body" data-tab-indents class="form-control font-monospace mb-1" rows="@(IsBox ? 6 : 16)" value="@_bodyShown" placeholder="@_example" @oninput="e => _form.Body = e.Value as string ?? string.Empty"></textarea>
             <p class="form-text mb-3">
-                # starts a heading, - starts a list item, **two stars** make bold.
+                # starts a heading, - starts a list item (Tab or Indent makes it a sub-item; Esc then Tab leaves the box),
+                **two stars** make bold, ==two equals== highlight.
                 A link alone on its own line shows as a button. Replace example.org with the real address.
                 @if (!IsBox)
                 {
@@ -295,6 +299,9 @@
             _form.Title = suggestion.Title;
         }
     }
+
+    private async Task Indent(bool outdent) =>
+        await JS.InvokeVoidAsync("pageEditor.indent", "page-body", outdent);
 
     private async Task Wrap(string before, string after, string sample) =>
         await JS.InvokeVoidAsync("pageEditor.wrap", "page-body", before, after, sample);

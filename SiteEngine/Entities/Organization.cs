@@ -65,7 +65,7 @@ public class Organization
 
 	// Outreach (Global Admin only, never public): where we stand with this
 	// group, when to follow up, and running notes. Bare minimum for now; see
-	// OutreachStage and md/LaunchFocus.md "Future idea: Outreach".
+	// OutreachStage and md/PostLaunchTasks.md "Future idea: Outreach".
 	public OutreachStage OutreachStage { get; set; }
 	public DateOnly? OutreachFollowUpOn { get; set; }
 	public string? OutreachNotes { get; set; }

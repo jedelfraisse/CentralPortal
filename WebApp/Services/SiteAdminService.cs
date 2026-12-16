@@ -508,6 +508,44 @@ public class SiteAdminService(
 
 	private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+	// A group's own two colors (Site admin → Branding → Colors), the rest of
+	// the theme worked out from them (SiteColors). Both null: clear every
+	// color, so the site follows its parent group's colors (or the default).
+	public async Task<SiteAdminResult> UpdateSiteColorsAsync(
+		Guid siteId, string? main, string? accent, CancellationToken cancellationToken = default)
+	{
+		SiteColors.Palette? palette = null;
+		if (main is not null || accent is not null)
+		{
+			var m = SiteColors.Normalize(main);
+			var a = SiteColors.Normalize(accent);
+			if (m is null || a is null)
+				return new SiteAdminResult(false, "Pick both colors.");
+			if (SiteColors.CheckMain(m) is { } mainError)
+				return new SiteAdminResult(false, mainError);
+			if (SiteColors.CheckAccent(a) is { } accentError)
+				return new SiteAdminResult(false, accentError);
+			palette = SiteColors.From(m, a);
+		}
+
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
+		if (site is null)
+			return new SiteAdminResult(false, "Site not found.");
+
+		site.PrimaryColor = palette?.Primary;
+		site.AccentColor = palette?.Accent;
+		site.TopBarColor = palette?.TopBar;
+		site.FooterColor1 = palette?.Footer1;
+		site.FooterColor2 = palette?.Footer2;
+		site.FooterColor3 = palette?.Footer3;
+		site.FooterColor4 = palette?.Footer4;
+		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(cancellationToken);
+
+		return new SiteAdminResult(true, null, site);
+	}
+
 	// Where the masthead breaks the site's name (Site.NameBreakAfter): null
 	// for one line, N for N words on the first line. Site admin → Branding.
 	public async Task<SiteAdminResult> UpdateNameBreakAsync(

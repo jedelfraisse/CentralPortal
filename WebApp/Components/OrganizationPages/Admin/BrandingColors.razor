@@ -1,0 +1,159 @@
+@* Site admin → Branding → Colors: the group's own two colors, a main color
+   (dark: the menu, the footer, titles; white text on it) and an accent (the
+   page you're on, the title band's line and tint, highlights). The other
+   shades are worked out from the main color (SiteColors), a live preview
+   shows the top of the site and its footer, and a color too light for
+   white text is refused with a darker one to try. "Use … colors" clears
+   them, so the site follows its parent group's again. Admins only. *@
+@using SiteEngine.Entities
+@using WebApp.Services
+@inject SiteAdminService SiteAdminService
+@inject NavigationManager Navigation
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6 card-title">Colors</h2>
+        <p class="text-muted small mb-3">
+            Now using <strong>@SourceText</strong>. Pick two colors; the footer's shades and the
+            thin bar at the very top are worked out from the main color.
+        </p>
+
+        @if (_saved)
+        {
+            <div class="alert alert-success py-2 small" role="status">Saved. The site uses them now.</div>
+        }
+        @if (_error is not null)
+        {
+            <div class="alert alert-danger py-2 small" role="alert">@_error</div>
+        }
+
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+                <label class="form-label fw-semibold" for="color-main">Main color</label>
+                <div class="d-flex gap-2 align-items-center">
+                    <input id="color-main" type="color" class="form-control form-control-color" value="@_main" @oninput="e => Pick(ref _main, e)" />
+                    <input class="form-control form-control-sm color-hex" aria-label="Main color as a code" maxlength="7" placeholder="#1F3A5F" value="@_main" @onchange="e => Pick(ref _main, e)" />
+                </div>
+                <div class="form-text">Dark: the menu, the footer and titles, with white text on it.</div>
+                @if (SiteColors.CheckMain(_main) is { } mainWarning)
+                {
+                    <div class="small text-danger mt-1">@mainWarning</div>
+                }
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label fw-semibold" for="color-accent">Accent color</label>
+                <div class="d-flex gap-2 align-items-center">
+                    <input id="color-accent" type="color" class="form-control form-control-color" value="@_accent" @oninput="e => Pick(ref _accent, e)" />
+                    <input class="form-control form-control-sm color-hex" aria-label="Accent color as a code" maxlength="7" placeholder="#2E86AB" value="@_accent" @onchange="e => Pick(ref _accent, e)" />
+                </div>
+                <div class="form-text">The page you're on, the title band, highlights and icons.</div>
+                @if (SiteColors.CheckAccent(_accent) is { } accentWarning)
+                {
+                    <div class="small text-danger mt-1">@accentWarning</div>
+                }
+            </div>
+        </div>
+
+        @* What visitors will see, in the picked colors. *@
+        <p class="small fw-bold mb-1">Preview</p>
+        <div class="color-preview" style="@PreviewStyle" aria-hidden="true">
+            <div class="color-preview-topbar"></div>
+            <Masthead Site="Site" Preview />
+            <div class="color-preview-menu">
+                <span class="active">Home</span><span>News</span><span>Calendar</span><span>Good to Know</span>
+            </div>
+            <section class="cp-band">
+                <div class="cp-band-inner">
+                    <div class="cp-band-text">
+                        <h1>Good to Know</h1>
+                        <p class="cp-band-sub">The standing information you look up again and again.</p>
+                    </div>
+                    <div class="cp-band-side"><span class="cp-band-btn">Read this week's newsletter</span></div>
+                </div>
+            </section>
+            <div class="color-preview-body page-body">
+                <span class="color-preview-icon">i</span>
+                <span>A page's text, with a <mark>highlighted</mark> word.</span>
+            </div>
+            <div class="color-preview-foot f1">Home &middot; News &middot; Calendar</div>
+            <div class="color-preview-foot f2">Quick links</div>
+            <div class="color-preview-foot f3">&copy; @Site.SiteName</div>
+            <div class="color-preview-foot f4"></div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || !CanSave)" @onclick="SaveAsync">Save colors</button>
+            @if (HasOwn)
+            {
+                <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@_busy" @onclick="UseParentAsync">Use @ParentText</button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Site Site { get; set; } = null!;
+
+    // ?saved=colors after a save: the page reloads so the site's frame takes the new colors.
+    [Parameter] public bool JustSaved { get; set; }
+
+    private string _main = SiteThemeDefaults.FooterColor1;
+    private string _accent = SiteThemeDefaults.AccentColor;
+    private bool _busy, _saved;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        _main = SiteColors.Normalize(Site.ResolvedFooterColor1()) ?? SiteThemeDefaults.FooterColor1;
+        _accent = SiteColors.Normalize(Site.ResolvedAccentColor()) ?? SiteThemeDefaults.AccentColor;
+        _saved = JustSaved;
+    }
+
+    private bool HasOwn => !string.IsNullOrWhiteSpace(Site.FooterColor1) || !string.IsNullOrWhiteSpace(Site.AccentColor);
+
+    // The nearest parent group whose site sets colors, if any.
+    private Site? ColorParent => Site.AncestorSites.FirstOrDefault(a =>
+        !string.IsNullOrWhiteSpace(a.FooterColor1) || !string.IsNullOrWhiteSpace(a.AccentColor));
+
+    private string ParentText => ColorParent is { } p ? $"{p.SiteName}'s colors" : "Central Portal's colors";
+    private string SourceText => HasOwn ? "your own colors" : ParentText;
+
+    private bool CanSave => SiteColors.CheckMain(_main) is null && SiteColors.CheckAccent(_accent) is null;
+
+    private void Pick(ref string field, ChangeEventArgs e)
+    {
+        if (SiteColors.Normalize(e.Value as string) is { } color)
+            field = color;
+        _saved = false;
+        _error = null;
+    }
+
+    private string PreviewStyle
+    {
+        get
+        {
+            var p = SiteColors.From(_main, _accent);
+            return $"--primary-color:{p.Primary};--accent-color:{p.Accent};--top-bar-color:{p.TopBar};" +
+                $"--footer-color-1:{p.Footer1};--footer-color-2:{p.Footer2};--footer-color-3:{p.Footer3};--footer-color-4:{p.Footer4};";
+        }
+    }
+
+    private Task SaveAsync() => SaveAsync(_main, _accent);
+
+    private Task UseParentAsync() => SaveAsync(null, null);
+
+    private async Task SaveAsync(string? main, string? accent)
+    {
+        _busy = true;
+        _error = null;
+        var result = await SiteAdminService.UpdateSiteColorsAsync(Site.Id, main, accent);
+        _busy = false;
+        if (!result.Success)
+        {
+            _error = result.Error;
+            return;
+        }
+        // Reload, so the site's own menu and footer take the new colors too.
+        Navigation.NavigateTo("/admin?tab=branding&part=colors&saved=colors", forceLoad: true);
+    }
+}

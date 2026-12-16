@@ -223,7 +223,7 @@ public static class SeedData
 	// Organization as ordinary OrganizationLinks, then clear the columns so
 	// this never copies twice. (Every site has an Organization: sites
 	// are only created from one, and the Phase 1 backfill linked the rest.)
-	// Workplace groups and labor unions (md/LaunchFocus.md, "Workplace groups,
+	// Workplace groups and labor unions (md/PostLaunchTasks.md, "Workplace groups,
 	// unions and buying groups"): hidden and Concept until we've talked to a
 	// real one. The OrganizationTypePackages migration adds the same two to
 	// databases that already had types; keep the text in step.

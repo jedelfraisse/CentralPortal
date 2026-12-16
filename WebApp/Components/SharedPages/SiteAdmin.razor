@@ -3,7 +3,7 @@
 @* Questions this page answers:
    - What's posted on our website, and how do I post something? (Updates)
    - What is on our menu, and how do I add or change a page? (Menu & pages)
-   - How does the top of our site look, and how do I change its name lines and logos? (Branding)
+   - How does our site look, and how do I change its name lines, logos and colors? (Branding)
    - Which tools does this group have, and where do I use them? (Tools)
    Tabs like Global Admin's (CLAUDE.md §7c), ?tab= opens one directly.
    Each person sees the tabs they can use: Updates with the Website's
@@ -74,7 +74,7 @@
                     <PagesPanel SiteId="_site.Id" Rights="_rights" Saved="@Saved" />
                     break;
                 case Tab.Branding:
-                    <BrandingPanel Site="_site" />
+                    <BrandingPanel Site="_site" Part="@Part" JustSaved="@(Saved == "colors")" />
                     break;
                 case Tab.Tools:
                     @if (_tools.Count == 0)
@@ -105,6 +105,7 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
     [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
+    [SupplyParameterFromQuery(Name = "part")] public string? Part { get; set; }
 
     private enum Tab { Updates, Pages, Branding, Tools }
 
@@ -120,7 +121,7 @@
     {
         Tab.Updates => $"What's posted on {_site?.SiteName}'s website: the newsletter, deadlines and calendar dates.",
         Tab.Pages => "The menu across the top of the website, and the pages in each section.",
-        Tab.Branding => "The name and logos at the top of the website.",
+        Tab.Branding => "The name, logos and colors of the website.",
         _ => "The tools this group has turned on, and where to use them.",
     };
 

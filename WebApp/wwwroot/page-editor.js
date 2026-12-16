@@ -48,5 +48,54 @@ window.pageEditor = (function () {
         done(el, at, at + text.length);
     }
 
-    return { wrap, lines, block };
+    // Indent (or outdent) the selected lines by two spaces: a list item
+    // indented under another becomes its sub-item.
+    function indent(id, outdent) {
+        const el = box(id);
+        if (!el) return;
+        const v = el.value;
+        const s0 = el.selectionStart, e0 = el.selectionEnd;
+        const s = v.lastIndexOf('\n', s0 - 1) + 1;
+        let e = v.indexOf('\n', e0 > s0 && v[e0 - 1] === '\n' ? e0 - 1 : e0);
+        if (e < 0) e = v.length;
+        const many = v.slice(s, e).includes('\n');
+        let first = 0, total = 0;
+        const text = v.slice(s, e).split('\n').map((l, i) => {
+            let change;
+            if (outdent) {
+                const cut = l.startsWith('\t') ? 1 : (l.match(/^ {1,2}/) || [''])[0].length;
+                change = -cut;
+                l = l.slice(cut);
+            } else if (many && l.trim() === '') {
+                change = 0;
+            } else {
+                change = 2;
+                l = '  ' + l;
+            }
+            if (i === 0) first = change;
+            total += change;
+            return l;
+        }).join('\n');
+        el.value = v.slice(0, s) + text + v.slice(e);
+        if (s0 === e0) {
+            const at = Math.max(s, s0 + first);
+            done(el, at, at);
+        } else {
+            done(el, Math.max(s, s0 + first), e0 + total);
+        }
+    }
+
+    // In the text box, Tab indents and Shift+Tab outdents instead of leaving
+    // it. Esc, then Tab, leaves as usual, so keyboard users never get stuck.
+    let released = false;
+    document.addEventListener('keydown', ev => {
+        const el = ev.target;
+        if (!el || el.tagName !== 'TEXTAREA' || !el.hasAttribute('data-tab-indents')) return;
+        if (ev.key === 'Escape') { released = true; return; }
+        if (ev.key !== 'Tab' || released || ev.ctrlKey || ev.altKey || ev.metaKey) { released = false; return; }
+        ev.preventDefault();
+        indent(el.id, ev.shiftKey);
+    });
+
+    return { wrap, lines, block, indent };
 })();

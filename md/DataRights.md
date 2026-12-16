@@ -26,7 +26,7 @@ lawyer review this before launch, especially the parts on which laws apply.
 
 **Our working rule:** meet the strictest of these for everyone. Answer within
 **30 days**, collect as little as we can, never sell data, and never do ad
-tracking (md/LaunchFocus.md, "Funding Central Portal").
+tracking (md/PostLaunchTasks.md, "Funding Central Portal").
 
 ## What we hold today
 

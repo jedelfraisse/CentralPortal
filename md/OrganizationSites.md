@@ -117,7 +117,7 @@ Roles: `SiteUserRole` (`SiteEngine/Identity/`) holds `SiteId`, `SiteUserId`,
   features or Tools if wanted.
 - **Content flowing down:** an organization site can also show items its parent
   groups posted for their children (walking up `ParentOrganizationId`, any
-  depth). Post-launch on its own (LaunchFocus "Not yet"); just don't design
+  depth). Post-launch on its own (PostLaunchTasks "Not yet"); just don't design
   anything that assumes one hop.
 - `SharedPages/Home.razor`: Portal → `PortalHome`, otherwise `OrganizationHome`.
 

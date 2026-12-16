@@ -37,7 +37,7 @@ Processes and deadlines often live only in current leaders' heads and are lost a
 - **Templates per Organization Type** (like Info), with due dates **relative to Operational Cycles** ("30 days after the school year starts"), so each year's dates compute themselves.
 - **Instantiated per Organization per cycle**, recording owner, due date, reminders, completion and notes — that history is what the next leaders inherit.
 - **Escalation to a parent organization goes through `ParentAccessGrant`** — never an implicit cascade (§1a).
-- Post-launch (see [md/LaunchFocus.md](md/LaunchFocus.md)); it must not delay the first unit site.
+- Post-launch (see [md/PostLaunchTasks.md](md/PostLaunchTasks.md), "Milestones and organizational memory"); it must not delay the first unit site.
 
 ### **0c. Young members are protected by design**
 

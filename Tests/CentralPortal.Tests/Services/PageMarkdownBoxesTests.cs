@@ -37,4 +37,13 @@ public class PageMarkdownBoxesTests
 		Assert.Contains("one", html);
 		Assert.Contains("two", html);
 	}
+
+	[Fact]
+	public void Two_equals_highlight_and_two_spaces_make_a_sub_item()
+	{
+		var html = PageMarkdown.ToHtml("Bring ==a water bottle==.\n\n- Supplies\n  - Pencils");
+
+		Assert.Contains("<mark>a water bottle</mark>", html);
+		Assert.Matches("<li>Supplies\\s*<ul>\\s*<li>Pencils</li>", html);
+	}
 }

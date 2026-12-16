@@ -67,7 +67,7 @@ else if (_membersOnly && !_isMember)
 }
 else if (_page is not null)
 {
-    <OrganizationPage Title="@_page.Title" Back="@((SiteMenuService.HrefOf(_section), _section.Title))">
+    <OrganizationPage Title="@_page.Title" Subtitle="@_page.Summary" Back="@((SiteMenuService.HrefOf(_section), _section.Title))">
         <Actions>
             @if (_canEdit)
             {

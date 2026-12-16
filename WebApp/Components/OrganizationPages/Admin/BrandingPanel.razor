@@ -1,4 +1,5 @@
-@* Site admin's Branding tab: how the group's name reads at the top (one
+@* Site admin's Branding tab, in two parts (CLAUDE.md §7c): Name & logos,
+   and Colors (BrandingColors). Name & logos: how the group's name reads at the top (one
    line or two, broken where they choose, previewed at a laptop's and a
    phone's width), the generated PTA logo, and the logos shown beside the
    name. Admins only. *@
@@ -6,6 +7,21 @@
 @using WebApp.Services
 @inject SiteAdminService SiteAdminService
 @inject IJSRuntime JS
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(ShowColors ? null : "active")" href="/admin?tab=branding" aria-current="@(ShowColors ? null : "page")">Name &amp; logos</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(ShowColors ? "active" : null)" href="/admin?tab=branding&part=colors" aria-current="@(ShowColors ? "page" : null)">Colors</a>
+    </li>
+</ul>
+
+@if (ShowColors)
+{
+    <BrandingColors Site="Site" JustSaved="JustSaved" />
+    return;
+}
 
 <div class="card shadow-sm mb-4">
     <div class="card-body">
@@ -102,6 +118,14 @@
 @code {
     [Parameter, EditorRequired] public Site Site { get; set; } = null!;
 
+    // ?part= : "colors" opens Colors; anything else, Name & logos.
+    [Parameter] public string? Part { get; set; }
+
+    // Back from saving colors.
+    [Parameter] public bool JustSaved { get; set; }
+
+    private bool ShowColors => string.Equals(Part, "colors", StringComparison.OrdinalIgnoreCase);
+
     private record NameOption(int? BreakAfter, IReadOnlyList<string> Lines);
 
     // One line, then each place the second line could start.
@@ -132,6 +156,8 @@
     // Measured in the browser after each change: does a preview cut the name short?
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (ShowColors)
+            return;
         int cut;
         try { cut = await JS.InvokeAsync<int>("cpMasthead.cutLines", _previews); }
         catch (JSException) { return; }

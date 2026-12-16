@@ -28,7 +28,7 @@ Types use the same statuses as tools (`ReleaseStatus`): Concept, Planning, In de
 
 A type added in Global Admin starts **hidden, as a Concept**. Every type that existed before 2026-12-15 became **Available** and shown.
 
-**Waiting in the wings (hidden, Concept):** Labor union (International union, Council, Local) and Workplace group (Group). See md/LaunchFocus.md, "Workplace groups, unions and buying groups".
+**Waiting in the wings (hidden, Concept):** Labor union (International union, Council, Local) and Workplace group (Group). See md/PostLaunchTasks.md, "Workplace groups, unions and buying groups".
 
 ## A new kind of group
 
