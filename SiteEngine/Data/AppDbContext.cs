@@ -40,6 +40,7 @@ public DbSet<ParentAccessGrant> ParentAccessGrants => Set<ParentAccessGrant>();
 public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 public DbSet<SiteSection> SiteSections => Set<SiteSection>();
 public DbSet<SitePage> SitePages => Set<SitePage>();
+	public DbSet<TypeHomeBox> TypeHomeBoxes => Set<TypeHomeBox>();
 public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 public DbSet<OrganizationTool> OrganizationTools => Set<OrganizationTool>();
 public DbSet<ToolListing> ToolListings => Set<ToolListing>();
@@ -564,6 +565,24 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 				.OnDelete(DeleteBehavior.Cascade);
 		});
 
+		modelBuilder.Entity<TypeHomeBox>(entity =>
+		{
+			entity.ToTable("TypeHomeBoxes");
+			entity.HasKey(x => x.Id);
+
+			entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Title).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Hint).HasMaxLength(300);
+			entity.Property(x => x.Example).HasMaxLength(2000);
+			entity.HasIndex(x => new { x.OrganizationTypeId, x.Key }).IsUnique();
+
+			// Only suggestions: they go with their type.
+			entity.HasOne(x => x.OrganizationType)
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationTypeId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
+
 		modelBuilder.Entity<SitePage>(entity =>
 		{
 			entity.ToTable("SitePages");
@@ -572,6 +591,7 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.Title).HasMaxLength(200).IsRequired();
 			entity.Property(x => x.Slug).HasMaxLength(100).IsRequired();
 			entity.Property(x => x.Summary).HasMaxLength(300);
+			entity.Property(x => x.Key).HasMaxLength(100);
 			entity.Property(x => x.Body).IsRequired();
 			entity.Property(x => x.UpdatedByIdentityUserId).HasMaxLength(450);
 			entity.HasIndex(x => new { x.SectionId, x.Slug }).IsUnique();

@@ -19,7 +19,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 
-<PageTitle>@(_isNew ? "Add a page" : "Edit page")</PageTitle>
+<PageTitle>@(_isNew ? "Add a " + Noun : "Edit " + Noun)</PageTitle>
 
 <div class="container py-4" style="max-width: 820px;">
     <p class="small mb-2"><a href="/admin?tab=pages">← Menu &amp; pages</a></p>
@@ -38,10 +38,10 @@
     }
     else
     {
-        <h1 class="h4">@(_isNew ? "Add a page" : $"Edit {_savedTitle}")</h1>
+        <h1 class="h4">@(_isNew ? (IsBox ? "Add a box to the home page" : "Add a page") : $"Edit {_savedTitle}")</h1>
         @if (!_isNew && _viewHref is not null)
         {
-            <p class="small"><a href="@_viewHref">See it on the website</a></p>
+            <p class="small"><a href="@_viewHref">@(IsBox ? "See it on the home page" : "See it on the website")</a></p>
         }
 
         @if (_error is not null)
@@ -50,15 +50,18 @@
         }
 
         <div class="row g-3 mb-3">
-            <div class="col-sm-6">
-                <label class="form-label fw-semibold" for="page-section">Section</label>
-                <select id="page-section" class="form-select" @bind="_form.SectionId">
-                    @foreach (var s in _sections)
-                    {
-                        <option value="@s.Id">@s.Title</option>
-                    }
-                </select>
-            </div>
+            @if (!IsBox)
+            {
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="page-section">Section</label>
+                    <select id="page-section" class="form-select" @bind="_form.SectionId">
+                        @foreach (var s in _sections.Where(s => s.Kind != SectionKind.Home))
+                        {
+                            <option value="@s.Id">@s.Title</option>
+                        }
+                    </select>
+                </div>
+            }
             @if (!InMembers)
             {
                 <div class="col-sm-6">
@@ -79,14 +82,21 @@
 
         <div class="mb-3">
             <label class="form-label fw-semibold" for="page-title">Title</label>
-            <input id="page-title" class="form-control" maxlength="200" placeholder="Arrival and dismissal" @bind="_form.Title" />
+            <input id="page-title" class="form-control" maxlength="200" placeholder="@(IsBox ? "School hours" : "Arrival and dismissal")" @bind="_form.Title" />
         </div>
 
-        <div class="mb-3">
-            <label class="form-label fw-semibold" for="page-summary">One-line summary</label>
-            <input id="page-summary" class="form-control" maxlength="300" placeholder="Drop-off and pick-up times and where to go" @bind="_form.Summary" />
-            <div class="form-text">Shown under the title in the section's list.</div>
-        </div>
+        @if (!IsBox)
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="page-summary">One-line summary</label>
+                <input id="page-summary" class="form-control" maxlength="300" placeholder="Drop-off and pick-up times and where to go" @bind="_form.Summary" />
+                <div class="form-text">Shown under the title in the section's list.</div>
+            </div>
+        }
+        else if (_hint is not null)
+        {
+            <p class="form-text mt-n2 mb-3">@_hint</p>
+        }
 
         <div class="mb-2 d-flex flex-wrap align-items-center gap-2">
             <label class="form-label fw-semibold mb-0 me-auto" for="page-body">Text</label>
@@ -122,7 +132,7 @@
                     <InputFile OnChange="AddPictureAsync" accept=".png,.jpg,.jpeg,.gif,.webp" class="d-none" disabled="@_uploading" />
                 </label>
             </div>
-            <textarea id="page-body" class="form-control font-monospace mb-1" rows="16" value="@_bodyShown" @oninput="e => _form.Body = e.Value as string ?? string.Empty"></textarea>
+            <textarea id="page-body" class="form-control font-monospace mb-1" rows="@(IsBox ? 6 : 16)" value="@_bodyShown" placeholder="@_example" @oninput="e => _form.Body = e.Value as string ?? string.Empty"></textarea>
             <p class="form-text mb-3">
                 # starts a heading, - starts a list item, **two stars** make bold.
                 A link alone on its own line shows as a button. Replace example.org with the real address.
@@ -147,7 +157,7 @@
                 <span class="ms-auto">
                     @if (_confirmDelete)
                     {
-                        <button type="button" class="btn btn-sm btn-danger" disabled="@_busy" @onclick="DeleteAsync">Yes, delete this page</button>
+                        <button type="button" class="btn btn-sm btn-danger" disabled="@_busy" @onclick="DeleteAsync">Yes, delete this @Noun</button>
                         <button type="button" class="btn btn-sm btn-link" @onclick="() => _confirmDelete = false">Keep it</button>
                     }
                     else
@@ -170,6 +180,12 @@
     private List<SiteSection> _sections = [];
     private bool _isNew, _missing, _busy, _confirmDelete, _preview, _uploading;
     private string? _error, _viewHref;
+    private string? _key, _hint, _example;
+    [SupplyParameterFromQuery(Name = "suggestion")] public string? SuggestionQuery { get; set; }
+
+    // A box on the home page (the Home section), not a page with an address.
+    private bool IsBox => CurrentSection?.Kind == SectionKind.Home;
+    private string Noun => IsBox ? "box" : "page";
     private string _savedTitle = string.Empty;
     private DateOnly _today;
     private Form _form = new();
@@ -232,6 +248,16 @@
         _isNew = true;
         var section = _sections.FirstOrDefault(s => s.Id == SectionQuery) ?? _sections.FirstOrDefault();
         _form = new Form { SectionId = section?.Id ?? Guid.Empty, LastReviewedOn = _today };
+
+        // One of the type's suggested boxes: its title, and its example as a guide.
+        if (section?.Kind == SectionKind.Home && !string.IsNullOrWhiteSpace(SuggestionQuery)
+            && (await Menu.SuggestedBoxesAsync(siteId)).FirstOrDefault(b => b.Key == SuggestionQuery) is { } suggestion)
+        {
+            _key = suggestion.Key;
+            _hint = suggestion.Hint;
+            _example = suggestion.Example;
+            _form.Title = suggestion.Title;
+        }
     }
 
     private async Task Wrap(string before, string after, string sample) =>
@@ -281,6 +307,7 @@
                 Body = _form.Body,
                 Visibility = _form.Visibility,
                 LastReviewedOn = _form.LastReviewedOn,
+                Key = _key,
             }, userId);
             if (!result.Success)
             {

@@ -36,12 +36,14 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 		var fields = await db.OrganizationTypeInfoFields.AsNoTracking().Where(f => ids.Contains(f.OrganizationTypeId)).ToListAsync(ct);
 		var cycles = await db.OperationalCycles.AsNoTracking().Where(c => ids.Contains(c.OrganizationTypeId)).ToListAsync(ct);
 		var roles = await db.TypeRoles.AsNoTracking().Where(r => ids.Contains(r.OrganizationTypeId)).ToListAsync(ct);
+		var boxes = await db.TypeHomeBoxes.AsNoTracking().Where(b => ids.Contains(b.OrganizationTypeId)).ToListAsync(ct);
 
 		return types.Select(t => OrganizationTypePackage.From(t,
 			levels.Where(l => l.OrganizationTypeId == t.Id),
 			fields.Where(f => f.OrganizationTypeId == t.Id),
 			cycles.Where(c => c.OrganizationTypeId == t.Id),
-			roles.Where(r => r.OrganizationTypeId == t.Id))).ToList();
+			roles.Where(r => r.OrganizationTypeId == t.Id),
+			boxes.Where(b => b.OrganizationTypeId == t.Id))).ToList();
 	}
 
 	// ------------------------------------------------------------------
@@ -72,6 +74,7 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 		var fields = await db.OrganizationTypeInfoFields.ToListAsync(ct);
 		var cycles = await db.OperationalCycles.ToListAsync(ct);
 		var roles = await db.TypeRoles.ToListAsync(ct);
+		var boxes = await db.TypeHomeBoxes.ToListAsync(ct);
 
 		var changes = new List<TypeChange>();
 		var conflicts = new List<string>();
@@ -202,6 +205,30 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 				}
 			}
 
+			// Suggested home boxes, by key. One only here stays.
+			foreach (var b in package.HomeBoxes.Where(b => OrganizationType.IsValidKey(b.Key) && !string.IsNullOrWhiteSpace(b.Title)))
+			{
+				var box = boxes.FirstOrDefault(x => x.OrganizationType == type && x.Key == b.Key);
+				var boxDetails = new List<string>();
+				if (box is null)
+				{
+					box = new TypeHomeBox { OrganizationType = type, Key = b.Key };
+					db.TypeHomeBoxes.Add(box);
+					boxes.Add(box);
+				}
+				Set(boxDetails, "", box.Title, b.Title.Trim(), v => box.Title = v);
+				Set(boxDetails, "", box.Hint, Clean(b.Hint), v => box.Hint = v);
+				Set(boxDetails, "", box.Example, Clean(b.Example), v => box.Example = v);
+				Set(boxDetails, "", box.SortOrder, b.SortOrder, v => box.SortOrder = v);
+				if (db.Entry(box).State == EntityState.Added)
+					details.Add($"home box {box.Title} added");
+				else if (boxDetails.Count > 0)
+				{
+					details.Add($"home box {box.Title} changed");
+					box.UpdatedAtUtc = DateTimeOffset.UtcNow;
+				}
+			}
+
 			if (isNew)
 				changes.Add(new TypeChange(type.Key, type.Name, true, details.Where(d => d.EndsWith(" added")).ToList()));
 			else if (details.Count > 0)
@@ -263,6 +290,9 @@ public sealed record OrganizationTypePackage
 	public List<Cycle> Cycles { get; init; } = [];
 	public List<Role> Roles { get; init; } = [];
 
+	// Suggested home page boxes. Missing from an older live: none.
+	public List<HomeBox> HomeBoxes { get; init; } = [];
+
 	// How its cycles repeat (CycleSchedule). Missing from an older live: off.
 	public bool CycleRepeatsYearly { get; init; }
 	public string? CycleName { get; init; }
@@ -274,9 +304,11 @@ public sealed record OrganizationTypePackage
 	public sealed record InfoField(string FieldKey, string? Label, bool ShowOnProfile, bool ShowOnCard, int SortOrder);
 	public sealed record Cycle(string CycleTypeName, string DisplayLabel, DateTimeOffset StartDate, DateTimeOffset EndDate);
 	public sealed record Role(string Key, string Name, string? Description, SiteRole AccessLevel, List<string> Actions, int SortOrder, bool IsOngoing = false);
+	public sealed record HomeBox(string Key, string Title, string? Hint, string? Example, int SortOrder);
 
 	public static OrganizationTypePackage From(OrganizationType t, IEnumerable<OrganizationLevel> levels,
-		IEnumerable<OrganizationTypeInfoField> fields, IEnumerable<OperationalCycle> cycles, IEnumerable<TypeRole> roles) => new()
+		IEnumerable<OrganizationTypeInfoField> fields, IEnumerable<OperationalCycle> cycles, IEnumerable<TypeRole> roles,
+		IEnumerable<TypeHomeBox>? boxes = null) => new()
 	{
 		Key = t.Key, Name = t.Name, Description = t.Description, IconClass = t.IconClass, SortOrder = t.SortOrder,
 		Status = t.Status, IsVisible = t.IsVisible,
@@ -287,6 +319,8 @@ public sealed record OrganizationTypePackage
 		Cycles = cycles.OrderBy(c => c.StartDate).Select(c => new Cycle(c.CycleTypeName, c.DisplayLabel, c.StartDate, c.EndDate)).ToList(),
 		Roles = roles.OrderBy(r => r.SortOrder).ThenBy(r => r.Key)
 			.Select(r => new Role(r.Key, r.Name, r.Description, r.AccessLevel, RoleActions.Parse(r.Actions).ToList(), r.SortOrder, r.IsOngoing)).ToList(),
+		HomeBoxes = (boxes ?? []).OrderBy(b => b.SortOrder).ThenBy(b => b.Key)
+			.Select(b => new HomeBox(b.Key, b.Title, b.Hint, b.Example, b.SortOrder)).ToList(),
 		CycleRepeatsYearly = t.CycleRepeatsYearly, CycleName = t.CycleName, CycleStartMonth = t.CycleStartMonth,
 		CycleStartDay = t.CycleStartDay, CycleLabelStyle = t.CycleLabelStyle,
 	};

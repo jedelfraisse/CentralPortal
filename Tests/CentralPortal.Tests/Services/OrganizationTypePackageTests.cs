@@ -88,6 +88,8 @@ public class OrganizationTypePackageTests : IDisposable
 		Assert.Equal(["International union", "Council", "Local"], await db.OrganizationLevels.OrderBy(l => l.Rank).Select(l => l.Name).ToListAsync());
 		Assert.Equal("Local number", (await db.OrganizationTypeInfoFields.SingleAsync()).Label);
 		Assert.Equal("2026-2027", (await db.OperationalCycles.SingleAsync()).DisplayLabel);
+		Assert.Equal(("UnionHall", "Union hall", "Open Mon-Fri, 9 to 5"), await db.TypeHomeBoxes.Select(b => ValueTuple.Create(b.Key, b.Title, b.Example)).SingleAsync());
+		Assert.Equal("UnionHall", (await _packages.ExportAsync(includeHidden: true)).Single().HomeBoxes.Single().Key);
 
 		// Copying again changes nothing.
 		Assert.Empty((await _packages.PreviewAsync(live)).Changes);
@@ -153,5 +155,6 @@ public class OrganizationTypePackageTests : IDisposable
 		Levels = [new("International union", null, null, 1, true), new("Council", null, null, 2, true), new("Local", null, null, 3, true)],
 		InfoFields = [new(FastInfoFields.Website, "Local number", true, false, 1)],
 		Cycles = [new("Year", "2026-2027", new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 6, 30, 0, 0, 0, TimeSpan.Zero))],
+		HomeBoxes = [new("UnionHall", "Union hall", "Where members meet", "Open Mon-Fri, 9 to 5", 10)],
 	};
 }

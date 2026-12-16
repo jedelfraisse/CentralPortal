@@ -36,7 +36,7 @@ public class SiteMenuServiceTests : IDisposable
 		var first = await _menu.ListForEditingAsync(_siteId);
 		var again = await _menu.ListForEditingAsync(_siteId);
 
-		Assert.Equal(["News", "Calendar", "Get Involved", "Good to Know", "About Us", "Contact", "Members"], first.Select(s => s.Title));
+		Assert.Equal(["News", "Calendar", "Get Involved", "Good to Know", "About Us", "Contact", "Members", "Home page"], first.Select(s => s.Title));
 		Assert.Equal(first.Count, again.Count);
 	}
 
@@ -210,7 +210,97 @@ public class SiteMenuServiceTests : IDisposable
 		using var check = _db.CreateContext();
 		Assert.Equal(["Weekly"], check.SiteContentItems.Select(i => i.Title));
 	}
+
+	// ---- Home page boxes ---------------------------------------------------
+
+	[Fact]
+	public async Task Home_boxes_show_on_the_home_page_and_never_in_the_menu()
+	{
+		var home = (await _menu.ListForEditingAsync(_siteId)).Single(s => s.Kind == SectionKind.Home);
+		await AddPageAsync(home.Id, "School hours");
+		await AddPageAsync(home.Id, "Board only", ContentVisibility.Members);
+
+		var menu = await _menu.GetMenuAsync(_siteId, isMember: true);
+
+		Assert.DoesNotContain(menu, m => m.Section.Kind == SectionKind.Home);
+		Assert.Equal(["School hours"], (await _menu.GetHomeBoxesAsync(_siteId, isMember: false)).Select(b => b.Title));
+		Assert.Equal(2, (await _menu.GetHomeBoxesAsync(_siteId, isMember: true)).Count);
+		Assert.Equal("/", SiteMenuService.HrefOf(home, (await _menu.GetHomeBoxesAsync(_siteId, true))[0]));
+		Assert.False(SiteMenuService.HasOwnPage(SectionKind.Home));
+	}
+
+	[Fact]
+	public async Task A_site_made_before_home_boxes_gets_the_section_and_keeps_its_menu()
+	{
+		await _menu.ListForEditingAsync(_siteId);
+		await _menu.SaveSectionAsync(_siteId, new SiteSectionEdit { Title = "Home" });   // takes "home-2"
+		using (var db = _db.CreateContext())
+		{
+			db.SiteSections.RemoveRange(db.SiteSections.Where(s => s.Kind == SectionKind.Home));
+			db.SiteSections.Single(s => s.Title == "Home").Slug = "home";
+			db.SaveChanges();
+		}
+
+		var sections = await _menu.ListForEditingAsync(_siteId);
+
+		Assert.Equal(9, sections.Count);
+		var box = sections.Single(s => s.Kind == SectionKind.Home);
+		Assert.Equal(("home-2", false), (box.Slug, box.ShowInMenu));
+	}
+
+	[Fact]
+	public async Task The_home_section_stays_out_of_the_menu_and_out_of_moves()
+	{
+		var home = (await _menu.ListForEditingAsync(_siteId)).Single(s => s.Kind == SectionKind.Home);
+		var news = await SectionAsync("News");
+
+		await _menu.SaveSectionAsync(_siteId, new SiteSectionEdit { Id = home.Id, Title = "Boxes", ShowInMenu = true });
+		await _menu.MoveSectionAsync(_siteId, news.Id, up: false);
+
+		var after = await _menu.ListForEditingAsync(_siteId);
+		Assert.False(after.Single(s => s.Kind == SectionKind.Home).ShowInMenu);
+		Assert.Equal(["Calendar", "News"], after.Where(s => s.Kind != SectionKind.Home).Take(2).Select(s => s.Title));
+	}
+
+	[Fact]
+	public async Task Suggested_boxes_come_from_the_type_until_the_group_makes_them()
+	{
+		var orgId = _db.OrganizationFor(_siteId);
+		var typeId = _db.TypeOf(orgId);
+		var other = _db.AddOrganizationType("League").TypeId;
+		using (var db = _db.CreateContext())
+		{
+			db.TypeHomeBoxes.Add(new TypeHomeBox { OrganizationTypeId = typeId, Key = "SchoolHours", Title = "School hours", SortOrder = 10 });
+			db.TypeHomeBoxes.Add(new TypeHomeBox { OrganizationTypeId = typeId, Key = "SpiritWear", Title = "Spirit wear", SortOrder = 20 });
+			db.TypeHomeBoxes.Add(new TypeHomeBox { OrganizationTypeId = other, Key = "PracticeField", Title = "Practice field" });
+			db.SaveChanges();
+		}
+		var home = (await _menu.ListForEditingAsync(_siteId)).Single(s => s.Kind == SectionKind.Home);
+
+		Assert.Equal(["SchoolHours", "SpiritWear"], (await _menu.SuggestedBoxesAsync(_siteId)).Select(b => b.Key));
+
+		await _menu.SavePageAsync(_siteId, new SitePageEdit { SectionId = home.Id, Title = "Our hours", Body = "9 to 4", Key = "SchoolHours" }, null);
+
+		Assert.Equal(["SpiritWear"], (await _menu.SuggestedBoxesAsync(_siteId)).Select(b => b.Key));
+		Assert.Empty(await _menu.SuggestedBoxesAsync(_db.AddSite("No group").Id));
+	}
+
+	[Fact]
+	public async Task A_type_suggests_each_box_once_and_its_key_survives_a_rename()
+	{
+		var typeId = _db.AddOrganizationType("Booster").TypeId;
+		var boxes = new TypeHomeBoxService(_db.Factory);
+
+		Assert.Null(await boxes.SaveAsync(typeId, new TypeHomeBoxEdit { Title = "School hours", Example = "Student hours: 9 to 4" }));
+		Assert.NotNull(await boxes.SaveAsync(typeId, new TypeHomeBoxEdit { Title = "School Hours!" }));
+		var box = Assert.Single(await boxes.ListAsync(typeId)).Box;
+		Assert.Null(await boxes.SaveAsync(typeId, new TypeHomeBoxEdit { Id = box.Id, Title = "Hours" }));
+
+		var renamed = Assert.Single(await boxes.ListAsync(typeId)).Box;
+		Assert.Equal(("SchoolHours", "Hours"), (renamed.Key, renamed.Title));
+	}
 }
+
 
 public class PageMarkdownTests
 {
@@ -248,6 +338,10 @@ public class PageMarkdownTests
 	[Fact]
 	public void A_link_in_a_sentence_is_not_a_button() =>
 		Assert.DoesNotContain("page-button", PageMarkdown.ToHtml("Read [the rules](/about/rules) first."));
+
+	[Fact]
+	public void A_new_line_stays_a_new_line() =>
+		Assert.Contains("<br", PageMarkdown.ToHtml("Student hours: 9 to 4\nOffice hours: 8 to 5"));
 
 	[Fact]
 	public void Headings_start_below_the_page_title()

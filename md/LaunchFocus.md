@@ -140,6 +140,17 @@ Build order: (1) Site admin tabs, (2) pages, sections and addresses,
 "Calendar dates". _(1) and (2) built 2026-12-15; old Good to Know and Get
 Involved posts move into pages on startup (`MoveLegacyPostsAsync`)._
 
+**Home page boxes** (2026-12-16, built): short standing notes in the home
+page's side column ("School hours: Student hours 9:25 AM to 4:05 PM, Office
+hours 8:05 AM to 4:35 PM") that don't need a page. They're the pages of a
+built-in Home section that never shows in the menu and has no address. Each
+**Organization Type suggests boxes** in its package (Global Admin →
+Organization Types → Home boxes: title, why, an example). A group sees
+nothing until it fills one in: on Menu & pages, + Add box lists the type's
+suggestions it hasn't used yet (each once), then "A box of your own"; the
+example shows in the empty box and Right arrow fills it in. A new line in
+page text now stays a new line.
+
 Next for (3) and (4):
 - The "Event" post kind becomes **Calendar date**: title, date(s), time and
   place, a short description shown in a pop-up on the calendar, and a link to

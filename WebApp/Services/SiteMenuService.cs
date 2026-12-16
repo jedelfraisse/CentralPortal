@@ -24,6 +24,9 @@ public record SitePageEdit
 	public string Body { get; init; } = string.Empty;
 	public ContentVisibility Visibility { get; init; } = ContentVisibility.Public;
 	public DateOnly? LastReviewedOn { get; init; }
+
+	// The type's suggestion a new page is made from (TypeHomeBox.Key), if any.
+	public string? Key { get; init; }
 }
 
 public record SiteMenuResult(bool Success, string? Error, Guid? Id = null);
@@ -47,12 +50,17 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 		SectionKind.Calendar => "/calendar",
 		SectionKind.Contact => "/contact",
 		SectionKind.Members => "/members",
+		SectionKind.Home => "/",
 		_ => "/" + section.Slug,
 	};
 
-	public static string HrefOf(SiteSection section, SitePage page) => $"{HrefOf(section)}/{page.Slug}";
+	public static string HrefOf(SiteSection section, SitePage page) =>
+		section.Kind == SectionKind.Home ? "/" : $"{HrefOf(section)}/{page.Slug}";
 
-	public static bool HoldsPages(SectionKind kind) => kind is SectionKind.Pages or SectionKind.Members;
+	public static bool HoldsPages(SectionKind kind) => kind is SectionKind.Pages or SectionKind.Members or SectionKind.Home;
+
+	// A section with an address of its own (/{slug}): not the home page's boxes.
+	public static bool HasOwnPage(SectionKind kind) => kind is SectionKind.Pages or SectionKind.Members;
 
 	// ------------------------------------------------------------------
 	// Reading
@@ -111,6 +119,32 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 		return sections;
 	}
 
+	// The home page's boxes this visitor may see, in order.
+	public async Task<IReadOnlyList<SitePage>> GetHomeBoxesAsync(Guid siteId, bool isMember, CancellationToken ct = default)
+	{
+		await using var db = await dbFactory.CreateDbContextAsync(ct);
+		await EnsureAsync(db, siteId, ct);
+		var home = await db.SiteSections.AsNoTracking().Include(s => s.Pages)
+			.FirstOrDefaultAsync(s => s.SiteId == siteId && s.Kind == SectionKind.Home, ct);
+		return home is null ? [] : VisiblePages(home, isMember);
+	}
+
+	// The boxes the site's Organization Type suggests that the site hasn't
+	// made yet, in the type's order. Nothing shows on the site until a group
+	// makes one.
+	public async Task<List<TypeHomeBox>> SuggestedBoxesAsync(Guid siteId, CancellationToken ct = default)
+	{
+		await using var db = await dbFactory.CreateDbContextAsync(ct);
+		var typeId = await db.Organizations.Where(o => o.SiteId == siteId).Select(o => (int?)o.OrganizationTypeId).FirstOrDefaultAsync(ct);
+		if (typeId is null)
+			return [];
+		var used = await db.SitePages.Where(p => p.SiteId == siteId && p.Key != null).Select(p => p.Key!).ToListAsync(ct);
+		return (await db.TypeHomeBoxes.AsNoTracking().Where(b => b.OrganizationTypeId == typeId).ToListAsync(ct))
+			.Where(b => !used.Contains(b.Key))
+			.OrderBy(b => b.SortOrder).ThenBy(b => b.Title)
+			.ToList();
+	}
+
 	public async Task<SitePage?> GetPageAsync(Guid siteId, Guid id, CancellationToken ct = default)
 	{
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -118,18 +152,22 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 			.FirstOrDefaultAsync(p => p.Id == id && p.SiteId == siteId, ct);
 	}
 
-	// A site with no menu yet gets the default one.
+	// A site with no menu yet gets the default one. One made before the home
+	// page's boxes gets that section.
 	public static async Task EnsureAsync(AppDbContext db, Guid siteId, CancellationToken ct = default)
 	{
-		if (await db.SiteSections.AnyAsync(s => s.SiteId == siteId, ct))
+		var kinds = await db.SiteSections.Where(s => s.SiteId == siteId).Select(s => s.Kind).ToListAsync(ct);
+		if (kinds.Contains(SectionKind.Home))
 			return;
+		var slugs = await db.SiteSections.Where(s => s.SiteId == siteId).Select(s => s.Slug).ToListAsync(ct);
 		var order = 10;
-		foreach (var premade in SiteSection.Defaults)
+		foreach (var premade in SiteSection.Defaults.Where(p => kinds.Count == 0 || p.Kind == SectionKind.Home))
 		{
 			db.SiteSections.Add(new SiteSection
 			{
 				SiteId = siteId, Kind = premade.Kind, Key = premade.Key, Title = premade.Title,
-				Slug = premade.Slug, Intro = premade.Intro, SortOrder = order,
+				Slug = Unique(premade.Slug, slugs.Contains), Intro = premade.Intro, SortOrder = order,
+				ShowInMenu = premade.Kind != SectionKind.Home,
 			});
 			order += 10;
 		}
@@ -186,7 +224,12 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 
 		section.Title = edit.Title.Trim();
 		section.Intro = string.IsNullOrWhiteSpace(edit.Intro) ? null : edit.Intro.Trim();
-		section.ShowInMenu = section.Kind == SectionKind.Members || edit.ShowInMenu;
+		section.ShowInMenu = section.Kind switch
+		{
+			SectionKind.Members => true,
+			SectionKind.Home => false,
+			_ => edit.ShowInMenu,
+		};
 		section.UpdatedAtUtc = DateTimeOffset.UtcNow;
 		await db.SaveChangesAsync(ct);
 		return new SiteMenuResult(true, null, section.Id);
@@ -195,7 +238,7 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 	public async Task MoveSectionAsync(Guid siteId, Guid id, bool up, CancellationToken ct = default)
 	{
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
-		var sections = await db.SiteSections.Where(s => s.SiteId == siteId).OrderBy(s => s.SortOrder).ToListAsync(ct);
+		var sections = await db.SiteSections.Where(s => s.SiteId == siteId && s.Kind != SectionKind.Home).OrderBy(s => s.SortOrder).ToListAsync(ct);
 		if (Swap(sections, sections.FindIndex(s => s.Id == id), up))
 		{
 			for (var i = 0; i < sections.Count; i++)
@@ -259,7 +302,7 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 		}
 		else
 		{
-			page = new SitePage { SiteId = siteId };
+			page = new SitePage { SiteId = siteId, Key = string.IsNullOrWhiteSpace(edit.Key) ? null : edit.Key.Trim() };
 			db.SitePages.Add(page);
 		}
 
@@ -272,7 +315,7 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 		}
 
 		page.Title = edit.Title.Trim();
-		page.Summary = string.IsNullOrWhiteSpace(edit.Summary) ? null : edit.Summary.Trim();
+		page.Summary = section.Kind == SectionKind.Home || string.IsNullOrWhiteSpace(edit.Summary) ? null : edit.Summary.Trim();
 		page.Body = edit.Body.Trim();
 		page.Visibility = section.Kind == SectionKind.Members ? ContentVisibility.Members : edit.Visibility;
 		page.LastReviewedOn = edit.LastReviewedOn;

@@ -11,7 +11,9 @@ namespace WebApp.Services;
 // web, email and phone links and web images are kept, and no extension that
 // lets text set HTML attributes is used. Headings move down one level (the
 // page title is the h1). A link alone on its own line becomes a button
-// ("Open the FAQ slides"); links to other sites open in a new tab.
+// ("Open the FAQ slides"); links to other sites open in a new tab. A new
+// line stays a new line, as volunteers expect ("Student hours: ...", then
+// "Office hours: ...").
 public static class PageMarkdown
 {
 	private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
@@ -19,6 +21,7 @@ public static class PageMarkdown
 		.UseListExtras()
 		.UsePipeTables()
 		.UseAutoLinks()
+		.UseSoftlineBreakAsHardlineBreak()
 		.DisableHtml()
 		.Build();
 

@@ -37,6 +37,9 @@ public class SiteSection
 	public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 	public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
+	// The section holding the home page's boxes (SectionKind.Home).
+	public const string HomeKey = "Home";
+
 	public sealed record Premade(string Key, string Title, string Slug, SectionKind Kind, string? Intro);
 
 	// The menu a new site starts with. Later each Organization Type will
@@ -50,5 +53,6 @@ public class SiteSection
 		new("About", "About Us", "about", SectionKind.Pages, "Who we are, what we do, and the people who make it happen."),
 		new("Contact", "Contact", "contact", SectionKind.Contact, null),
 		new("Members", "Members", "members", SectionKind.Members, "For members: what the group is working on, and the records behind it."),
+		new(HomeKey, "Home page", "home", SectionKind.Home, null),
 	];
 }

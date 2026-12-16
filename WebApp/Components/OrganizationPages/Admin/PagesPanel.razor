@@ -8,21 +8,68 @@
 @using WebApp.Services
 @inject SiteMenuService Menu
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <p class="text-muted small mb-0">In menu order. Home always comes first.</p>
-    <button type="button" class="btn btn-primary btn-sm" id="section-add" @onclick="() => Open(null)">
-        <i class="fa-solid fa-plus me-1"></i>Add section
-    </button>
-</div>
-
 @if (Saved == "page")
 {
     <div class="alert alert-success py-2 small" role="status">Saved. It's on the website now.</div>
 }
 else if (Saved == "page-deleted")
 {
-    <div class="alert alert-success py-2 small" role="status">Page deleted.</div>
+    <div class="alert alert-success py-2 small" role="status">Deleted.</div>
 }
+
+@* ---------- The home page's boxes ---------- *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div>
+        <h3 class="h6 mb-0">Home page boxes</h3>
+        <p class="text-muted small mb-0">Short standing notes beside the home page's news, like school hours.</p>
+    </div>
+    @if (_home is not null)
+    {
+        <button type="button" class="btn btn-primary btn-sm" id="box-add" @onclick="() => _choosingBox = true">
+            <i class="fa-solid fa-plus me-1"></i>Add box
+        </button>
+    }
+</div>
+@if (_home is null || _home.Pages.Count == 0)
+{
+    <div class="card mb-4"><div class="card-body text-muted small">
+        No boxes yet.@(_suggestions.Count > 0 ? $" Add box suggests {string.Join(", ", _suggestions.Take(3).Select(b => b.Title))}." : "")
+    </div></div>
+}
+else
+{
+    <div class="list-group mb-4">
+        @for (var j = 0; j < _home.Pages.Count; j++)
+        {
+            var p = _home.Pages[j];
+            var pFirst = j == 0;
+            var pLast = j == _home.Pages.Count - 1;
+            <div class="list-group-item d-flex align-items-center gap-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Move @p.Title">
+                    <button type="button" class="btn btn-outline-secondary" disabled="@pFirst" aria-label="Move @p.Title up" @onclick="() => MovePageAsync(p, true)">&uarr;</button>
+                    <button type="button" class="btn btn-outline-secondary" disabled="@pLast" aria-label="Move @p.Title down" @onclick="() => MovePageAsync(p, false)">&darr;</button>
+                </div>
+                <strong>@p.Title</strong>
+                @if (p.Visibility == ContentVisibility.Members)
+                {
+                    <span class="badge text-bg-light border">Members only</span>
+                }
+                <a class="btn btn-sm btn-outline-secondary ms-auto" href="/admin/pages/@p.Id">Edit</a>
+            </div>
+        }
+    </div>
+}
+
+@* ---------- The menu ---------- *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div>
+        <h3 class="h6 mb-0">Menu</h3>
+        <p class="text-muted small mb-0">In menu order. Home always comes first.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" id="section-add" @onclick="() => Open(null)">
+        <i class="fa-solid fa-plus me-1"></i>Add section
+    </button>
+</div>
 
 <div class="list-group mb-3">
     <div class="list-group-item d-flex align-items-center gap-2">
@@ -93,6 +140,37 @@ else if (Saved == "page-deleted")
 </div>
 <p class="form-text">Hidden sections stay at their address but leave the menu. Members shows only to signed-in members.</p>
 
+@if (_choosingBox && _home is not null)
+{
+    <Dialog OnClose="() => _choosingBox = false">
+        <Title>Add a box to the home page</Title>
+        <ChildContent>
+            @if (_suggestions.Count > 0)
+            {
+                <p class="small text-muted mb-2">Suggested for groups like yours:</p>
+                <div class="list-group mb-3">
+                    @foreach (var b in _suggestions)
+                    {
+                        <a class="list-group-item list-group-item-action" href="/admin/pages/new?section=@_home.Id&suggestion=@b.Key">
+                            <strong>@b.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(b.Hint))
+                            {
+                                <div class="small text-muted">@b.Hint</div>
+                            }
+                        </a>
+                    }
+                </div>
+            }
+            <div class="list-group">
+                <a class="list-group-item list-group-item-action" href="/admin/pages/new?section=@_home.Id">
+                    <strong>A box of your own</strong>
+                    <div class="small text-muted">Start with an empty box and give it a title.</div>
+                </a>
+            </div>
+        </ChildContent>
+    </Dialog>
+}
+
 @if (_editing)
 {
     <Dialog OnClose="Close">
@@ -161,6 +239,9 @@ else if (Saved == "page-deleted")
     }
 
     private List<SiteSection> _sections = [];
+    private SiteSection? _home;
+    private List<TypeHomeBox> _suggestions = [];
+    private bool _choosingBox;
     private SectionForm _form = new();
     private SectionKind? _editingKind;
     private string _editingTitle = string.Empty;
@@ -170,7 +251,14 @@ else if (Saved == "page-deleted")
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
-    private async Task LoadAsync() => _sections = await Menu.ListForEditingAsync(SiteId);
+    // The home page's boxes are a section too, shown apart from the menu.
+    private async Task LoadAsync()
+    {
+        var all = await Menu.ListForEditingAsync(SiteId);
+        _home = all.FirstOrDefault(s => s.Kind == SectionKind.Home);
+        _sections = all.Where(s => s.Kind != SectionKind.Home).ToList();
+        _suggestions = await Menu.SuggestedBoxesAsync(SiteId);
+    }
 
     // What a built-in section is, beside its name.
     private static string? KindText(SectionKind kind) => kind switch

@@ -192,6 +192,15 @@
                 }
             </section>
 
+            @* ---------- The group's own boxes (Site admin → Menu & pages) ---------- *@
+            @foreach (var box in _boxes)
+            {
+                <section class="uh-card" aria-label="@box.Title">
+                    <h2 class="uh-side-title">@box.Title</h2>
+                    <div class="page-body page-box">@((MarkupString)PageMarkdown.ToHtml(box.Body))</div>
+                </section>
+            }
+
             @* ---------- Get involved: its section's first pages ---------- *@
             @if (Section("GetInvolved") is { } help)
             {
@@ -309,6 +318,9 @@
     // The site's menu sections (what's shown, to this visitor).
     private IReadOnlyList<MenuSection> _menu = [];
 
+    // The home page's boxes ("School hours") this visitor may see.
+    private IReadOnlyList<SitePage> _boxes = [];
+
     private MenuSection? Section(string key) => _menu.FirstOrDefault(s => s.Section.Key == key);
     private string? Href(string key) => Section(key)?.Href;
     private string TitleOf(string key) => Section(key)?.Section.Title ?? "";
@@ -342,6 +354,7 @@
         _content = await SiteContentService.GetCurrentAsync(SiteId, includeMembersOnly: _isMember, SchoolClock.Today());
         _terms = await TerminologyService.GetSiteTermsAsync(SiteId);
         _menu = await Menu.GetMenuAsync(SiteId, _isMember);
+        _boxes = await Menu.GetHomeBoxesAsync(SiteId, _isMember);
         if (_terms is not null)
         {
             _info = await FastInfoService.GetGeneralInfoAsync(_terms.OrganizationId);

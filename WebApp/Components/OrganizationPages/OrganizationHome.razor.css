@@ -132,7 +132,7 @@
     color: #fff;
 }
 
-.uh-quick-icon svg {
+.uh-quick-icon ::deep svg {
     width: 24px;
     height: 24px;
     fill: none;

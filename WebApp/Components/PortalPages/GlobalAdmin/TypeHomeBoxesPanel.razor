@@ -1,0 +1,164 @@
+@* Questions this panel answers:
+   - Which home page boxes does this type suggest to its groups ("School hours")?
+   - How do I add or change one, and how many groups use it?
+   The "Home boxes" tab on OrganizationTypeDetail. A suggestion shows nothing
+   on any site: a group fills it in from Site admin → Menu & pages. *@
+@using WebApp.Services
+@inject TypeHomeBoxService Boxes
+
+<div style="max-width: 880px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <p class="text-muted small mb-0" style="max-width: 640px;">
+            Boxes this type suggests for its groups' home pages. Nothing shows on a group's site until the group
+            fills one in: when it adds a box, these are offered first, each once. Edit these on live; dev and stage
+            get them with <strong>Copy from live</strong>.
+        </p>
+        <button type="button" class="btn btn-primary btn-sm" id="homebox-add" @onclick="() => Open(null)">+ Add box</button>
+    </div>
+
+    @if (_boxes is null)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+    else if (_boxes.Count == 0)
+    {
+        <p class="text-muted">No suggested boxes yet. Groups of this type can still make their own.</p>
+    }
+    else
+    {
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Box</th><th>Example</th><th>Used by</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var view in _boxes)
+                {
+                    var box = view.Box;
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@box.Title</div>
+                            <div class="small text-muted">@box.Hint</div>
+                            <code class="small">@box.Key</code>
+                        </td>
+                        <td class="small" style="white-space: pre-line;">@box.Example</td>
+                        <td>@view.UsedBy</td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => Open(view)">Edit</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@if (_form is not null)
+{
+    <Dialog OnClose="() => _form = null">
+        <Title>@(_form.Id is null ? "Suggest a box" : $"Edit {_editingTitle}")</Title>
+        <ChildContent>
+            @if (_error is not null)
+            {
+                <div class="alert alert-danger py-2 small" role="alert">@_error</div>
+            }
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="hb-title">Title</label>
+                <input id="hb-title" class="form-control" maxlength="100" placeholder="School hours" @bind="_form.Title" />
+                @if (_editingKey is not null)
+                {
+                    <div class="form-text">Key <code>@_editingKey</code> stays the same if you rename it.</div>
+                }
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="hb-hint">Why a group would want it</label>
+                <input id="hb-hint" class="form-control" maxlength="300" placeholder="The first thing parents look for" @bind="_form.Hint" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="hb-example">Example</label>
+                <textarea id="hb-example" class="form-control" rows="4" maxlength="2000" placeholder="Student hours: 9:25 AM to 4:05 PM" @bind="_form.Example"></textarea>
+                <div class="form-text">Shown in the group's empty box as a guide; the group writes its own.</div>
+            </div>
+            <div class="mb-3" style="max-width: 10rem;">
+                <label class="form-label fw-semibold" for="hb-order">Order</label>
+                <input id="hb-order" type="number" class="form-control" @bind="_form.SortOrder" />
+            </div>
+            @if (_form.Id is not null)
+            {
+                <hr />
+                @if (_confirmDelete)
+                {
+                    <p class="small mb-2">Stop suggesting <strong>@_editingTitle</strong>? Boxes groups already made stay.</p>
+                    <button type="button" class="btn btn-sm btn-danger" @onclick="DeleteAsync">Yes, remove it</button>
+                    <button type="button" class="btn btn-sm btn-link" @onclick="() => _confirmDelete = false">Keep it</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => _confirmDelete = true">Remove this suggestion</button>
+                }
+            }
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="SaveAsync">Save</button>
+        </Footer>
+    </Dialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public int OrganizationTypeId { get; set; }
+
+    private sealed class Form
+    {
+        public Guid? Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string? Hint { get; set; }
+        public string? Example { get; set; }
+        public int SortOrder { get; set; }
+    }
+
+    private List<TypeHomeBoxView>? _boxes;
+    private Form? _form;
+    private string? _error, _editingKey;
+    private string _editingTitle = string.Empty;
+    private bool _saving, _confirmDelete;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => _boxes = await Boxes.ListAsync(OrganizationTypeId);
+
+    // A new one goes last.
+    private void Open(TypeHomeBoxView? view)
+    {
+        var b = view?.Box;
+        _form = b is null
+            ? new Form { SortOrder = (_boxes?.Select(x => x.Box.SortOrder).DefaultIfEmpty(0).Max() ?? 0) + 10 }
+            : new Form { Id = b.Id, Title = b.Title, Hint = b.Hint, Example = b.Example, SortOrder = b.SortOrder };
+        _editingKey = b?.Key;
+        _editingTitle = b?.Title ?? string.Empty;
+        _error = null;
+        _confirmDelete = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null || _saving)
+            return;
+        _saving = true;
+        _error = await Boxes.SaveAsync(OrganizationTypeId, new TypeHomeBoxEdit
+        {
+            Id = _form.Id, Title = _form.Title, Hint = _form.Hint, Example = _form.Example, SortOrder = _form.SortOrder,
+        });
+        _saving = false;
+        if (_error is null)
+        {
+            _form = null;
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_form?.Id is not { } id)
+            return;
+        await Boxes.DeleteAsync(OrganizationTypeId, id);
+        _form = null;
+        await LoadAsync();
+    }
+}

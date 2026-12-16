@@ -13,4 +13,8 @@ public enum SectionKind
 	Calendar = 2,
 	Contact = 3,
 	Members = 4,
+
+	// The home page's boxes ("School hours"): pages shown as boxes on the
+	// home page, never in the menu and with no address of their own.
+	Home = 5,
 }

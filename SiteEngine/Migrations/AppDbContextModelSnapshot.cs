@@ -1106,6 +1106,10 @@ namespace SiteEngine.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateOnly?>("LastReviewedOn")
                         .HasColumnType("date");
 
@@ -1352,6 +1356,47 @@ namespace SiteEngine.Migrations
                     b.HasIndex("ToolId");
 
                     b.ToTable("ToolRules");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.TypeHomeBox", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Example")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Hint")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("OrganizationTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationTypeId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("TypeHomeBoxes", (string)null);
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.TypeRole", b =>
@@ -1958,6 +2003,17 @@ namespace SiteEngine.Migrations
                         .IsRequired();
 
                     b.Navigation("Tool");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.TypeHomeBox", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.OrganizationType", "OrganizationType")
+                        .WithMany()
+                        .HasForeignKey("OrganizationTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OrganizationType");
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.TypeRole", b =>

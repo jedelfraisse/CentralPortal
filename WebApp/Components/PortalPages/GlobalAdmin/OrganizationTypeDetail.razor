@@ -60,6 +60,11 @@ else
                 Roles
             </button>
         </li>
+        <li class="nav-item">
+            <button type="button" class="nav-link @(_activeTab == Tab.HomeBoxes ? "active" : "")" @onclick='() => _activeTab = Tab.HomeBoxes'>
+                Home boxes
+            </button>
+        </li>
     </ul>
 
     @if (_activeTab == Tab.Description)
@@ -157,12 +162,16 @@ else
     {
         <TypeRolesPanel OrganizationTypeId="_type.Id" />
     }
+    else if (_activeTab == Tab.HomeBoxes)
+    {
+        <TypeHomeBoxesPanel OrganizationTypeId="_type.Id" />
+    }
 }
 
 @code {
     [Parameter] public int Id { get; set; }
 
-    private enum Tab { Description, Levels, Cycles, Terminology, FastInfo, Roles }
+    private enum Tab { Description, Levels, Cycles, Terminology, FastInfo, Roles, HomeBoxes }
     private Tab _activeTab = Tab.Description;
 
     private bool _loaded;

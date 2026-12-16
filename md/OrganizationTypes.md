@@ -13,6 +13,8 @@ Types are data, not code: changing a word, a level or an Info field never needs 
 | Levels (e.g. Council, School), their plural names and ID labels | Levels and Terminology tabs | level name |
 | Operational cycles (e.g. 2026-2027) | Operational Cycles tab | label and kind |
 | Info fields: which show, in what order, under what name | Info tab | field |
+| Premade roles | Roles tab | role key |
+| Suggested home page boxes ("School hours"): offered to a group when it adds a box, shown nowhere until the group fills one in | Home boxes tab | box key |
 
 **The Key** (for example `PTA`, `CommunityGroup`, `LaborUnion`) is letters and digits, made from the name when the type is added. It's how dev and stage find "the same type" as live, because the numbers in each database differ. It can't be changed later.
 
@@ -53,6 +55,7 @@ Hidden types are only copied when live and this site share the same `ToolSync:To
 | The type | `SiteEngine/Entities/OrganizationType.cs` (`Key`, `Status`, `IsVisible`, `KeyFrom`) |
 | Statuses | `SiteEngine/Enums/ReleaseStatus.cs`, shared with tools |
 | Package, export, preview and copy | `WebApp/Services/OrganizationTypePackageService.cs` |
+| Suggested home boxes | `SiteEngine/Entities/TypeHomeBox.cs`, `WebApp/Services/TypeHomeBoxService.cs`, `GlobalAdmin/TypeHomeBoxesPanel.razor` |
 | Export endpoint | `/api/organization-types/export` (`WebApp/Program.cs`) |
 | Pages | `GlobalAdmin/OrganizationTypes.razor`, `OrganizationTypeDetail.razor`, `OrganizationTypeCopyFromLive.razor` |
 | Starting types | `SeedData` (a fresh database) and the `OrganizationTypePackages` migration (existing ones) |

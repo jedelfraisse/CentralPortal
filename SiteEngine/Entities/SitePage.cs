@@ -29,6 +29,10 @@ public class SitePage
 
 	public string Title { get; set; } = string.Empty;
 
+	// The suggestion it was made from (a TypeHomeBox's Key, "SchoolHours"), so
+	// that suggestion isn't offered again. Null for a page made from scratch.
+	public string? Key { get; set; }
+
 	// One line for the section's list of pages.
 	public string? Summary { get; set; }
 

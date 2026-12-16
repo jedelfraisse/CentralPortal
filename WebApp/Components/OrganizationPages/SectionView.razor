@@ -177,7 +177,7 @@ else
 
         // Built-in sections have their own pages; a hidden one is only for its editors.
         var section = await Menu.FindSectionAsync(site!.Id, SectionSlug);
-        if (section is null || !SiteMenuService.HoldsPages(section.Kind) || (!section.ShowInMenu && !_canEdit))
+        if (section is null || !SiteMenuService.HasOwnPage(section.Kind) || (!section.ShowInMenu && !_canEdit))
         {
             NotFound();
             return;
