@@ -41,25 +41,27 @@
     else
     {
         <link href="global-admin.css?v=@App.CacheBustToken" rel="stylesheet" />
-        <div class="container" style="max-width: 960px;">
+        <div class="container">
             <div class="ga-shell">
+            @* The same slim bar as Global Admin: where you are, and the sections
+               this person can use. Each section opens with its own title. *@
             <header class="ga-header ga-header--slim">
                 <p class="ga-eyebrow">Site admin</p>
+                @if (_tabs.Count > 1)
+                {
+                    <nav class="ga-top-nav" aria-label="Site admin sections">
+                        @foreach (var tab in _tabs)
+                        {
+                            <a class="ga-top-link @(_active == tab ? "active" : null)" href="/admin?tab=@tab.ToString().ToLowerInvariant()"
+                               aria-current="@(_active == tab ? "page" : null)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@TabIcon(tab)"></path></svg>
+                                @TabText(tab)
+                            </a>
+                        }
+                    </nav>
+                }
             </header>
-            <AdminPageHeader Title="@_site.SiteName" Description="Posts, pages, logos and tools for this group's website." />
-
-            @if (_tabs.Count > 1)
-            {
-                <ul class="nav nav-tabs mb-3">
-                    @foreach (var tab in _tabs)
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link @(_active == tab ? "active" : "")" href="/admin?tab=@tab.ToString().ToLowerInvariant()"
-                               aria-current="@(_active == tab ? "page" : null)">@TabText(tab)</a>
-                        </li>
-                    }
-                </ul>
-            }
+            <AdminPageHeader Title="@TabText(_active)" Description="@TabDescription(_active)" />
 
             @switch (_active)
             {
@@ -110,6 +112,22 @@
         Tab.Pages => "Menu & pages",
         Tab.Branding => "Branding",
         _ => "Tools",
+    };
+
+    private string TabDescription(Tab tab) => tab switch
+    {
+        Tab.Updates => $"What's posted on {_site?.SiteName}'s website: the newsletter, deadlines and calendar dates.",
+        Tab.Pages => "The menu across the top of the website, and the pages in each section.",
+        Tab.Branding => "The logos at the top of the website.",
+        _ => "The tools this group has turned on, and where to use them.",
+    };
+
+    private static string TabIcon(Tab tab) => tab switch
+    {
+        Tab.Updates => AdminIcons.News,
+        Tab.Pages => AdminIcons.Pages,
+        Tab.Branding => AdminIcons.Palette,
+        _ => AdminIcons.Wrench,
     };
 
     private bool _loaded;
