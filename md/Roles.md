@@ -1,6 +1,6 @@
 # Roles
 
-_Built 2026-12-15. Design history: md/LaunchFocus.md, "Roles by Organization Type"._
+_Built 2026-12-15. Design history: md/LaunchLog.md, "Roles by Organization Type"._
 
 **Code defines actions. Data defines roles.**
 

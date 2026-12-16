@@ -70,7 +70,7 @@ public class SiteSection
 	public sealed record Premade(string Key, string Title, string Slug, SectionKind Kind, string? Intro);
 
 	// The menu a new site starts with. Later each Organization Type will
-	// choose its own (md/LaunchFocus.md, "Pages and menus").
+	// choose its own (md/LaunchLog.md, "Website pages and menus").
 	public static readonly IReadOnlyList<Premade> Defaults =
 	[
 		new("News", "News", "news", SectionKind.News, null),

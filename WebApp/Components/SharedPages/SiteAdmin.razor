@@ -46,15 +46,15 @@
     else
     {
         <link href="global-admin.css?v=@App.CacheBustToken" rel="stylesheet" />
+        @* The title band every page has (with the signed-in box), then the
+           sections this person can use on a bar in the menu's color. Each
+           section opens with its own title. *@
+        <PageHero Title="Site admin" Subtitle="@AdminIntro" />
         <div class="container">
             <div class="ga-shell">
-            @* The same slim bar as Global Admin: where you are, and the sections
-               this person can use. Each section opens with its own title. *@
-            <header class="ga-header ga-header--slim">
-                <p class="ga-eyebrow">Site admin</p>
                 @if (_tabs.Count > 1)
                 {
-                    <nav class="ga-top-nav" aria-label="Site admin sections">
+                    <nav class="ga-top-nav admin-tabs" aria-label="Site admin sections">
                         @foreach (var tab in _tabs)
                         {
                             <a class="ga-top-link @(_active == tab ? "active" : null)" href="/admin?tab=@tab.ToString().ToLowerInvariant()"
@@ -65,7 +65,6 @@
                         }
                     </nav>
                 }
-            </header>
             <AdminPageHeader Title="@TabText(_active)" Description="@TabDescription(_active)" />
 
             @switch (_active)
@@ -117,6 +116,9 @@
     [SupplyParameterFromQuery(Name = "part")] public string? Part { get; set; }
 
     private enum Tab { Updates, Pages, Branding, Tools }
+
+    private static readonly RenderFragment AdminIntro = b => b.AddContent(0,
+        "The tabs you see come from the roles your group's admins gave you. Need something else? Ask your website admin.");
 
     private static string TabText(Tab tab) => tab switch
     {

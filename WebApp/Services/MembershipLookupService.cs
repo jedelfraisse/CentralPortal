@@ -9,7 +9,7 @@ namespace WebApp.Services;
 // site's Organization: a Member assignment in the cycle that counts now
 // (RoleTerms), or an ongoing one. It does not create membership; that comes
 // with membership records and the GiveBacks Membership Import Tool
-// (md/LaunchFocus.md "Foundation" #2). This is what lets the sign-in flow
+// (md/LaunchLog.md "Foundation" #2). This is what lets the sign-in flow
 // recognize an existing member.
 public class MembershipLookupService(IDbContextFactory<AppDbContext> dbFactory, TimeProvider? clock = null)
 {

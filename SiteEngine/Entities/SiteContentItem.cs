@@ -4,7 +4,7 @@ namespace SiteEngine.Entities;
 
 // One piece of unit-site content: a newsletter issue, an event, a deadline,
 // a "get involved" ask, or a standing Good to Know entry. Deliberately one
-// table for every kind (see md/LaunchFocus.md, "Launch scope") so a single
+// table for every kind (see md/LaunchLog.md, "Launch scope") so a single
 // volunteer edits everything in one place.
 //
 // Dates are school-local calendar dates (DateOnly/TimeOnly), not instants:

@@ -19,7 +19,6 @@
 <PageTitle>@(_isNew ? "Post" : "Edit") @SiteContentService.KindName(_form.Kind)</PageTitle>
 
 <div class="container py-4">
-    <p class="small mb-2"><a href="/admin/content">← Updates</a></p>
 
     @if (_access is null)
     {
@@ -35,7 +34,7 @@
     }
     else
     {
-        <h1 class="h4">@(_isNew ? "Post" : "Edit") @SiteContentService.KindName(_form.Kind).ToLowerInvariant()</h1>
+        <PageHero Title="@($"{(_isNew ? "Post" : "Edit")} {SiteContentService.KindName(_form.Kind).ToLowerInvariant()}")" BackHref="/admin/content" BackText="Updates" />
         <p class="text-muted small">@SiteContentService.KindHint(_form.Kind)</p>
 
         <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">

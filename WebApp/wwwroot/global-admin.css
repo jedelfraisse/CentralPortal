@@ -445,3 +445,30 @@ a.config-item-value:hover { text-decoration: underline; color: #003366; }
     font-weight: 800;
     margin-bottom: 16px;
 }
+
+/* ---------- Admin sections bar (Site admin, Global Admin) ----------
+   Under the page's title band, in the menu's color (a group site's main
+   color and its menu text; navy on Central Portal), the section you're in
+   in yellow. */
+.admin-tabs {
+    justify-content: center;
+    margin: 0 0 20px;
+    padding: 8px;
+    border-radius: 12px;
+    background: var(--footer-color-1, var(--ga-navy));
+    border-top: 3px solid var(--accent-color, var(--ga-yellow));
+}
+
+.admin-tabs .ga-top-link {
+    min-height: 36px;
+    padding: 6px 12px;
+    background: color-mix(in srgb, var(--menu-text-color, #fff) 10%, transparent);
+    color: var(--menu-text-color, #fff);
+}
+
+.admin-tabs .ga-top-link:hover {
+    background: color-mix(in srgb, var(--menu-text-color, #fff) 20%, transparent);
+    color: var(--menu-text-color, #fff);
+}
+
+.admin-tabs .ga-top-link.active { background: var(--ga-yellow); color: var(--ga-ink); }

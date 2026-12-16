@@ -22,7 +22,6 @@
 <PageTitle>@(_isNew ? "Add a " + Noun : "Edit " + Noun)</PageTitle>
 
 <div class="container py-4">
-    <p class="small mb-2"><a href="/admin?tab=pages">← Menu &amp; pages</a></p>
 
     @if (!_loaded)
     {
@@ -38,7 +37,7 @@
     }
     else
     {
-        <h1 class="h4">@(_isNew ? (IsBox ? "Add a box to the home page" : "Add a page") : $"Edit {_savedTitle}")</h1>
+        <PageHero Title="@(_isNew ? (IsBox ? "Add a box to the home page" : "Add a page") : $"Edit {_savedTitle}")" BackHref="/admin?tab=pages" BackText="Menu & pages" />
         @if (!_isNew && _viewHref is not null)
         {
             <p class="small"><a href="@_viewHref">@(IsBox ? "See it on the home page" : "See it on the website")</a></p>

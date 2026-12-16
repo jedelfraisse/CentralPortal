@@ -18,13 +18,13 @@
     }
     else
     {
+        @* The title band every page has (with the signed-in box), then the
+           sections on a bar in the menu's color. Each page opens with its own
+           title and description (AdminPageHeader). *@
+        <PageHero Title="Global Admin" Subtitle="@GlobalIntro" />
         <div class="container">
             <div class="ga-shell">
-                @* A slim bar: where you are, and the sections. Each page opens with its
-                   own title and description (AdminPageHeader). *@
-                <header class="ga-header ga-header--slim">
-                    <p class="ga-eyebrow">Global Admin</p>
-                    <nav class="ga-top-nav" aria-label="Global Admin sections">
+                    <nav class="ga-top-nav admin-tabs" aria-label="Global Admin sections">
                         @foreach (var section in Sections)
                         {
                             <NavLink class="ga-top-link" href="@section.Href" Match="@(section.Exact ? NavLinkMatch.All : NavLinkMatch.Prefix)">
@@ -33,7 +33,6 @@
                             </NavLink>
                         }
                     </nav>
-                </header>
 
                 <div class="ga-body">
                     @Body
@@ -51,6 +50,9 @@
     // used to run per-tab: SiteAdmin or SuperAdmin on the Portal site itself
     // (see TopNavBar's ShowGlobalAdminLink for why those two roles).
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private static readonly RenderFragment GlobalIntro = b => b.AddContent(0,
+        "Central Portal's groups, websites, people, tools and settings.");
 
     private bool _loaded;
     private bool _hasAccess;

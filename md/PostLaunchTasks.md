@@ -1,7 +1,7 @@
 # Post-Launch Tasks
 
 _Created 2026-12-16 from LaunchFocus.md: everything that waits until the first
-real unit site is live ([LaunchFocus.md](LaunchFocus.md) "Launch scope"). New
+real unit site is live ([LaunchFocus.md](LaunchFocus.md), its main goal). New
 post-launch ideas go here; LaunchFocus keeps only what moves the launch
 forward._
 
