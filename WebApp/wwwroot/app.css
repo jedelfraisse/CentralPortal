@@ -72,3 +72,9 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 
+
+/* FocusOnNavigate moves focus to each page's h1 so screen readers announce
+   it; that focus isn't from the keyboard, so it shouldn't draw a box. */
+h1:focus {
+    outline: none;
+}

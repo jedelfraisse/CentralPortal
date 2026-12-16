@@ -96,6 +96,13 @@ Memberships will follow the same rule when they become records (foundation #2).
    last one of its kind; "Post again as new" reuses an old one._
 3. **Home page rebuild (now `OrganizationHome`):** This Week (newsletter), Action Needed, Coming Up, Get
    Involved, plus member-only sections shown only to members.
+   _Header (from the inbox, 2026-12-15): the big "Welcome to {name}" box was too
+   much. The masthead now reads as one line, the group's own logo, its name,
+   then the logos it's part of (school crest, district, partner), and the
+   home page's welcome is one slim strip with its buttons._ _Branding
+   uploads on `/admin` (inbox, 2026-12-15): the previews were broken (the
+   field got the text `_site.SchoolCrestUrl`, not the address); fixed, and
+   each logo now has Remove (a parent site's logo then shows, if any)._
 4. **Good to Know page.**
 5. **Go live:** load the real school's content, deploy, and have a few parents try
    it on their phones.

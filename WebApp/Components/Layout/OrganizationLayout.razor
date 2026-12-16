@@ -49,12 +49,17 @@
     private void ToggleMenu() => _menuOpen = !_menuOpen;
     private void CloseMenu() => _menuOpen = false;
 
-    private bool HasAnyLogo =>
-        !string.IsNullOrWhiteSpace(Site?.LogoUrl)
-        || !string.IsNullOrWhiteSpace(Site?.PTALogoVariantUrl)
-        || !string.IsNullOrWhiteSpace(Site?.ResolvedSchoolCrestUrl())
-        || !string.IsNullOrWhiteSpace(Site?.ResolvedDistrictLogoUrl())
-        || !string.IsNullOrWhiteSpace(Site?.ResolvedPartnerLogoUrl());
+    // The logos of what the group is part of or works with, shown after its
+    // name: school crest, district, partner (each may come from a parent site).
+    private IEnumerable<(string Url, string Kind)> PartnerLogos =>
+        new[]
+        {
+            (Site?.ResolvedSchoolCrestUrl(), "school-crest"),
+            (Site?.ResolvedDistrictLogoUrl(), "district-logo"),
+            (Site?.ResolvedPartnerLogoUrl(), "partner-logo"),
+        }
+        .Where(l => !string.IsNullOrWhiteSpace(l.Item1))
+        .Select(l => (l.Item1!, l.Item2));
 
     protected override void OnInitialized() =>
         NavigationManager.LocationChanged += OnLocationChanged;
@@ -111,41 +116,27 @@ else
     }
     <div class="theme-topbar"></div>
 
-    @* Three columns: an empty one, the logos centred, Log in on the right. *@
+    @* Three columns: an empty one, the group in the middle, Log in on the right.
+       The middle reads as one line: the group's own logo, its name, then the
+       logos it's part of or works with (school crest, district, partner). *@
     <header class="page-header" role="banner">
         <span class="unit-header-spacer" aria-hidden="true"></span>
-        <a class="brand-block masthead-logos" href="/" aria-label="@Site?.SiteName home">
-            @if (!string.IsNullOrWhiteSpace(Site?.LogoUrl))
-            {
-                <img class="masthead-logo pta-generated-logo" src="@Site.LogoUrl" alt="@Site?.SiteName" />
-            }
-
+        <a class="brand-block masthead-logos" href="/">
+            @* The group's own logo: the one uploaded, else the generated one. *@
             @if (!string.IsNullOrWhiteSpace(Site?.PTALogoVariantUrl))
             {
-                <img class="masthead-logo pta-variant-logo" src="@Site.PTALogoVariantUrl" alt="@Site?.SiteName PTA logo" />
+                <img class="masthead-logo pta-variant-logo" src="@Site.PTALogoVariantUrl" alt="" />
+            }
+            else if (!string.IsNullOrWhiteSpace(Site?.LogoUrl))
+            {
+                <img class="masthead-logo pta-generated-logo" src="@Site.LogoUrl" alt="" />
             }
 
-            @{ var schoolCrestUrl = Site?.ResolvedSchoolCrestUrl(); }
-            @if (!string.IsNullOrWhiteSpace(schoolCrestUrl))
-            {
-                <img class="masthead-logo school-crest" src="@schoolCrestUrl" alt="@Site?.SiteName school crest" />
-            }
+            <span class="unit-site-name">@Site?.SiteName</span>
 
-            @{ var districtLogoUrl = Site?.ResolvedDistrictLogoUrl(); }
-            @if (!string.IsNullOrWhiteSpace(districtLogoUrl))
+            @foreach (var (url, kind) in PartnerLogos)
             {
-                <img class="masthead-logo district-logo" src="@districtLogoUrl" alt="@Site?.SiteName district logo" />
-            }
-
-            @{ var partnerLogoUrl = Site?.ResolvedPartnerLogoUrl(); }
-            @if (!string.IsNullOrWhiteSpace(partnerLogoUrl))
-            {
-                <img class="masthead-logo partner-logo" src="@partnerLogoUrl" alt="@Site?.SiteName partner logo" />
-            }
-
-            @if (!HasAnyLogo)
-            {
-                <span class="unit-site-name">@Site?.SiteName</span>
+                <img class="masthead-logo @kind" src="@url" alt="" />
             }
         </a>
 

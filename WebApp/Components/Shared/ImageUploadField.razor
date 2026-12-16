@@ -10,6 +10,18 @@
             <img src="@CurrentUrl" alt="@Label" class="img-thumbnail" style="max-height:60px;max-width:160px;object-fit:contain;" />
         }
         <InputFile OnChange="HandleFileSelectedAsync" accept="image/*" disabled="@_uploading" class="form-control" style="max-width:320px;" />
+        @if (!string.IsNullOrWhiteSpace(CurrentUrl) && OnRemoved.HasDelegate)
+        {
+            @if (_confirmRemove)
+            {
+                <button type="button" class="btn btn-sm btn-danger" @onclick="RemoveAsync">Yes, remove it</button>
+                <button type="button" class="btn btn-sm btn-link" @onclick="() => _confirmRemove = false">Keep it</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => _confirmRemove = true">Remove</button>
+            }
+        }
         @if (_uploading)
         {
             <span class="text-muted small">Uploading…</span>
@@ -31,9 +43,21 @@
     [Parameter, EditorRequired] public string UploadFolder { get; set; } = string.Empty;
     [Parameter, EditorRequired] public EventCallback<string> OnUploaded { get; set; }
 
+    // Optional: offers Remove when set and there's an image.
+    [Parameter] public EventCallback OnRemoved { get; set; }
+
     private bool _uploading;
     private string? _error;
     private string? _success;
+    private bool _confirmRemove;
+
+    private async Task RemoveAsync()
+    {
+        _confirmRemove = false;
+        _error = null;
+        await OnRemoved.InvokeAsync();
+        _success = "Removed.";
+    }
 
     private async Task HandleFileSelectedAsync(InputFileChangeEventArgs e)
     {

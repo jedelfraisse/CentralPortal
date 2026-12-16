@@ -28,7 +28,7 @@
 }
 
 /* -------------------------------------------------------
-   MASTHEAD: the group's logos (or its name), and Log in
+   MASTHEAD: the group's logo, its name, its partners' logos; Log in
 ------------------------------------------------------- */
 .local-shell .page-header {
     display: grid;
@@ -48,8 +48,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-wrap: wrap;
-    gap: 1.25rem;
+    flex-wrap: nowrap;
+    gap: clamp(0.75rem, 4vw, 3.5rem);
     min-width: 0;
     text-decoration: none;
     color: inherit;
@@ -70,11 +70,14 @@
     object-fit: contain;
 }
 
-/* A site with no logo yet still says whose site it is. */
+/* Whose site this is, always, between the logos. */
 .unit-site-name {
-    font-size: clamp(1.2rem, 3vw, 1.6rem);
-    font-weight: 800;
-    color: var(--primary-color, #1F3A5F);
+    max-width: 22ch;
+    text-align: center;
+    font-size: clamp(1rem, 2.2vw, 1.6rem);
+    font-weight: 700;
+    /* The darkest theme color: a site's primary color can be white. */
+    color: var(--footer-color-1, #1F3A5F);
     line-height: 1.2;
 }
 
@@ -249,7 +252,7 @@
     }
 }
 
-/* Phones: logos centred on their own row, Log in below them. */
+/* Phones: the logos on one row, the name under them, then Log in. */
 @media (max-width: 599px) {
     .local-shell .page-header {
         grid-template-columns: 1fr;
@@ -271,7 +274,19 @@
 
     .masthead-logo {
         height: 52px;
-        max-width: 42vw;
+        max-width: 28vw;
+    }
+
+    .brand-block {
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+    }
+
+    .unit-site-name {
+        order: 1;
+        flex-basis: 100%;
+        max-width: none;
+        font-size: 1.15rem;
     }
 }
 

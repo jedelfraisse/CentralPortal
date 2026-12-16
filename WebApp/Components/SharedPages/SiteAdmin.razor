@@ -95,12 +95,13 @@
                             <i class="fa-solid fa-file-pdf"></i> National PTA Brand Kit (2026, PDF)
                         </a>
                     </p>
-                    <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="_site.PTALogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="SavePtaVariantAsync" />
+                    <p class="text-muted small">Shown in the top band beside the group's name. A logo left empty here uses the parent group's, if its site has one.</p>
+                    <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="@_site.PTALogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="SavePtaVariantAsync" OnRemoved="() => RemoveAsync(SiteLogoField.PTALogoVariant)" />
 
-                    <ImageUploadField Label="School Crest" CurrentUrl="_site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="SaveSchoolCrestAsync" />
+                    <ImageUploadField Label="School Crest" CurrentUrl="@_site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="SaveSchoolCrestAsync" OnRemoved="() => RemoveAsync(SiteLogoField.SchoolCrest)" />
 
-                    <ImageUploadField Label="District Logo" CurrentUrl="_site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="SaveDistrictLogoAsync" />
-                    <ImageUploadField Label="Partner Logo" CurrentUrl="_site.PartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="SavePartnerLogoAsync" />
+                    <ImageUploadField Label="District Logo" CurrentUrl="@_site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="SaveDistrictLogoAsync" OnRemoved="() => RemoveAsync(SiteLogoField.DistrictLogo)" />
+                    <ImageUploadField Label="Partner Logo" CurrentUrl="@_site.PartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="SavePartnerLogoAsync" OnRemoved="() => RemoveAsync(SiteLogoField.PartnerLogo)" />
                 </div>
             </div>
             </div>
@@ -206,5 +207,20 @@
         var result = await SiteAdminService.UpdateSiteLogoAsync(_site.Id, SiteLogoField.PartnerLogo, url);
         if (result.Success)
             _site.PartnerLogoUrl = result.Site!.PartnerLogoUrl;
+    }
+
+    // Takes the logo off this site (a parent site's may then show instead).
+    private async Task RemoveAsync(SiteLogoField field)
+    {
+        if (_site is null)
+            return;
+
+        var result = await SiteAdminService.UpdateSiteLogoAsync(_site.Id, field, null);
+        if (!result.Success)
+            return;
+        _site.PTALogoVariantUrl = result.Site!.PTALogoVariantUrl;
+        _site.SchoolCrestUrl = result.Site.SchoolCrestUrl;
+        _site.DistrictLogoUrl = result.Site.DistrictLogoUrl;
+        _site.PartnerLogoUrl = result.Site.PartnerLogoUrl;
     }
 }

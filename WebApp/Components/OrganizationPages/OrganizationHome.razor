@@ -30,13 +30,9 @@
 
 <div class="cp-page unit-home">
 
-    @* ---------- Welcome ---------- *@
+    @* ---------- Welcome: one slim line; the masthead already says whose site this is ---------- *@
     <section class="uh-hero" aria-labelledby="uh-title">
-        <svg class="uh-hero-ring" width="320" height="320" viewBox="0 0 320 320" aria-hidden="true">
-            <circle cx="160" cy="160" r="130" fill="none" stroke="#FFFFFF" stroke-width="36" />
-        </svg>
-        <p class="uh-eyebrow">Welcome to</p>
-        <h1 id="uh-title">@SiteName</h1>
+        <h1 id="uh-title" class="visually-hidden">@SiteName</h1>
         <p class="uh-lead">News, dates and ways to help, all in one place.</p>
         <div class="uh-hero-actions">
             @if (_content.LatestNewsletter is { LinkUrl: not null and not "" } nl)

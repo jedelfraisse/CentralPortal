@@ -10,43 +10,22 @@
 /* ---------- Welcome ---------- */
 .uh-hero {
     position: relative;
-    overflow: hidden;
-    padding: 40px 36px;
-    border-radius: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    padding: 16px 24px;
+    border-radius: 16px;
     background: var(--accent-color, #2E86AB);
-    color: #fff;
-}
-
-.uh-hero-ring {
-    position: absolute;
-    right: -90px;
-    top: -110px;
-    opacity: .14;
-    pointer-events: none;
-}
-
-.uh-eyebrow {
-    position: relative;
-    margin: 0 0 6px;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, .85);
-}
-
-.uh-hero h1 {
-    position: relative;
-    margin: 0 0 8px;
-    font-size: clamp(30px, 5vw, 46px);
-    line-height: 1.1;
     color: #fff;
 }
 
 .uh-lead {
     position: relative;
     margin: 0;
-    font-size: 18px;
+    font-size: 17px;
+    font-weight: 600;
     color: rgba(255, 255, 255, .92);
 }
 
@@ -54,8 +33,7 @@
     position: relative;
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 24px;
+    gap: 10px;
 }
 
 .uh-btn {
@@ -69,6 +47,12 @@
     font-size: 16px;
     text-decoration: none;
     transition: background-color .15s, color .15s;
+}
+
+.uh-hero .uh-btn {
+    min-height: 40px;
+    padding: 7px 16px;
+    font-size: 15px;
 }
 
 .uh-btn-light {
@@ -424,7 +408,7 @@
     }
 
     .uh-hero {
-        padding: 28px 22px;
-        border-radius: 18px;
+        padding: 14px 16px;
+        border-radius: 14px;
     }
 }
