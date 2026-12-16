@@ -606,3 +606,19 @@ Moved 2026-12-13 to the talk's own repository: `Talks/DashboardToDisplay/TalkNot
 - **Look at the LuxfordPTA folder for concepts to use** (from the inbox, 2026-12-14).
   - **Claude (2026-12-14):** Yes, a lot carries over. Written up in [FromLuxfordPTA.md](FromLuxfordPTA.md). The headline: Luxford's "event controls" (one director control per event, plus add-ons) is the same model as "tools added to an event", so EventHub adopts it as an `EventTools` table. SignalHub picks up screen roles that come from the tool, per-screen text size, the walk-around check and templates with placeholders. The talent show (started in Luxford, not finished) is a natural first real tool (Luxford's next one is Mar 25, 2027).
     - Question: talent show first, or Bingo Night (Jan 20) as a smaller first tool?
+
+---
+
+- **A school's "today" screen** (asked 2026-12-16): a TV on a Pi that shows the date, whether it's an A or B day, today's events ("Spirit day: wear your class shirt", "Soccer, home, 4:00", "Band concert 6:30"), the school's announcements, and now and then other full-screen pages.
+  - **Claude (2026-12-16):** Yes. It's a SignalHub screen with **no event**: a *School day board*, one more screen kind next to the General display (README: "A screen can also run with no event"). Most of it comes from things already planned; one piece is new (A/B days).
+    - **The look:** the date and time large, the A/B day beside it as a badge, today's list below (time, what, where), and a strip of announcements along the bottom. Every few minutes it rotates to a full-screen slide, then comes back. One screen at 1920×1080, readable across a lobby.
+    - **Where each part comes from:**
+      - *Date and time:* the screen's own clock, as the DevFest displays do.
+      - *A or B day:* **new.** Central Portal doesn't know school days yet. Recommendation: a **day pattern** per school year (an Operational Cycle): "A/B" (or "Day 1 to Day 6" for rotating blocks), the first day's letter, and the no-school days (holidays, teacher workdays), with a fix for one day ("Snow day: Thursday is now B"). Then every day works itself out. The same answer helps the website ("Today is an A day" on the home page) and Good to Know's A/B calendars.
+      - *Today's events:* the Calendar's **Calendar dates** (LaunchFocus, website build steps 3 and 4: spirit days, games, concerts as dated posts) plus EventHub events, each with a **Show on screens** switch. Tagged School, PTA or District as on the website.
+      - *Announcements:* posts of the Announcement kind, with a start and end date and the same switch.
+      - *Full-screen pages:* SignalHub's slides and rotation (from MainPortal), plus "a page of our website" as a slide (the lunch menu, a Good to Know page, a flyer picture).
+    - **Hardware:** the same Pi kiosk, paired once to the school's site (`{school site}/tv/lobby`), then left alone; the controller can push an urgent message over it.
+    - **Order:** launch first. Then Calendar dates (already next in LaunchFocus), the day pattern, SignalHub's screens and pairing, and this board as its first screen kind without an event. It's a good first SignalHub use at a school, because it needs no one at a controller.
+    - Questions: who keeps the A/B pattern, the school office or the PTA? (The site is the PTA's; school items are already tagged "School".) Is it A/B everywhere you'd use it, or are rotating block days (Day 1 to 6) needed too?
+
