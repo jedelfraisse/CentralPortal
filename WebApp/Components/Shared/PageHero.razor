@@ -1,39 +1,53 @@
-@* The navy header band at the top of every supporting portal page (see
-   wwwroot/portal-pages.css). Optional back link, eyebrow, title, subtitle,
-   and ChildContent for action buttons. Leading lets a page put something
-   (a community badge) beside the title. Compact is the shorter band. *@
+@* The title band at the top of every page, on Central Portal and on every
+   group's site, home pages included: light (a pale tint with a thin accent
+   line along its top), short (the title and a line), full width and joined
+   to the menu. It's drawn by the layout under the menu (its "page-band"
+   SectionOutlet), not where the page puts it, so nothing sits between the
+   two. Optional back link, eyebrow, Leading (a badge beside the title),
+   Subtitle, and ChildContent for buttons on the right. Styles:
+   wwwroot/portal-pages.css, "Title band". *@
+@using Microsoft.AspNetCore.Components.Sections
 
-<header class="cp-hero@(Compact ? " cp-hero--compact" : "")">
-    <svg class="cp-hero-ring" width="360" height="360" viewBox="0 0 360 360" aria-hidden="true">
-        <circle cx="180" cy="180" r="150" fill="none" stroke="#FFCC00" stroke-width="40" />
-    </svg>
-    <div class="cp-hero-inner">
-        @if (!string.IsNullOrEmpty(BackHref))
-        {
-            <a class="cp-hero-back" href="@BackHref">&larr; @BackText</a>
-        }
-        <div class="@(Leading is null ? "" : "cp-hero-identity")">
-            @Leading
-            <div>
-                @if (!string.IsNullOrEmpty(Eyebrow))
-                {
-                    <p class="cp-eyebrow">@Eyebrow</p>
-                }
-                <h1>@Title</h1>
-                @if (Subtitle is not null)
-                {
-                    <p class="cp-hero-sub">@Subtitle</p>
-                }
+<SectionContent SectionName="@SectionName">
+    <section class="cp-band">
+        <div class="cp-band-inner container">
+            <div class="cp-band-text @(Leading is null ? null : "cp-band-identity")">
+                @Leading
+                <div class="cp-band-words">
+                    @* The way back and the eyebrow share one small line. *@
+                    @if (!string.IsNullOrEmpty(BackHref) || !string.IsNullOrEmpty(Eyebrow))
+                    {
+                        <p class="cp-band-eyebrow">
+                            @if (!string.IsNullOrEmpty(BackHref))
+                            {
+                                <a class="cp-band-back" href="@BackHref">&larr; @BackText</a>
+                            }
+                            @if (!string.IsNullOrEmpty(BackHref) && !string.IsNullOrEmpty(Eyebrow))
+                            {
+                                <span aria-hidden="true"> &middot; </span>
+                            }
+                            @Eyebrow
+                        </p>
+                    }
+                    <h1>@Title</h1>
+                    @if (Subtitle is not null)
+                    {
+                        <p class="cp-band-sub">@Subtitle</p>
+                    }
+                </div>
             </div>
+            @if (ChildContent is not null)
+            {
+                <div class="cp-band-actions">@ChildContent</div>
+            }
         </div>
-        @if (ChildContent is not null)
-        {
-            <div class="cp-hero-actions">@ChildContent</div>
-        }
-    </div>
-</header>
+    </section>
+</SectionContent>
 
 @code {
+    // Where layouts draw the band: under the menu, above the page.
+    public const string SectionName = "page-band";
+
     [Parameter] public string? Eyebrow { get; set; }
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter] public RenderFragment? Subtitle { get; set; }
@@ -41,6 +55,4 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string? BackHref { get; set; }
     [Parameter] public string BackText { get; set; } = "Back";
-    // Shorter band, for pages inside a group's own site (under its masthead).
-    [Parameter] public bool Compact { get; set; }
 }

@@ -1,0 +1,60 @@
+@* Purpose: the top of a group's site, answering "whose site is this?" in one
+   glance: the group's own logo, its name, then the logos it's part of or
+   works with (school crest, district, partner). Drawn by OrganizationLayout,
+   and by Site admin → Branding as a preview at a laptop's and a phone's
+   width. It sizes itself to the space it has (a CSS container), not to the
+   window, so the preview is what visitors see. The name reads on one line,
+   or on two where the group chose to break it (Site.NameBreakAfter). *@
+@using SiteEngine.Entities
+
+<div class="masthead-frame">
+    @* Three columns: the group in the middle, an empty one each side to keep it centered. *@
+    <header class="page-header" role="@(Preview ? null : "banner")">
+        <span class="unit-header-spacer" aria-hidden="true"></span>
+        <a class="brand-block masthead-logos" href="@(Preview ? null : "/")">
+            @* The group's own logo: the one uploaded, else the generated one. *@
+            @if (!string.IsNullOrWhiteSpace(Site.PTALogoVariantUrl))
+            {
+                <img class="masthead-logo pta-variant-logo" src="@Site.PTALogoVariantUrl" alt="" />
+            }
+            else if (!string.IsNullOrWhiteSpace(Site.LogoUrl))
+            {
+                <img class="masthead-logo pta-generated-logo" src="@Site.LogoUrl" alt="" />
+            }
+
+            <span class="unit-site-name @(Lines.Count > 1 ? "two-lines" : null)" title="@Site.SiteName">
+                @for (var i = 0; i < Lines.Count; i++)
+                {
+                    <span class="unit-site-name-line">@Lines[i]</span>
+                }
+            </span>
+
+            @foreach (var (url, kind) in PartnerLogos)
+            {
+                <img class="masthead-logo @kind" src="@url" alt="" />
+            }
+        </a>
+        <span class="unit-header-spacer" aria-hidden="true"></span>
+    </header>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Site Site { get; set; } = null!;
+
+    // A preview (Branding): not a landmark and not a link.
+    [Parameter] public bool Preview { get; set; }
+
+    private IReadOnlyList<string> Lines => Site.NameLines();
+
+    // The logos of what the group is part of or works with, shown after its
+    // name: school crest, district, partner (each may come from a parent site).
+    private IEnumerable<(string Url, string Kind)> PartnerLogos =>
+        new[]
+        {
+            (Site.ResolvedSchoolCrestUrl(), "school-crest"),
+            (Site.ResolvedDistrictLogoUrl(), "district-logo"),
+            (Site.ResolvedPartnerLogoUrl(), "partner-logo"),
+        }
+        .Where(l => !string.IsNullOrWhiteSpace(l.Item1))
+        .Select(l => (l.Item1!, l.Item2));
+}

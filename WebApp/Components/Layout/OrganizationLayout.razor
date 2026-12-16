@@ -9,6 +9,7 @@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
 @using WebApp.Services
+@using Microsoft.AspNetCore.Components.Sections
 @inherits SiteLayoutBase
 @inject SiteContext SiteContext
 @inject SiteAdminService SiteAdminService
@@ -92,18 +93,6 @@
         _openSub = null;
     }
 
-    // The logos of what the group is part of or works with, shown after its
-    // name: school crest, district, partner (each may come from a parent site).
-    private IEnumerable<(string Url, string Kind)> PartnerLogos =>
-        new[]
-        {
-            (Site?.ResolvedSchoolCrestUrl(), "school-crest"),
-            (Site?.ResolvedDistrictLogoUrl(), "district-logo"),
-            (Site?.ResolvedPartnerLogoUrl(), "partner-logo"),
-        }
-        .Where(l => !string.IsNullOrWhiteSpace(l.Item1))
-        .Select(l => (l.Item1!, l.Item2));
-
     protected override void OnInitialized() =>
         NavigationManager.LocationChanged += OnLocationChanged;
 
@@ -157,32 +146,15 @@ else
     }
     <div class="theme-topbar"></div>
 
-    @* Three columns: the group in the middle, an empty one each side to keep it centered.
-       The middle reads as one line: the group's own logo, its name, then the
-       logos it's part of or works with (school crest, district, partner). *@
-    <header class="page-header" role="banner">
-        <span class="unit-header-spacer" aria-hidden="true"></span>
-        <a class="brand-block masthead-logos" href="/">
-            @* The group's own logo: the one uploaded, else the generated one. *@
-            @if (!string.IsNullOrWhiteSpace(Site?.PTALogoVariantUrl))
-            {
-                <img class="masthead-logo pta-variant-logo" src="@Site.PTALogoVariantUrl" alt="" />
-            }
-            else if (!string.IsNullOrWhiteSpace(Site?.LogoUrl))
-            {
-                <img class="masthead-logo pta-generated-logo" src="@Site.LogoUrl" alt="" />
-            }
+    @* Signed-in people: who they are here, Dashboard, Site admin, Log out.
+       A slim line at the very top, so nothing splits the menu from the
+       page's title band. *@
+    <AccountBar SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" PostHref="@(ShowPostLink ? "/admin/content" : null)" />
 
-            <span class="unit-site-name">@Site?.SiteName</span>
-
-            @foreach (var (url, kind) in PartnerLogos)
-            {
-                <img class="masthead-logo @kind" src="@url" alt="" />
-            }
-        </a>
-
-        <span class="unit-header-spacer" aria-hidden="true"></span>
-    </header>
+    @if (Site is not null)
+    {
+        <Masthead Site="Site" />
+    }
 
     @* The one menu. On phones it folds behind a Menu button and opens in place. *@
     <nav class="unit-nav @(_menuOpen ? "open" : "") @(IsLimitedMenu ? "limited" : "")" aria-label="Main menu">
@@ -216,13 +188,13 @@ else
         </div>
     </nav>
 
-    @* Signed-in people: who they are here, Dashboard, Site admin, Log out. *@
-    <AccountBar SiteName="@Site?.SiteName" Role="@CurrentRole" AdminHref="@(ShowAdminLink ? "/admin" : null)" AdminText="Site admin" PostHref="@(ShowPostLink ? "/admin/content" : null)" />
-
     @if (!string.IsNullOrWhiteSpace(Site?.BannerUrl))
     {
         <img class="banner-image" src="@Site.BannerUrl" alt="" />
     }
+
+    @* Each page's title band (PageHero), joined to the menu. *@
+    <SectionOutlet SectionName="@PageHero.SectionName" />
 
     <main id="main-content" class="layout-body" tabindex="-1">
         @if (IsBlockedNotLive && Site is not null)

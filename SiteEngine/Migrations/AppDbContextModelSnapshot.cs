@@ -937,6 +937,9 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
+                    b.Property<int?>("NameBreakAfter")
+                        .HasColumnType("int");
+
                     b.Property<int>("NoticeMode")
                         .HasColumnType("int");
 

@@ -192,8 +192,22 @@ centered box, so it doesn't scroll on a laptop.
    on desktop; the title only on phones). Move the signed-in account bar to a
    slim line at the very top, above the masthead, so it doesn't split the
    menu from the band. Show screenshots before it goes live.
+   _Built 2026-12-16, screenshots approved: one band (`Shared/PageHero`)
+   for every page, the group's home page included ("Welcome" and its
+   buttons, in place of the colored strip) and centralportal.org's pages
+   too (a pale blue tint with a navy line under the white menu; the portal
+   home page keeps its own landing hero). Each layout draws it under its
+   menu through a `SectionOutlet` ("page-band"); the account bar is a slim
+   line at the very top on both. A site's banner image, if set, still sits
+   between the menu and the band._
 2. **The site's name on one line** in the masthead ("Bayside Middle School
    PTA", not wrapped onto two lines), shrinking on phones.
+   _Built 2026-12-16. A name too long for one line goes on two, broken
+   where the group chooses (`Site.NameBreakAfter`, on Site admin →
+   Branding → "Your name at the top"). The masthead is its own component
+   (`Shared/Masthead`) that sizes itself to its container, so Branding
+   previews it at a laptop's and a phone's width and warns if a line is
+   still cut short with "…"._
 3. **Logos where you want them.** On Site admin → Branding, each logo gets
    two choices: show it in the masthead, and/or make it available to pages.
    Pages put one in with the editor's Picture button, written as Markdown's
@@ -206,6 +220,8 @@ centered box, so it doesn't scroll on a laptop.
    bar, not just officers and admins (e.g. a section's "Also edited by"
    roles). Site admin already shows each person only the tabs and controls
    they can use.
+   _Built 2026-12-16: the link shows to admins, anyone who can post, and
+   anyone with a website edit right (`WebsiteRights.Any`)._
 
 Later:
 - **Menus per Organization Type**: the premade sections come from the type's

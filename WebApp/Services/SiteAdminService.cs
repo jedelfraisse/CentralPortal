@@ -508,6 +508,25 @@ public class SiteAdminService(
 
 	private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+	// Where the masthead breaks the site's name (Site.NameBreakAfter): null
+	// for one line, N for N words on the first line. Site admin → Branding.
+	public async Task<SiteAdminResult> UpdateNameBreakAsync(
+		Guid siteId, int? breakAfter, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+
+		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
+		if (site is null)
+			return new SiteAdminResult(false, "Site not found.");
+
+		var words = site.SiteName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+		site.NameBreakAfter = breakAfter is int n && n > 0 && n < words ? n : null;
+		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(cancellationToken);
+
+		return new SiteAdminResult(true, null, site);
+	}
+
 	// Backs every admin-uploaded logo field except LogoUrl (which is always
 	// generated, never uploaded — see GeneratePtaLogoAsync). Every
 	// organization site can have every logo.

@@ -31,22 +31,21 @@
 
 <div class="cp-page unit-home">
 
-    @* ---------- Welcome: one slim line; the masthead already says whose site this is ---------- *@
-    <section class="uh-hero" aria-labelledby="uh-title">
-        <h1 id="uh-title" class="visually-hidden">@SiteName</h1>
-        <p class="uh-lead">News, dates and ways to help, all in one place.</p>
-        <div class="uh-hero-actions">
+    @* ---------- Welcome: the same title band as every page, under the menu ---------- *@
+    <PageHero Title="Welcome">
+        <Subtitle>News, dates and ways to help, all in one place.</Subtitle>
+        <ChildContent>
             @if (_content.LatestNewsletter is { LinkUrl: not null and not "" } nl)
             {
-                <a class="uh-btn uh-btn-light" href="@nl.LinkUrl" target="_blank" rel="noopener noreferrer">Read this week's newsletter</a>
+                <a class="cp-band-btn" href="@nl.LinkUrl" target="_blank" rel="noopener noreferrer">Read this week's newsletter</a>
             }
-            <a class="uh-btn uh-btn-ghost" href="/calendar">See what's coming up</a>
+            <a class="cp-band-btn cp-band-btn-outline" href="/calendar">See what's coming up</a>
             @if (!string.IsNullOrWhiteSpace(_info?.JoinUrl))
             {
-                <a class="uh-btn uh-btn-ghost" href="@_info.JoinUrl" target="_blank" rel="noopener noreferrer">Join us</a>
+                <a class="cp-band-btn cp-band-btn-outline" href="@_info.JoinUrl" target="_blank" rel="noopener noreferrer">Join us</a>
             }
-        </div>
-    </section>
+        </ChildContent>
+    </PageHero>
 
     @* ---------- Find it fast: one tile per parent question ---------- *@
     <nav class="uh-quick" aria-label="Find it fast">

@@ -21,20 +21,22 @@
     margin: 0;
 }
 
+/* On the page's light title band (OrganizationPage). */
 .uh-edit-link {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
-    padding: 7px 16px;
-    border: 2px solid rgba(255, 255, 255, .7);
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 2px solid var(--footer-color-1, #1F3A5F);
     border-radius: 12px;
-    color: #fff;
+    background: #fff;
+    color: var(--footer-color-1, #1F3A5F);
     font-weight: 700;
     text-decoration: none;
 }
 
 .uh-edit-link:hover,
 .uh-edit-link:focus-visible {
-    background: rgba(255, 255, 255, .12);
+    background: var(--footer-color-1, #1F3A5F);
     color: #fff;
 }

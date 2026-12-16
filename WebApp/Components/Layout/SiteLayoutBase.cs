@@ -19,7 +19,17 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	[Inject]
 	protected SiteRoleResolver SiteRoleResolver { get; set; } = default!;
 
+	// Site admin, for everyone who can change something there: the group's
+	// admins, anyone who can post, and anyone with a website edit right (the
+	// menu, every page, the home boxes, or one section's pages through its
+	// "Also edited by" roles). Site admin shows each person only their tabs.
 	protected bool ShowAdminLink { get; private set; }
+
+	[Inject]
+	protected WebsiteRightsService WebsiteRights { get; set; } = default!;
+
+	[Inject]
+	protected SiteMenuService SiteMenu { get; set; } = default!;
 
 	[Inject]
 	protected SiteEngine.Tools.IToolAccess ToolAccess { get; set; } = default!;
@@ -57,9 +67,14 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 			? await SiteRoleResolver.ResolveAsync(identityUserId, siteId.Value)
 			: SiteRole.Viewer;
 
-		ShowAdminLink = CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin;
 		ShowPostLink = siteId is not null
 			&& (await ToolAccess.ForCurrentSiteAsync(SiteEngine.Tools.WebsiteManifest.Name)).Has(SiteEngine.Tools.WebsiteManifest.Keys.PostContent);
+		ShowAdminLink = CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin || ShowPostLink;
+
+		// Someone with a role here may edit pages without being an admin or
+		// poster; a visitor with no role can't, so skip the lookup for them.
+		if (!ShowAdminLink && siteId is not null && CurrentRole > SiteRole.Viewer)
+			ShowAdminLink = (await WebsiteRights.ForCurrentSiteAsync()).Any(await SiteMenu.ListForEditingAsync(siteId.Value));
 	}
 
 	// True once RefreshMembersOnlyGateAsync has run and decided the current

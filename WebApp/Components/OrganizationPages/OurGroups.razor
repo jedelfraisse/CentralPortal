@@ -27,7 +27,7 @@ else if (SiteContext.CurrentSite is null or { SiteType: SiteType.Portal })
 else
 {
     <div class="cp-page">
-        <PageHero Compact="true" Eyebrow="@SiteContext.CurrentSite.SiteName" Title="@($"Our {_childName}")">
+        <PageHero Eyebrow="@SiteContext.CurrentSite.SiteName" Title="@($"Our {_childName}")">
             <Subtitle>
                 The @_childName.ToLowerInvariant() that make up @SiteContext.CurrentSite.SiteName.
                 Pick one to see its details and how to get involved.

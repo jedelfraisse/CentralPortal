@@ -1,5 +1,6 @@
 @using SiteEngine.Data
 @using WebApp.Services
+@using Microsoft.AspNetCore.Components.Sections
 @inherits SiteLayoutBase
 @inject SetupStateService SetupState
 @inject NavigationManager Nav
@@ -25,12 +26,17 @@
 
 <div class="d-flex flex-column min-vh-100 cp-ground">
 
-    <TopNavBar CurrentRole="@CurrentRole" />
-    @* Signed-in people: who they are, Dashboard, Global Admin (if theirs), Log out. *@
+    @* Signed-in people: who they are, Dashboard, Global Admin (if theirs), Log out.
+       A slim line at the very top, so nothing splits the menu from the
+       page's title band. *@
     <AccountBar AdminHref="@(CurrentRole is SiteRole.SiteAdmin or SiteRole.SuperAdmin ? "/globaladmin" : null)" AdminText="Global Admin" />
+    <TopNavBar CurrentRole="@CurrentRole" />
+
+    @* Each page's title band (PageHero), joined to the menu. *@
+    <SectionOutlet SectionName="@PageHero.SectionName" />
 
     <!-- Main Body -->
-    <main class="@(IsHomePage ? "flex-grow-1" : "container my-5 flex-grow-1")">
+    <main class="@(IsHomePage ? "flex-grow-1" : "container mt-4 mb-5 flex-grow-1")">
         @Body
     </main>
 

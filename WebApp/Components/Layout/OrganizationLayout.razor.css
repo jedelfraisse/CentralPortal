@@ -27,55 +27,7 @@
     left: 0;
 }
 
-/* -------------------------------------------------------
-   MASTHEAD: the group's logo, its name, its partners' logos
-------------------------------------------------------- */
-.local-shell .page-header {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.25rem;
-    background: #fff;
-    color: #111;
-}
-
-.brand-block {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: nowrap;
-    gap: clamp(0.75rem, 4vw, 3.5rem);
-    min-width: 0;
-    text-decoration: none;
-    color: inherit;
-}
-
-.brand-block:focus-visible {
-    outline: 3px solid var(--accent-color, #2E86AB);
-    outline-offset: 4px;
-    border-radius: 6px;
-}
-
-/* Masthead logo row (PTA logo, school crest, partner logo): one shared
-   height so they read as a set, each scaled to keep its shape. */
-.masthead-logo {
-    height: 84px;
-    max-width: 260px;
-    width: auto;
-    object-fit: contain;
-}
-
-/* Whose site this is, always, between the logos. */
-.unit-site-name {
-    max-width: 22ch;
-    text-align: center;
-    font-size: clamp(1rem, 2.2vw, 1.6rem);
-    font-weight: 700;
-    /* The darkest theme color: a site's primary color can be white. */
-    color: var(--footer-color-1, #1F3A5F);
-    line-height: 1.2;
-}
+/* The masthead (logos and name) is Shared/Masthead.razor. */
 
 /* Log in, at the menu's far end where Members shows once you're in. */
 .unit-login {
@@ -286,10 +238,6 @@
 .unit-nav.open .unit-menu-icon span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
 @media (max-width: 899px) {
-    .masthead-logo {
-        height: 64px;
-    }
-
     .unit-menu-toggle {
         display: flex;
         width: auto;
@@ -357,36 +305,6 @@
         margin-top: 0.25rem;
         border-top: 1px solid rgba(255, 255, 255, .15);
         padding-top: 0.25rem;
-    }
-}
-
-/* Phones: the logos on one row, the name under them, then Log in. */
-@media (max-width: 599px) {
-    .local-shell .page-header {
-        grid-template-columns: 1fr;
-        justify-items: center;
-        padding: 0.75rem 1rem;
-    }
-
-    .unit-header-spacer {
-        display: none;
-    }
-
-    .masthead-logo {
-        height: 52px;
-        max-width: 28vw;
-    }
-
-    .brand-block {
-        flex-wrap: wrap;
-        gap: 0.5rem 1rem;
-    }
-
-    .unit-site-name {
-        order: 1;
-        flex-basis: 100%;
-        max-width: none;
-        font-size: 1.15rem;
     }
 }
 

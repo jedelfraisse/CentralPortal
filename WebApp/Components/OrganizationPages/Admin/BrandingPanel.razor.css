@@ -1,0 +1,65 @@
+/* "Your name at the top": the line choices, then the masthead previews. */
+.name-lines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.name-line-option {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 8px 12px;
+    border: 1px solid #DDE5EF;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.name-line-option.chosen {
+    border-color: var(--accent-color, #2E86AB);
+    box-shadow: 0 0 0 1px var(--accent-color, #2E86AB);
+}
+
+.name-line-option > span {
+    display: flex;
+    flex-direction: column;
+}
+
+.name-line-kind {
+    font-size: 12px;
+    color: #4A5568;
+}
+
+.name-line-text {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.name-previews {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.name-previews > div:first-child {
+    flex: 1 1 560px;
+    min-width: 0;
+}
+
+.name-preview {
+    border: 1px solid #DDE5EF;
+    border-radius: 8px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* A phone's width, as visitors see it. */
+.name-preview-phone {
+    width: 375px;
+    max-width: 100%;
+}

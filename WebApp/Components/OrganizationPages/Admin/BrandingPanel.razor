@@ -1,8 +1,59 @@
-@* Site admin's Branding tab: the generated PTA logo and the logos shown in
-   the top band beside the group's name. Admins only. *@
+@* Site admin's Branding tab: how the group's name reads at the top (one
+   line or two, broken where they choose, previewed at a laptop's and a
+   phone's width), the generated PTA logo, and the logos shown beside the
+   name. Admins only. *@
 @using SiteEngine.Entities
 @using WebApp.Services
 @inject SiteAdminService SiteAdminService
+@inject IJSRuntime JS
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6 card-title">Your name at the top</h2>
+        <p class="text-muted small">
+            The name shrinks to fit on one line. If it's too long for that, put it on two
+            lines and choose where the second starts. The previews show what visitors see.
+        </p>
+
+        <fieldset class="name-lines">
+            <legend class="visually-hidden">How the name reads</legend>
+            @foreach (var option in NameOptions)
+            {
+                <label class="name-line-option @(Chosen == option.BreakAfter ? "chosen" : null)">
+                    <input type="radio" name="name-break" class="form-check-input"
+                           checked="@(Chosen == option.BreakAfter)"
+                           @onchange="() => SaveBreakAsync(option.BreakAfter)" />
+                    <span>
+                        <span class="name-line-kind">@(option.BreakAfter is null ? "One line" : "Two lines")</span>
+                        @foreach (var line in option.Lines)
+                        {
+                            <span class="name-line-text">@line</span>
+                        }
+                    </span>
+                </label>
+            }
+        </fieldset>
+
+        @if (_cutLines > 0)
+        {
+            <div class="alert alert-warning small py-2 mt-3 mb-0">
+                The name is cut short (&hellip;) in a preview below.
+                @(Chosen is null ? "Try two lines." : "Try another place for the second line.")
+            </div>
+        }
+
+        <div class="name-previews mt-3" @ref="_previews">
+            <div>
+                <p class="small fw-bold mb-1">On a laptop</p>
+                <div class="name-preview name-preview-laptop"><Masthead Site="Site" Preview /></div>
+            </div>
+            <div>
+                <p class="small fw-bold mb-1">On a phone</p>
+                <div class="name-preview name-preview-phone"><Masthead Site="Site" Preview /></div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="card shadow-sm mb-4">
     <div class="card-body">
@@ -50,6 +101,46 @@
 
 @code {
     [Parameter, EditorRequired] public Site Site { get; set; } = null!;
+
+    private record NameOption(int? BreakAfter, IReadOnlyList<string> Lines);
+
+    // One line, then each place the second line could start.
+    private IEnumerable<NameOption> NameOptions
+    {
+        get
+        {
+            var words = Site.SiteName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            yield return new(null, [Site.SiteName]);
+            for (var n = 1; n < words.Length; n++)
+                yield return new(n, [string.Join(' ', words[..n]), string.Join(' ', words[n..])]);
+        }
+    }
+
+    // What the masthead shows now: a break that no longer fits the name is one line.
+    private int? Chosen => Site.NameLines().Count > 1 ? Site.NameBreakAfter : null;
+
+    private ElementReference _previews;
+    private int _cutLines;
+
+    private async Task SaveBreakAsync(int? breakAfter)
+    {
+        var result = await SiteAdminService.UpdateNameBreakAsync(Site.Id, breakAfter);
+        if (result.Success)
+            Site.NameBreakAfter = result.Site!.NameBreakAfter;
+    }
+
+    // Measured in the browser after each change: does a preview cut the name short?
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        int cut;
+        try { cut = await JS.InvokeAsync<int>("cpMasthead.cutLines", _previews); }
+        catch (JSException) { return; }
+        if (cut != _cutLines)
+        {
+            _cutLines = cut;
+            StateHasChanged();
+        }
+    }
 
     private bool _generating;
     private string? _generateError;

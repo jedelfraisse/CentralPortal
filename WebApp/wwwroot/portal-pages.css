@@ -6,7 +6,8 @@
    don't opt in are untouched. Loaded once from App.razor.
 -------------------------------------------------- */
 
-.cp-page {
+.cp-page,
+.cp-band {
     --cp-navy: #003366;
     --cp-navy-dark: #002447;
     --cp-yellow: #FFCC00;
@@ -15,7 +16,9 @@
     --cp-ground: #F6F8FB;
     --cp-line: #E1E7EF;
     --cp-tint: #EAF1FA;
+}
 
+.cp-page {
     display: flex;
     flex-direction: column;
     gap: 28px;
@@ -25,29 +28,119 @@
 
 .cp-page h1, .cp-page h2, .cp-page h3, .cp-page h4, .cp-page h5 { font-family: inherit; font-weight: 800; }
 
-/* ---------- Header band (PageHero) ---------- */
-.cp-hero {
-    position: relative;
+/* ---------- Title band (Shared/PageHero.razor) ----------
+   Every page's title, on the portal and on group sites, drawn by the layout
+   right under the menu. Light, so the top doesn't get crowded: a pale tint
+   with a thin accent line along its top, never a second dark stripe. Short:
+   the title and a line (a little more on portal pages with a longer
+   subtitle). Group sites tint it from their own accent color; the portal
+   uses its navy. */
+.cp-band {
+    --band-accent: var(--accent-color, #2E86AB);
+    --band-ink: var(--footer-color-1, #1F3A5F);
+    background: #EEF4F8;
+    background: color-mix(in srgb, var(--band-accent) 9%, #fff);
+    border-top: 3px solid var(--band-accent);
+    border-bottom: 1px solid color-mix(in srgb, var(--band-accent) 18%, #fff);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--cp-ink);
+}
+
+.cp-ground .cp-band {
+    --band-accent: var(--cp-navy);
+    --band-ink: var(--cp-navy);
+    background: var(--cp-tint);
+}
+
+.cp-band-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+}
+
+/* A group's site: the same width as its page body (OrganizationLayout). */
+.local-shell .cp-band-inner {
+    max-width: 1200px;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+}
+
+.cp-band-text { min-width: 0; flex: 1 1 auto; }
+.cp-band-identity { display: flex; gap: 16px; align-items: center; }
+.cp-band-identity .cp-badge-lg { flex-basis: 56px; width: 56px; height: 56px; font-size: 20px; border-radius: 14px; }
+.cp-band-words { min-width: 0; }
+
+.cp-band h1 {
+    margin: 0;
+    font-family: inherit;
+    font-size: clamp(22px, 2.6vw, 28px);
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--band-ink);
+}
+
+.cp-band-eyebrow {
+    margin: 0 0 2px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cp-muted);
+}
+
+.cp-band-back {
+    color: var(--band-ink);
+    text-decoration: none;
+}
+.cp-band-back:hover, .cp-band-back:focus-visible { text-decoration: underline; }
+
+.cp-band-sub {
+    max-width: 80ch;
+    margin: 2px 0 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--cp-muted);
+}
+.cp-band-sub a { color: var(--band-ink); font-weight: 700; }
+
+/* Group sites keep it to one line; portal pages let a longer one wrap. */
+.local-shell .cp-band-sub {
+    white-space: nowrap;
     overflow: hidden;
-    background: var(--cp-navy);
-    color: #FFFFFF;
-    border-radius: 24px;
-    padding: 40px 36px;
+    text-overflow: ellipsis;
+}
+
+.cp-band-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cp-band .cp-btn { min-height: 40px; padding: 7px 16px; font-size: 15px; }
+
+/* Buttons made for the band, in the site's own darkest color. */
+.cp-band-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 7px 16px;
+    border: 2px solid var(--band-ink);
+    border-radius: 12px;
+    background: var(--band-ink);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.cp-band-btn:hover, .cp-band-btn:focus-visible { filter: brightness(1.15); color: #fff; }
+.cp-band-btn-outline { background: #fff; color: var(--band-ink); }
+.cp-band-btn-outline:hover, .cp-band-btn-outline:focus-visible { filter: none; background: var(--band-ink); color: #fff; }
+
+/* Phones: on a group's site, the title only (and the way back). */
+@media (max-width: 599px) {
+    .cp-band-inner { padding-top: 10px; padding-bottom: 10px; }
+    .local-shell .cp-band-inner { padding-left: 1rem; padding-right: 1rem; }
+    .local-shell .cp-band-sub { display: none; }
 }
 
 .cp-hero-ring { position: absolute; right: -100px; top: -120px; opacity: .16; pointer-events: none; }
-
-.cp-hero-inner { position: relative; }
-
-.cp-hero-back {
-    display: inline-block;
-    margin-bottom: 14px;
-    font-size: 14px;
-    font-weight: 700;
-    color: rgba(255, 255, 255, .85);
-    text-decoration: none;
-}
-.cp-hero-back:hover { color: #FFFFFF; text-decoration: underline; }
 
 .cp-eyebrow {
     margin: 0 0 8px;
@@ -57,19 +150,6 @@
     text-transform: uppercase;
     color: var(--cp-yellow);
 }
-
-.cp-hero h1 {
-    margin: 0 0 10px;
-    font-size: clamp(30px, 5vw, 44px);
-    font-weight: 800;
-    letter-spacing: -.01em;
-    line-height: 1.1;
-}
-
-.cp-hero-sub { margin: 0; font-size: 18px; line-height: 1.6; color: rgba(255, 255, 255, .88); }
-.cp-hero-sub a { color: #FFFFFF; font-weight: 700; }
-
-.cp-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
 /* ---------- Buttons (match the home page) ---------- */
 .cp-btn {
@@ -398,6 +478,10 @@ a.cp-card:hover, a.cp-card:focus-visible { color: var(--cp-ink); box-shadow: 0 8
     .account-bar-inner { padding: 6px 1rem; }
     .account-bar-label, .account-bar-role { display: none; }
 }
+/* On a group's site it's a slim line at the very top, above the masthead,
+   so nothing sits between the menu and the page's title band. */
+.local-shell .account-bar { font-size: 13px; }
+.local-shell .account-bar-inner { min-height: 32px; padding-top: 3px; padding-bottom: 3px; }
 
 /* ---------- Graceful publish (md/PublishPlan.md) ---------- */
 /* Update countdown banner: fixed, so it never shifts the layout. */

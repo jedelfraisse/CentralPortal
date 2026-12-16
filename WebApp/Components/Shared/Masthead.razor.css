@@ -1,0 +1,105 @@
+/* The masthead sizes itself to its own width (container queries, cqi), not
+   the window's, so Site admin → Branding's preview boxes show exactly what a
+   laptop or a phone shows. */
+.masthead-frame {
+    container-type: inline-size;
+    background: #fff;
+}
+
+.page-header {
+    display: grid;
+    /* The middle may shrink, so a long name shrinks rather than overflowing. */
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    color: #111;
+}
+
+.brand-block {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: clamp(0.75rem, 4cqi, 3.5rem);
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.brand-block:focus-visible {
+    outline: 3px solid var(--accent-color, #2E86AB);
+    outline-offset: 4px;
+    border-radius: 6px;
+}
+
+/* Masthead logo row (PTA logo, school crest, partner logo): one shared
+   height so they read as a set, each scaled to keep its shape. */
+.masthead-logo {
+    height: 84px;
+    max-width: 260px;
+    width: auto;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+/* Whose site this is, always, between the logos: on one line ("Bayside
+   Middle School PTA"), or on the two lines the group chose. Each line
+   shrinks to fit; only a line too long even then is cut short with "…" (the
+   full name is its tooltip, and Branding warns about it). */
+.unit-site-name {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    text-align: center;
+    font-size: clamp(1rem, 2.2cqi, 1.6rem);
+    font-weight: 700;
+    /* The darkest theme color: a site's primary color can be white. */
+    color: var(--footer-color-1, #1F3A5F);
+    line-height: 1.2;
+}
+
+.unit-site-name-line {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@container (max-width: 899px) {
+    .masthead-logo {
+        height: 64px;
+    }
+}
+
+/* Phones: the logos on one row, the name under them. */
+@container (max-width: 599px) {
+    .page-header {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        padding: 0.75rem 1rem;
+    }
+
+    .unit-header-spacer {
+        display: none;
+    }
+
+    .masthead-logo {
+        height: 52px;
+        max-width: 28cqi;
+    }
+
+    .brand-block {
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        max-width: 100%;
+    }
+
+    .unit-site-name {
+        order: 1;
+        flex-basis: 100%;
+        max-width: 100%;
+        font-size: clamp(0.95rem, 4.8cqi, 1.15rem);
+    }
+}

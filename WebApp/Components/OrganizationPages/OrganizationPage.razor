@@ -1,6 +1,6 @@
 @* Purpose: the shared frame for the standard pages every organization site
    has (News, Calendar, Get Involved, Good to Know, About Us, Contact,
-   Members; the menu is OrganizationLayout.MenuItemsFor). It draws the page's header band and,
+   Members; the menu is OrganizationLayout.MenuItemsFor). It draws the page's title band (PageHero) and,
    until a page's real content is built, the "what you'll find here" cards
    from Planned, so a visitor still learns what the page is for. On the
    Central Portal site itself these pages don't apply, so it points to the
@@ -23,21 +23,11 @@
     }
     else
     {
-        @* A slim band like the home page's: the masthead already says whose site this is. *@
-        <section class="op-hero">
-            <div>
-                @if (Back is { } back)
-                {
-                    <a class="op-back" href="@back.Href">&larr; @back.Text</a>
-                }
-                <h1>@Title</h1>
-                @if (!string.IsNullOrWhiteSpace(Subtitle))
-                {
-                    <p class="op-lead">@Subtitle</p>
-                }
-            </div>
+        @* The title band, drawn by the layout right under the menu. *@
+        <PageHero Title="@Title" BackHref="@Back?.Href" BackText="@(Back?.Text ?? "Back")"
+                  Subtitle="@(string.IsNullOrWhiteSpace(Subtitle) ? null : (RenderFragment)(b => b.AddContent(0, Subtitle)))">
             @Actions
-        </section>
+        </PageHero>
 
         @ChildContent
 

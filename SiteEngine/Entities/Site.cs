@@ -24,6 +24,21 @@ public class Site
 
 	public string SiteName { get; set; } = string.Empty;
 
+	// How the name reads in the masthead: null is one line (shrinking to
+	// fit), N puts its first N words on the first line and the rest on a
+	// second. Chosen on Site admin → Branding, which previews it. A value
+	// that no longer fits the name (renamed shorter) means one line.
+	public int? NameBreakAfter { get; set; }
+
+	// The masthead's lines, from NameBreakAfter.
+	public IReadOnlyList<string> NameLines()
+	{
+		var words = SiteName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		return NameBreakAfter is int n && n > 0 && n < words.Length
+			? [string.Join(' ', words[..n]), string.Join(' ', words[n..])]
+			: [SiteName];
+	}
+
 	// This site's generated PTA-style masthead logo (site name + tagline
 	// baked into a PNG by PtaLogoGenerationService) — never hand-uploaded.
 	// Null until first generated; SiteLayoutBase/*Layout.razor generate and

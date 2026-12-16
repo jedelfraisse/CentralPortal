@@ -15,7 +15,7 @@ using Privacy = WebApp.Components.PortalPages.Privacy.Index;
 namespace CentralPortal.Tests.Components;
 
 // The supporting portal pages restyled to match the home page: each opens
-// with the navy header band and keeps its real content.
+// with the title band (PageHero) and keeps its real content.
 public class PortalPagesTests : Bunit.TestContext, IDisposable
 {
 	private readonly TestDb _db = new();
@@ -35,6 +35,25 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Services.AddSingleton(_toolListings);
 	}
 
+	// A page as its layout shows it: the title band (PageHero) is drawn in
+	// the layout's "page-band" outlet, so render one beside the page. One
+	// outlet at a time: a second render replaces the first.
+	private IRenderedFragment RenderPage<TPage>(params (string Name, object? Value)[] parameters)
+		where TPage : Microsoft.AspNetCore.Components.IComponent
+	{
+		DisposeComponents();
+		return Render(b =>
+		{
+			b.OpenComponent<Microsoft.AspNetCore.Components.Sections.SectionOutlet>(0);
+			b.AddAttribute(1, "SectionName", WebApp.Components.Shared.PageHero.SectionName);
+			b.CloseComponent();
+			b.OpenComponent<TPage>(2);
+			foreach (var (name, value) in parameters)
+				b.AddAttribute(3, name, value);
+			b.CloseComponent();
+		});
+	}
+
 	void IDisposable.Dispose()
 	{
 		Dispose();
@@ -44,7 +63,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 	[Fact]
 	public void Young_members_page_states_the_protections()
 	{
-		var cut = RenderComponent<YoungMembers>();
+		var cut = RenderPage<YoungMembers>();
 
 		Assert.Contains("Young members", cut.Find("h1").TextContent);
 		var promises = cut.FindAll(".cp-card h3").Select(h => h.TextContent).ToList();
@@ -57,7 +76,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 	[Fact]
 	public void Privacy_page_names_who_runs_it_and_how_to_ask()
 	{
-		var cut = RenderComponent<Privacy>();
+		var cut = RenderPage<Privacy>();
 
 		Assert.Contains("Jonathan Delfraisse", cut.Markup);
 		Assert.Contains("MochaHost", cut.Markup);
@@ -68,7 +87,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 	[Fact]
 	public void Pricing_page_says_listing_and_websites_are_free()
 	{
-		var cut = RenderComponent<Pricing>();
+		var cut = RenderPage<Pricing>();
 
 		var cards = cut.FindAll(".cp-card h3").Select(h => h.TextContent).ToList();
 		Assert.Contains("Directory listing: free", cards);
@@ -80,9 +99,9 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 	[Fact]
 	public void Tools_page_lists_planned_tools()
 	{
-		var cut = RenderComponent<Tools>();
+		var cut = RenderPage<Tools>();
 
-		Assert.NotNull(cut.Find(".cp-hero"));
+		Assert.NotNull(cut.Find(".cp-band"));
 		Assert.Contains("GiveBacks Membership Import Tool", cut.Markup);
 		Assert.Contains("EventHub", cut.Markup);
 		Assert.NotNull(cut.Find("a.cp-card[href='/tools/eventhub']"));
@@ -103,7 +122,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		_db.AddOrganization("Bayside Middle PTA", pta, identifier: "bayside");
 		_db.AddOrganization("Hidden PTA", pta, OrganizationVisibility.Private);
 
-		var cut = RenderComponent<Directory>();
+		var cut = RenderPage<Directory>();
 
 		var card = Assert.Single(cut.FindAll("a.cp-community"));
 		Assert.Contains("Bayside Middle PTA", card.TextContent);
@@ -119,7 +138,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		_db.AddOrganization("Bayside Middle PTA", pta);
 		_db.AddOrganization("Bayside Band Boosters", boosters);
 
-		var cut = RenderComponent<Directory>();
+		var cut = RenderPage<Directory>();
 		Assert.Equal(2, cut.FindAll("a.cp-community").Count);
 
 		cut.FindAll("button.cp-chip").Single(b => b.TextContent == "Booster Club").Click();
@@ -138,7 +157,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
 			.NavigateTo($"/unit-sites?type={boosters.TypeId}");
 
-		var cut = RenderComponent<Directory>();
+		var cut = RenderPage<Directory>();
 
 		var card = Assert.Single(cut.FindAll("a.cp-community"));
 		Assert.Contains("Bayside Band Boosters", card.TextContent);
@@ -154,7 +173,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		_db.AddOrganization("Tallwood PTA", pta);
 		_db.AddOrganization("Hidden PTA", pta, OrganizationVisibility.Private);
 
-		var cut = RenderComponent<OrganizationTypes>();
+		var cut = RenderPage<OrganizationTypes>();
 
 		var rows = cut.FindAll("article.cp-type");
 		Assert.Equal(2, rows.Count);
@@ -175,10 +194,10 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		var pta = _db.AddOrganizationType("PTA");
 		_db.AddOrganization("Bayside Middle PTA", pta, identifier: "bayside");
 
-		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "bayside"));
+		var cut = RenderPage<Details>(("Identifier", "bayside"));
 
-		Assert.Contains("Bayside Middle PTA", cut.Find(".cp-hero h1").TextContent);
-		Assert.Equal("/unit-sites", cut.Find(".cp-hero-back").GetAttribute("href"));
+		Assert.Contains("Bayside Middle PTA", cut.Find(".cp-band h1").TextContent);
+		Assert.Equal("/unit-sites", cut.Find(".cp-band-back").GetAttribute("href"));
 	}
 
 	[Fact]
@@ -187,7 +206,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		var pta = _db.AddOrganizationType("PTA");
 		_db.AddOrganization("Hidden PTA", pta, OrganizationVisibility.Private, identifier: "hidden");
 
-		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "hidden"));
+		var cut = RenderPage<Details>(("Identifier", "hidden"));
 
 		Assert.Contains("We couldn't find that community", cut.Markup);
 		Assert.DoesNotContain("Hidden PTA", cut.Markup);
@@ -211,9 +230,9 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		var school = _db.AddOrganization("Bayside Middle PTA", pta, identifier: "bayside");
 		Update<Organization>(school.Id, o => { o.ParentOrganizationId = council.Id; o.ExternalUrl = "https://bayside.example.org/"; });
 
-		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "bayside"));
+		var cut = RenderPage<Details>(("Identifier", "bayside"));
 
-		var hero = cut.Find(".cp-hero");
+		var hero = cut.Find(".cp-band");
 		Assert.DoesNotContain("Virginia Beach Council", hero.TextContent);
 		Assert.Empty(hero.QuerySelectorAll(".cp-btn"));
 
@@ -229,7 +248,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		var pta = _db.AddOrganizationType("PTA");
 		_db.AddOrganization("Bayside Middle PTA", pta, identifier: "bayside");
 
-		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "bayside"));
+		var cut = RenderPage<Details>(("Identifier", "bayside"));
 
 		var details = cut.Find(".cp-profile-side");
 		Assert.DoesNotContain("Website", details.TextContent);
@@ -247,7 +266,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		var org = _db.AddOrganization("Bayside Middle PTA", pta, identifier: "bayside");
 		Update<Organization>(org.Id, o => o.Description = "Supporting Bayside Middle families.");
 
-		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "bayside"));
+		var cut = RenderPage<Details>(("Identifier", "bayside"));
 
 		var profile = cut.Find(".cp-profile");
 		Assert.Equal("cp-profile-main", profile.FirstElementChild!.ClassName);
@@ -264,11 +283,11 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Update<Site>(site.Id, s => { s.Hostname = "luxford"; s.SiteStatus = SiteStatus.Pending; });
 		Update<Organization>(org.Id, o => o.SiteId = site.Id);
 
-		var pending = RenderComponent<Details>(p => p.Add(x => x.Identifier, "00014541"));
+		var pending = RenderPage<Details>(("Identifier", "00014541"));
 		Assert.DoesNotContain("Website", pending.Find(".cp-profile-side").TextContent);
 
 		Update<Site>(site.Id, s => s.SiteStatus = SiteStatus.Active);
-		var live = RenderComponent<Details>(p => p.Add(x => x.Identifier, "00014541"));
+		var live = RenderPage<Details>(("Identifier", "00014541"));
 		Assert.Contains("Website", live.Find(".cp-profile-side").TextContent);
 	}
 
@@ -281,7 +300,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Update<Organization>(org.Id, o => o.SiteId = site.Id);
 		var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
 
-		RenderComponent<WebApp.Components.PortalPages.UnitSites.Details>(p => p.Add(x => x.PtaId, site.PtaId));
+		RenderPage<WebApp.Components.PortalPages.UnitSites.Details>(("PtaId", site.PtaId));
 
 		Assert.EndsWith("/communities/00014541", nav.Uri);
 	}
@@ -293,7 +312,7 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Update<OrganizationType>(pta.TypeId, t => { t.IdentifierRequirement = IdentifierRequirement.Required; t.IdentifierLabel = "PTA ID"; });
 		_db.AddOrganization("Bayside Middle PTA", pta, identifier: "00123456");
 
-		var cut = RenderComponent<Details>(p => p.Add(x => x.Identifier, "00123456"));
+		var cut = RenderPage<Details>(("Identifier", "00123456"));
 
 		var details = cut.Find(".cp-profile-side").TextContent;
 		Assert.Contains("PTA ID", details);
