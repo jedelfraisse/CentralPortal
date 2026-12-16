@@ -20,8 +20,20 @@ as a switch on a group's Tools tab. It declares its actions like any tool:
 - `Website.PostContent` (Officer): post the newsletter, deadlines and calendar
   dates on Site admin's **Updates** tab (`/admin/content`). Anyone holding it
   sees **Post an update** in the account bar on the group's site.
-- `Website.EditPages` (Admin): change the website's menu and its pages on Site
-  admin's **Menu & pages** tab (`/admin?tab=pages`, `/admin/pages/...`).
+- `Website.EditHomeBoxes` (Officer): add and change the home page's boxes on
+  Site admin's **Menu & pages** tab.
+- `Website.EditPages` (Admin): add and change every page of every section
+  (`/admin?tab=pages`, `/admin/pages/...`).
+- `Website.EditMenu` (Admin): add, rename, hide, order and delete the menu's
+  sections, and pick each section's **Also edited by** roles.
+
+**Also edited by** (`SiteSection.EditorRoles`) lets a section's pages be
+edited by people in chosen roles, without `Website.EditPages`: tick a
+"Volunteer coordinator" role on Get Involved and they can change Get
+Involved's pages and no others. The roles are data, picked per section; the
+code only checks whether the person holds one of them (`WebsiteRights`). Only
+sections of pages (and Members) have it; built-in ones (News, Calendar,
+Contact) have no pages to edit.
 
 ## Roles
 

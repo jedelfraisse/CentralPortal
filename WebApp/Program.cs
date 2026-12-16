@@ -115,6 +115,7 @@ builder.Services.AddScoped<SiteAdminService>();
 builder.Services.AddScoped<SiteContentService>();
 builder.Services.AddScoped<SiteMenuService>();
 builder.Services.AddScoped<TypeHomeBoxService>();
+builder.Services.AddScoped<WebsiteRightsService>();
 builder.Services.AddSingleton<SiteAddresses>();
 builder.Services.AddScoped<OrganizationService>();
 builder.Services.AddScoped<FastInfoService>();

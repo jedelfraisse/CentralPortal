@@ -1,12 +1,15 @@
 @* Site admin's Menu & pages tab: the website's menu in order (Home first,
    always), each section's pages, and + Add section / + Add page. Built-in
    sections (News, Calendar, Contact, Members) can be renamed, moved and
-   hidden but not deleted; Members always shows, to members. Shown to anyone
-   with the Website's EditPages action (md/Roles.md). *@
+   hidden but not deleted; Members always shows, to members. Each part shows
+   to who may change it (WebsiteRights): the boxes with EditHomeBoxes, the
+   menu itself with EditMenu, a section's pages with EditPages or one of its
+   "Also edited by" roles. *@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject SiteMenuService Menu
+@inject RoleService Roles
 
 @if (Saved == "page")
 {
@@ -18,6 +21,8 @@ else if (Saved == "page-deleted")
 }
 
 @* ---------- The home page's boxes ---------- *@
+@if (Rights.EditHomeBoxes)
+{
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <div>
         <h3 class="h6 mb-0">Home page boxes</h3>
@@ -59,34 +64,47 @@ else
         }
     </div>
 }
+}
 
+@if (Rights.EditMenu || Shown.Any())
+{
 @* ---------- The menu ---------- *@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <div>
-        <h3 class="h6 mb-0">Menu</h3>
-        <p class="text-muted small mb-0">In menu order. Home always comes first.</p>
+        <h3 class="h6 mb-0">@(Rights.EditMenu ? "Menu" : "Your sections")</h3>
+        <p class="text-muted small mb-0">@(Rights.EditMenu ? "In menu order. Home always comes first." : "The sections whose pages you can add and change.")</p>
     </div>
-    <button type="button" class="btn btn-primary btn-sm" id="section-add" @onclick="() => Open(null)">
+    @if (Rights.EditMenu)
+    {
+        <button type="button" class="btn btn-primary btn-sm" id="section-add" @onclick="() => Open(null)">
         <i class="fa-solid fa-plus me-1"></i>Add section
     </button>
+    }
 </div>
 
 <div class="list-group mb-3">
+    @if (Rights.EditMenu)
+    {
     <div class="list-group-item d-flex align-items-center gap-2">
         <strong>Home</strong>
         <span class="small text-muted">/</span>
     </div>
-    @for (var i = 0; i < _sections.Count; i++)
+    }
+    @foreach (var s in Shown)
     {
-        var s = _sections[i];
+        var i = _sections.IndexOf(s);
         var first = i == 0;
         var last = i == _sections.Count - 1;
+        var canPages = Rights.CanEditPagesIn(s);
         <div class="list-group-item">
             <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (Rights.EditMenu)
+                {
                 <div class="btn-group btn-group-sm" role="group" aria-label="Move @s.Title">
                     <button type="button" class="btn btn-outline-secondary" disabled="@first" title="Move up" aria-label="Move @s.Title up" @onclick="() => MoveSectionAsync(s, true)">&uarr;</button>
                     <button type="button" class="btn btn-outline-secondary" disabled="@last" title="Move down" aria-label="Move @s.Title down" @onclick="() => MoveSectionAsync(s, false)">&darr;</button>
                 </div>
+                }
                 <strong class="@(s.ShowInMenu ? "" : "text-muted")">@s.Title</strong>
                 <a class="small" href="@SiteMenuService.HrefOf(s)">@SiteMenuService.HrefOf(s)</a>
                 @if (KindText(s.Kind) is { } kind)
@@ -98,11 +116,14 @@ else
                     <span class="badge text-bg-secondary">Hidden</span>
                 }
                 <span class="ms-auto d-flex gap-1">
-                    @if (SiteMenuService.HoldsPages(s.Kind))
+                    @if (canPages)
                     {
                         <a class="btn btn-sm btn-outline-primary" href="/admin/pages/new?section=@s.Id">+ Add page</a>
                     }
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Open(s)">Edit</button>
+                    @if (Rights.EditMenu)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Open(s)">Edit</button>
+                    }
                 </span>
             </div>
             @if (SiteMenuService.HoldsPages(s.Kind))
@@ -120,11 +141,18 @@ else
                             var pFirst = j == 0;
                             var pLast = j == s.Pages.Count - 1;
                             <li class="d-flex align-items-center gap-2 py-1">
-                                <div class="btn-group btn-group-sm" role="group" aria-label="Move @p.Title">
+                                @if (canPages)
+                                {
+                                    <div class="btn-group btn-group-sm" role="group" aria-label="Move @p.Title">
                                     <button type="button" class="btn btn-link btn-sm p-0 px-1" disabled="@pFirst" aria-label="Move @p.Title up" @onclick="() => MovePageAsync(p, true)">&uarr;</button>
                                     <button type="button" class="btn btn-link btn-sm p-0 px-1" disabled="@pLast" aria-label="Move @p.Title down" @onclick="() => MovePageAsync(p, false)">&darr;</button>
                                 </div>
-                                <a href="/admin/pages/@p.Id">@p.Title</a>
+                                    <a href="/admin/pages/@p.Id">@p.Title</a>
+                                }
+                                else
+                                {
+                                    <span>@p.Title</span>
+                                }
                                 @if (p.Visibility == ContentVisibility.Members && s.Kind != SectionKind.Members)
                                 {
                                     <span class="badge text-bg-light border">Members only</span>
@@ -138,7 +166,11 @@ else
         </div>
     }
 </div>
+@if (Rights.EditMenu)
+{
 <p class="form-text">Hidden sections stay at their address but leave the menu. Members shows only to signed-in members.</p>
+}
+}
 
 @if (_choosingBox && _home is not null)
 {
@@ -203,6 +235,22 @@ else
                     <label class="form-check-label" for="section-shown">Show in the menu</label>
                 </div>
             }
+            @if ((_editingKind is null or SectionKind.Pages or SectionKind.Members) && _roleChoices.Count > 0)
+            {
+                <fieldset class="mt-3">
+                    <legend class="form-label fw-semibold fs-6 mb-1">Also edited by</legend>
+                    <div class="form-text mt-0 mb-2">People in these roles can add and change this section's pages, and no others. Admins can edit every page.</div>
+                    @foreach (var (roleId, roleName) in _roleChoices)
+                    {
+                        var id = roleId;
+                        <div class="form-check">
+                            <input id="ed-@id" class="form-check-input" type="checkbox" checked="@_form.EditorRoleIds.Contains(id)"
+                                   @onchange="e => ToggleEditor(id, e.Value is true)" />
+                            <label class="form-check-label" for="ed-@id">@roleName</label>
+                        </div>
+                    }
+                </fieldset>
+            }
             @if (_editingKind == SectionKind.Pages)
             {
                 <hr />
@@ -227,6 +275,9 @@ else
 @code {
     [Parameter, EditorRequired] public Guid SiteId { get; set; }
 
+    // What this person may change here (WebsiteRights).
+    [Parameter, EditorRequired] public WebsiteRights Rights { get; set; } = WebsiteRights.None;
+
     // ?saved= from the page editor: "page" or "page-deleted".
     [Parameter] public string? Saved { get; set; }
 
@@ -236,9 +287,23 @@ else
         public string Title { get; set; } = string.Empty;
         public string? Intro { get; set; }
         public bool ShowInMenu { get; set; } = true;
+        public HashSet<Guid> EditorRoleIds { get; set; } = [];
     }
 
     private List<SiteSection> _sections = [];
+    private List<(Guid Id, string Name)> _roleChoices = [];
+
+    // The sections this person may see here: all of them with EditMenu, else
+    // the ones whose pages they may edit.
+    private IEnumerable<SiteSection> Shown => Rights.EditMenu ? _sections : _sections.Where(Rights.CanEditPagesIn);
+
+    private void ToggleEditor(Guid id, bool on)
+    {
+        if (on)
+            _form.EditorRoleIds.Add(id);
+        else
+            _form.EditorRoleIds.Remove(id);
+    }
     private SiteSection? _home;
     private List<TypeHomeBox> _suggestions = [];
     private bool _choosingBox;
@@ -258,6 +323,11 @@ else
         _home = all.FirstOrDefault(s => s.Kind == SectionKind.Home);
         _sections = all.Where(s => s.Kind != SectionKind.Home).ToList();
         _suggestions = await Menu.SuggestedBoxesAsync(SiteId);
+
+        // The group's roles for "Also edited by": its type's premade ones, then its own.
+        if (Rights.EditMenu && Rights.OrganizationId is { } orgId && _roleChoices.Count == 0
+            && await Roles.GetOrganizationRolesAsync(orgId) is { } roles)
+            _roleChoices = roles.Premade.Select(r => (r.Id, r.Name)).Concat(roles.Own.Select(r => (r.Id, r.Name))).ToList();
     }
 
     // What a built-in section is, beside its name.
@@ -274,7 +344,7 @@ else
     {
         _form = s is null
             ? new SectionForm()
-            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu };
+            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu, EditorRoleIds = s.EditorRoleIds().ToHashSet() };
         _editingKind = s?.Kind;
         _editingTitle = s?.Title ?? string.Empty;
         _editingPageCount = s?.Pages.Count ?? 0;
@@ -295,6 +365,7 @@ else
             var result = await Menu.SaveSectionAsync(SiteId, new SiteSectionEdit
             {
                 Id = _form.Id, Title = _form.Title, Intro = _form.Intro, ShowInMenu = _form.ShowInMenu,
+                EditorRoleIds = _form.EditorRoleIds,
             });
             if (!result.Success)
             {

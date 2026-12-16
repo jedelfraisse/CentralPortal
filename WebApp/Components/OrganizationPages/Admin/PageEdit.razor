@@ -12,7 +12,7 @@
 @using SiteEngine.Enums
 @using SiteEngine.Tools
 @using WebApp.Services
-@inject IToolAccess ToolAccess
+@inject WebsiteRightsService RightsService
 @inject SiteContext SiteContext
 @inject SiteMenuService Menu
 @inject FileUploadService Uploads
@@ -24,13 +24,13 @@
 <div class="container py-4" style="max-width: 820px;">
     <p class="small mb-2"><a href="/admin?tab=pages">← Menu &amp; pages</a></p>
 
-    @if (_access is null)
+    @if (!_loaded)
     {
         <p class="text-muted">Loading…</p>
     }
-    else if (!_access.Has(WebsiteManifest.Keys.EditPages) || _siteId is null)
+    else if (!_allowed)
     {
-        <p class="text-muted">Editing the website's pages is for this group's admins.</p>
+        <p class="text-muted">You can't edit this. The website's pages are edited by the group's admins, and each section's pages also by the roles it names.</p>
     }
     else if (_missing)
     {
@@ -175,7 +175,7 @@
     [SupplyParameterFromQuery(Name = "section")] public Guid? SectionQuery { get; set; }
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    private ToolAccessResult? _access;
+    private bool _loaded, _allowed;
     private Guid? _siteId;
     private List<SiteSection> _sections = [];
     private bool _isNew, _missing, _busy, _confirmDelete, _preview, _uploading;
@@ -218,22 +218,40 @@
     protected override async Task OnInitializedAsync()
     {
         _today = SchoolClock.Today();
-        _access = await ToolAccess.ForCurrentSiteAsync(WebsiteManifest.Name);
         await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
         _siteId = SiteContext.CurrentSite?.Id;
-        if (_siteId is not { } siteId || !_access.Has(WebsiteManifest.Keys.EditPages))
-            return;
+        try
+        {
+            await LoadAsync();
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
 
-        _sections = (await Menu.ListForEditingAsync(siteId)).Where(s => SiteMenuService.HoldsPages(s.Kind)).ToList();
+    // Only the sections this person may edit pages in (WebsiteRights).
+    private async Task LoadAsync()
+    {
+        if (_siteId is not { } siteId)
+            return;
+        var rights = await RightsService.ForCurrentSiteAsync();
+        _sections = (await Menu.ListForEditingAsync(siteId)).Where(rights.CanEditPagesIn).ToList();
+        if (_sections.Count == 0)
+            return;
 
         if (Id is { } id)
         {
             var page = await Menu.GetPageAsync(siteId, id);
             if (page is null)
             {
+                _allowed = true;
                 _missing = true;
                 return;
             }
+            if (!_sections.Any(s => s.Id == page.SectionId))
+                return;
+            _allowed = true;
             _form = new Form
             {
                 SectionId = page.SectionId, Title = page.Title, Summary = page.Summary, Body = page.Body,
@@ -246,11 +264,17 @@
         }
 
         _isNew = true;
-        var section = _sections.FirstOrDefault(s => s.Id == SectionQuery) ?? _sections.FirstOrDefault();
-        _form = new Form { SectionId = section?.Id ?? Guid.Empty, LastReviewedOn = _today };
+        // The section asked for, if they may edit it; else their first section of pages.
+        var section = SectionQuery is { } wanted
+            ? _sections.FirstOrDefault(s => s.Id == wanted)
+            : _sections.FirstOrDefault(s => s.Kind != SectionKind.Home);
+        if (section is null)
+            return;
+        _allowed = true;
+        _form = new Form { SectionId = section.Id, LastReviewedOn = _today };
 
         // One of the type's suggested boxes: its title, and its example as a guide.
-        if (section?.Kind == SectionKind.Home && !string.IsNullOrWhiteSpace(SuggestionQuery)
+        if (section.Kind == SectionKind.Home && !string.IsNullOrWhiteSpace(SuggestionQuery)
             && (await Menu.SuggestedBoxesAsync(siteId)).FirstOrDefault(b => b.Key == SuggestionQuery) is { } suggestion)
         {
             _key = suggestion.Key;
@@ -291,7 +315,7 @@
 
     private async Task SaveAsync()
     {
-        if (_siteId is not { } siteId || _busy)
+        if (_siteId is not { } siteId || _busy || !_sections.Any(s => s.Id == _form.SectionId))
             return;
         _busy = true;
         _error = null;

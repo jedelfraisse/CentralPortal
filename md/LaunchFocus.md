@@ -126,7 +126,9 @@ Tips for Success, Visitors, FAQ. Each becomes a page in Good to Know.
   sections can be renamed, moved and hidden but not deleted. A new section's
   address comes from its name and can never take one the app uses
   (`SiteAddresses` reads every `@page` route); renaming keeps the address.
-- **Who:** `Website.EditPages` (admins by default) for the menu and pages;
+- **Who:** `Website.EditMenu` and `Website.EditPages` (admins by default) for
+  the menu and every page; `Website.EditHomeBoxes` (officers) for the home
+  page boxes; a section's **Also edited by** roles for just its pages;
   `Website.PostContent` (officers) for posts. Site admin is tabs now
   (Updates, Menu & pages, Branding, Tools), each shown to who can use it.
 - **Formatting is simple:** a toolbar (Heading, Bold, List, Link, Button,
@@ -159,9 +161,10 @@ Next for (3) and (4):
 - Tools feed the calendar through a core **calendar source** hook (SiteEngine);
   EventHub implements it. WebApp never names a tool.
 
-Then (decided 2026-12-16): the Website's actions (`Website.EditMenu`,
+Done 2026-12-16: the Website's actions (`Website.EditMenu`,
 `Website.EditPages` for every page, `Website.EditHomeBoxes`) plus "Also
-edited by" roles on each section; then boxes beside section pages (same side
+edited by" roles on each section ([md/Roles.md](Roles.md)). Next: boxes
+beside section pages (same side
 column, ordered up and down only, never free placement).
 
 After the website content: **Manage group** on centralportal.org, with the

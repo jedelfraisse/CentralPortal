@@ -8,7 +8,7 @@
    Tabs like Global Admin's (CLAUDE.md §7c), ?tab= opens one directly.
    Each person sees the tabs they can use: Updates with the Website's
    PostContent action (officers by default), Menu & pages with
-   EditPages (admins by default), the rest for the group's
+   any of the Website's menu, page or home box rights (WebsiteRights), the rest for the group's
    admins. /admin/content opens Updates. *@
 @using System.Security.Claims
 @using SiteEngine.Entities
@@ -23,6 +23,8 @@
 @inject ToolRegistry ToolRegistry
 @inject IToolAccess ToolAccess
 @inject TerminologyService Terms
+@inject WebsiteRightsService RightsService
+@inject SiteMenuService Menu
 
 <PageTitle>Site admin</PageTitle>
 
@@ -69,7 +71,7 @@
                     <UpdatesPanel SiteId="_site.Id" TypeName="@_typeName" Saved="@Saved" />
                     break;
                 case Tab.Pages:
-                    <PagesPanel SiteId="_site.Id" Saved="@Saved" />
+                    <PagesPanel SiteId="_site.Id" Rights="_rights" Saved="@Saved" />
                     break;
                 case Tab.Branding:
                     <BrandingPanel Site="_site" />
@@ -135,6 +137,7 @@
     private string? _typeName;
     private List<Tab> _tabs = [];
     private Tab _active;
+    private WebsiteRights _rights = WebsiteRights.None;
     private readonly List<RegisteredTool> _tools = [];
 
     protected override async Task OnInitializedAsync()
@@ -156,7 +159,8 @@
 
             if (website.Has(WebsiteManifest.Keys.PostContent))
                 _tabs.Add(Tab.Updates);
-            if (website.Has(WebsiteManifest.Keys.EditPages))
+            _rights = await RightsService.ForCurrentSiteAsync();
+            if (_rights.Any(await Menu.ListForEditingAsync(_site.Id)))
                 _tabs.Add(Tab.Pages);
             if (isAdmin)
             {

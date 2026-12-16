@@ -556,6 +556,7 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.Slug).HasMaxLength(100).IsRequired();
 			entity.Property(x => x.Key).HasMaxLength(50);
 			entity.Property(x => x.Intro).HasMaxLength(1000);
+			entity.Property(x => x.EditorRoles).HasMaxLength(2000).IsRequired();
 			entity.HasIndex(x => new { x.SiteId, x.Slug }).IsUnique();
 
 			// Deleting a Site removes its menu, and with it its pages.

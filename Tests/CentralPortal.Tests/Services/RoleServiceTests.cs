@@ -39,10 +39,10 @@ public class RoleServiceTests : IDisposable
 	public void Actions_come_from_tool_manifests_and_levels_bring_their_own()
 	{
 		// EventHub's, then the Website's (part of Central Portal, in every build).
-		Assert.Equal([View, Manage, WebsiteManifest.Keys.PostContent, WebsiteManifest.Keys.EditPages], _roles.Actions().Select(a => a.Key));
+		Assert.Equal([View, Manage, WebsiteManifest.Keys.PostContent, WebsiteManifest.Keys.EditHomeBoxes, WebsiteManifest.Keys.EditPages, WebsiteManifest.Keys.EditMenu], _roles.Actions().Select(a => a.Key));
 		Assert.Empty(_roles.ActionsForLevel(SiteRole.Member));
-		Assert.Equal([View, WebsiteManifest.Keys.PostContent], _roles.ActionsForLevel(SiteRole.Officer).Select(a => a.Key));
-		Assert.Equal(4, _roles.ActionsForLevel(SiteRole.SiteAdmin).Count);
+		Assert.Equal([View, WebsiteManifest.Keys.PostContent, WebsiteManifest.Keys.EditHomeBoxes], _roles.ActionsForLevel(SiteRole.Officer).Select(a => a.Key));
+		Assert.Equal(6, _roles.ActionsForLevel(SiteRole.SiteAdmin).Count);
 	}
 
 	[Fact]
@@ -73,6 +73,18 @@ public class RoleServiceTests : IDisposable
 		var other = _db.AddOrganization("Other PTA", _pta).Id;
 		Assert.Empty(await _resolver.ActionsInOrganizationAsync(user, other));
 		Assert.Equal(SiteRole.Viewer, await _resolver.ResolveForOrganizationAsync(user, other));
+	}
+
+	[Fact]
+	public async Task Role_ids_name_the_premade_or_own_roles_a_person_holds_here()
+	{
+		var editor = await PremadeAsync("Page editor", SiteRole.Member);
+		var user = _db.AddUser("pages@example.com");
+
+		Assert.True((await _roles.AssignAsync(_org, "pages@example.com", new(null, editor, null))).Success);
+
+		Assert.Equal([editor], await _resolver.RoleIdsInOrganizationAsync(user, _org));
+		Assert.Empty(await _resolver.RoleIdsInOrganizationAsync(user, _db.AddOrganization("Other PTA", _pta).Id));
 	}
 
 	[Fact]

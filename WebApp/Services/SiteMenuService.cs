@@ -12,6 +12,9 @@ public record SiteSectionEdit
 	public string Title { get; init; } = string.Empty;
 	public string? Intro { get; init; }
 	public bool ShowInMenu { get; init; } = true;
+
+	// "Also edited by" role Ids; null leaves them as they are.
+	public IReadOnlyCollection<Guid>? EditorRoleIds { get; init; }
 }
 
 // Editor input for a page.
@@ -224,6 +227,8 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 
 		section.Title = edit.Title.Trim();
 		section.Intro = string.IsNullOrWhiteSpace(edit.Intro) ? null : edit.Intro.Trim();
+		if (edit.EditorRoleIds is not null && HasOwnPage(section.Kind))
+			section.EditorRoles = SiteSection.FormatIds(edit.EditorRoleIds);
 		section.ShowInMenu = section.Kind switch
 		{
 			SectionKind.Members => true,

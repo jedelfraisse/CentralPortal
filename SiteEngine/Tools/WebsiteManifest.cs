@@ -14,7 +14,9 @@ public sealed class WebsiteManifest : IToolManifest
 	public static class Keys
 	{
 		public const string PostContent = "Website.PostContent";
+		public const string EditMenu = "Website.EditMenu";
 		public const string EditPages = "Website.EditPages";
+		public const string EditHomeBoxes = "Website.EditHomeBoxes";
 	}
 
 	public string ToolName => Name;
@@ -28,8 +30,10 @@ public sealed class WebsiteManifest : IToolManifest
 
 	public IReadOnlyList<ToolPermissionKey> Permissions { get; } =
 	[
-		new(Keys.PostContent, "Post news, events, deadlines and Good to Know on the website", SiteRole.Officer),
-		new(Keys.EditPages, "Change the website's menu and its pages", SiteRole.SiteAdmin),
+		new(Keys.PostContent, "Post the newsletter, deadlines and calendar dates on the website", SiteRole.Officer),
+		new(Keys.EditHomeBoxes, "Change the boxes on the website's home page", SiteRole.Officer),
+		new(Keys.EditPages, "Add and change every page of the website (a section's \"Also edited by\" roles can edit just its pages)", SiteRole.SiteAdmin),
+		new(Keys.EditMenu, "Change the website's menu: add, rename, hide and order its sections", SiteRole.SiteAdmin),
 	];
 
 	public void RegisterServices(IServiceCollection services) { }

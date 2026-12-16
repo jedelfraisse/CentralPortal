@@ -299,6 +299,52 @@ public class SiteMenuServiceTests : IDisposable
 		var renamed = Assert.Single(await boxes.ListAsync(typeId)).Box;
 		Assert.Equal(("SchoolHours", "Hours"), (renamed.Key, renamed.Title));
 	}
+
+	[Fact]
+	public async Task A_section_of_pages_keeps_its_also_edited_by_roles_and_built_in_ones_never_get_any()
+	{
+		var help = await SectionAsync("GetInvolved");
+		var news = await SectionAsync("News");
+		Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+
+		await _menu.SaveSectionAsync(_siteId, new SiteSectionEdit { Id = help.Id, Title = help.Title, ShowInMenu = true, EditorRoleIds = [b, a, a] });
+		await _menu.SaveSectionAsync(_siteId, new SiteSectionEdit { Id = news.Id, Title = news.Title, ShowInMenu = true, EditorRoleIds = [a] });
+		Assert.Equal(new[] { a, b }.Order(), (await SectionAsync("GetInvolved")).EditorRoleIds().Order());
+		Assert.Empty((await SectionAsync("News")).EditorRoleIds());
+
+		// Saving without the list leaves it alone.
+		await _menu.SaveSectionAsync(_siteId, new SiteSectionEdit { Id = help.Id, Title = "Help out", ShowInMenu = true });
+		Assert.Equal(2, (await SectionAsync("GetInvolved")).EditorRoleIds().Count);
+	}
+
+	[Fact]
+	public async Task Website_rights_come_from_the_actions_and_each_sections_own_editors()
+	{
+		var editor = Guid.NewGuid();
+		var help = await SectionAsync("GetInvolved");
+		await _menu.SaveSectionAsync(_siteId, new SiteSectionEdit { Id = help.Id, Title = help.Title, ShowInMenu = true, EditorRoleIds = [editor] });
+		var sections = await _menu.ListForEditingAsync(_siteId);
+		SiteSection S(string key) => sections.Single(s => s.Key == key);
+
+		var helper = new WebsiteRights(null, false, false, false, new HashSet<Guid> { editor });
+		Assert.True(helper.CanEditPagesIn(S("GetInvolved")));
+		Assert.False(helper.CanEditPagesIn(S("GoodToKnow")));
+		Assert.False(helper.CanEditPagesIn(S(SiteSection.HomeKey)));
+		Assert.True(helper.Any(sections));
+
+		var boxes = new WebsiteRights(null, false, false, true, new HashSet<Guid>());
+		Assert.True(boxes.CanEditPagesIn(S(SiteSection.HomeKey)));
+		Assert.False(boxes.CanEditPagesIn(S("GetInvolved")));
+
+		var pages = new WebsiteRights(null, false, true, false, new HashSet<Guid>());
+		Assert.True(pages.CanEditPagesIn(S("GoodToKnow")));
+		Assert.True(pages.CanEditPagesIn(S("Members")));
+		Assert.False(pages.CanEditPagesIn(S("News")));
+		Assert.False(pages.CanEditPagesIn(S(SiteSection.HomeKey)));
+
+		Assert.False(WebsiteRights.None.Any(sections));
+		Assert.False(new WebsiteRights(null, false, false, false, new HashSet<Guid> { Guid.NewGuid() }).Any(sections));
+	}
 }
 
 

@@ -32,6 +32,22 @@ public class SiteSection
 	public int SortOrder { get; set; }
 	public bool ShowInMenu { get; set; } = true;
 
+	// "Also edited by": the roles (a premade TypeRole's or the group's own
+	// CustomRole's Id, comma separated) whose holders may edit this section's
+	// pages without the Website's EditPages action. A Volunteer coordinator
+	// edits Get Involved, not Good to Know. Ids no longer a role just match no one.
+	public string EditorRoles { get; set; } = string.Empty;
+
+	public IReadOnlySet<Guid> EditorRoleIds() => ParseIds(EditorRoles);
+
+	public static IReadOnlySet<Guid> ParseIds(string? ids) =>
+		(ids ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			.Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
+			.Where(g => g != Guid.Empty)
+			.ToHashSet();
+
+	public static string FormatIds(IEnumerable<Guid> ids) => string.Join(",", ids.Distinct().OrderBy(g => g));
+
 	public List<SitePage> Pages { get; set; } = [];
 
 	public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;

@@ -137,6 +137,25 @@ public class SiteRoleResolver(IDbContextFactory<AppDbContext> dbFactory, TimePro
 			.ToHashSet(StringComparer.Ordinal);
 	}
 
+	// The roles (premade TypeRole or the group's own CustomRole Ids) the
+	// person holds in the organization now, for things that name roles, like
+	// a website section's "Also edited by".
+	public async Task<IReadOnlySet<Guid>> RoleIdsInOrganizationAsync(string identityUserId, Guid organizationId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+
+		var rows = await db.OrganizationRoles
+			.Where(r => r.OrganizationId == organizationId && r.Person.IdentityUserId == identityUserId)
+			.Select(r => new { r.OperationalCycleId, RoleId = r.TypeRoleId ?? r.CustomRoleId })
+			.ToListAsync(cancellationToken);
+		var counting = await RoleTerms.CountingCyclesAsync(db, [organizationId], _clock.GetUtcNow(), cancellationToken);
+
+		return rows
+			.Where(r => r.RoleId is not null && RoleTerms.Counts(organizationId, r.OperationalCycleId, counting))
+			.Select(r => r.RoleId!.Value)
+			.ToHashSet();
+	}
+
 	// Dashboard/admin surfaces gate sections on privilege, not exact match. A
 	// user's overall standing may come from a platform role (portalRole) or
 	// from a role in any Organization they belong to (membershipRoles), so

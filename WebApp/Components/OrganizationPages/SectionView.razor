@@ -16,7 +16,7 @@
 @inject SiteMenuService Menu
 @inject SiteRoleResolver SiteRoleResolver
 @inject FastInfoService FastInfoService
-@inject IToolAccess ToolAccess
+@inject WebsiteRightsService RightsService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 @inject IHttpContextAccessor Http
@@ -173,10 +173,10 @@ else
         _signedIn = user.Identity?.IsAuthenticated ?? false;
         var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         _isMember = userId is not null && await SiteRoleResolver.ResolveAsync(userId, site!.Id) > SiteRole.Viewer;
-        _canEdit = _signedIn && (await ToolAccess.ForCurrentSiteAsync(WebsiteManifest.Name)).Has(WebsiteManifest.Keys.EditPages);
-
         // Built-in sections have their own pages; a hidden one is only for its editors.
         var section = await Menu.FindSectionAsync(site!.Id, SectionSlug);
+        var rights = _signedIn ? await RightsService.ForCurrentSiteAsync() : WebsiteRights.None;
+        _canEdit = section is not null && rights.CanEditPagesIn(section);
         if (section is null || !SiteMenuService.HasOwnPage(section.Kind) || (!section.ShowInMenu && !_canEdit))
         {
             NotFound();
