@@ -182,9 +182,25 @@ privacy). **Log in** moved to the menu's right end, where Members shows once
 you're in, on every group site. The login card no longer sits in a tall
 centered box, so it doesn't scroll on a laptop.
 
-Open (inbox, 2026-12-16): group site page heroes feel too big. Proposal: a
-slim title band joined to the menu (full width, the site's colors, title and
-one line), on every page but the home page.
+**Next (decided 2026-12-16), before boxes beside section pages:**
+
+1. **Slim page heroes.** A title band joined to the menu (full width, the
+   site's colors, title and one line) on every group site page but the home
+   page, in place of today's big rounded hero.
+2. **The site's name on one line** in the masthead ("Bayside Middle School
+   PTA", not wrapped onto two lines), shrinking on phones.
+3. **Logos where you want them.** On Site admin → Branding, each logo gets
+   two choices: show it in the masthead, and/or make it available to pages.
+   Pages put one in with the editor's Picture button, written as Markdown's
+   `![School crest](url)`.
+4. **A picture library for pages,** kept like the logos (on Branding or Menu
+   & pages): upload once, pick from the library in the page editor's Picture
+   button instead of uploading again. Today each upload lands in
+   `uploads/page-images/` with nothing listing them.
+5. **A Site admin link for everyone who can edit something,** in the account
+   bar, not just officers and admins (e.g. a section's "Also edited by"
+   roles). Site admin already shows each person only the tabs and controls
+   they can use.
 
 Later:
 - **Menus per Organization Type**: the premade sections come from the type's
