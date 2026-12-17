@@ -100,6 +100,10 @@ else if (Saved == "page-deleted")
                 {
                     <span class="badge text-bg-secondary">Hidden</span>
                 }
+                @if (SortedAz(s))
+                {
+                    <span class="badge text-bg-light border" title="Pages sort by title">A–Z</span>
+                }
                 <span class="ms-auto d-flex gap-1">
                     @if (s.Kind == SectionKind.Calendar && Rights.EditSchedule)
                     {
@@ -131,12 +135,16 @@ else if (Saved == "page-deleted")
                             var pFirst = j == 0 || Finding;
                             var pLast = j == s.Pages.Count - 1 || Finding;
                             <li class="d-flex align-items-center gap-2 py-1">
-                                @if (canPages)
+                                @if (canPages && !SortedAz(s))
                                 {
                                     <div class="btn-group btn-group-sm" role="group" aria-label="Move @p.Title">
                                     <button type="button" class="btn btn-link btn-sm p-0 px-1" disabled="@pFirst" aria-label="Move @p.Title up" @onclick="() => MovePageAsync(p, true)">&uarr;</button>
                                     <button type="button" class="btn btn-link btn-sm p-0 px-1" disabled="@pLast" aria-label="Move @p.Title down" @onclick="() => MovePageAsync(p, false)">&darr;</button>
                                 </div>
+                                    <a href="/admin/pages/@p.Id">@p.Title</a>
+                                }
+                                else if (canPages)
+                                {
                                     <a href="/admin/pages/@p.Id">@p.Title</a>
                                 }
                                 else
@@ -273,6 +281,11 @@ else if (Saved == "page-deleted")
                 @if (_editingKind is not SectionKind.Members)
                 {
                     <div class="form-check">
+                        <input id="section-az" class="form-check-input" type="checkbox" @bind="_form.SortPagesByTitle" />
+                        <label class="form-check-label" for="section-az">Sort its pages A–Z by title</label>
+                        <div class="form-text">New and renamed pages fall into place. Off, you put them in order with the arrows.</div>
+                    </div>
+                    <div class="form-check">
                         <input id="section-dropdown" class="form-check-input" type="checkbox" @bind="_form.ShowPagesInMenu" />
                         <label class="form-check-label" for="section-dropdown">List its pages in a drop-down in the menu</label>
                         <div class="form-text">Off, visitors click the section and see all its pages listed on its page, with its introduction.</div>
@@ -341,6 +354,7 @@ else if (Saved == "page-deleted")
         public bool ShowInMenu { get; set; } = true;
         public bool ShowSearch { get; set; }
         public bool ShowPagesInMenu { get; set; }
+        public bool SortPagesByTitle { get; set; }
         public HashSet<Guid> EditorRoleIds { get; set; } = [];
     }
 
@@ -358,6 +372,8 @@ else if (Saved == "page-deleted")
     private string _filter = string.Empty;
     private bool Finding => !string.IsNullOrWhiteSpace(_filter);
     private bool Filtering => Finding || _only is not null;
+    // Pages kept A-Z by title: no arrows to move them.
+    private static bool SortedAz(SiteSection s) => s.SortPagesByTitle && SiteMenuService.HasOwnPage(s.Kind);
     private bool Has(string text) => text.Contains(_filter.Trim(), StringComparison.OrdinalIgnoreCase);
     private bool SectionMatches(SiteSection s) =>
         (_only is null || s.Id == _only) && (!Finding || Has(s.Title) || s.Pages.Any(p => Has(p.Title)));
@@ -444,7 +460,7 @@ else if (Saved == "page-deleted")
     {
         _form = s is null
             ? new SectionForm()
-            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu, ShowSearch = s.ShowSearch, ShowPagesInMenu = s.ShowPagesInMenu, EditorRoleIds = s.EditorRoleIds().ToHashSet() };
+            : new SectionForm { Id = s.Id, Title = s.Title, Intro = s.Intro, ShowInMenu = s.ShowInMenu, ShowSearch = s.ShowSearch, ShowPagesInMenu = s.ShowPagesInMenu, SortPagesByTitle = s.SortPagesByTitle, EditorRoleIds = s.EditorRoleIds().ToHashSet() };
         _editingKind = s?.Kind;
         _editingTitle = s?.Title ?? string.Empty;
         _editingPageCount = s?.Pages.Count ?? 0;
@@ -465,7 +481,7 @@ else if (Saved == "page-deleted")
             var result = await Menu.SaveSectionAsync(SiteId, new SiteSectionEdit
             {
                 Id = _form.Id, Title = _form.Title, Intro = _form.Intro, ShowInMenu = _form.ShowInMenu,
-                ShowSearch = _form.ShowSearch, ShowPagesInMenu = _form.ShowPagesInMenu, EditorRoleIds = _form.EditorRoleIds,
+                ShowSearch = _form.ShowSearch, ShowPagesInMenu = _form.ShowPagesInMenu, SortPagesByTitle = _form.SortPagesByTitle, EditorRoleIds = _form.EditorRoleIds,
             });
             if (!result.Success)
             {

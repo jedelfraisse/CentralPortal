@@ -19,6 +19,9 @@ public record SiteSectionEdit
 	// A drop-down of its pages in the menu (sections of pages only).
 	public bool ShowPagesInMenu { get; init; }
 
+	// Its pages in A-Z order by title instead of by hand (sections of pages only).
+	public bool SortPagesByTitle { get; init; }
+
 	// "Roles that can edit" role Ids; null leaves them as they are.
 	public IReadOnlyCollection<Guid>? EditorRoleIds { get; init; }
 }
@@ -108,10 +111,16 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 
 	// A section's pages this visitor may see, in order.
 	public static IReadOnlyList<SitePage> VisiblePages(SiteSection section, bool isMember) =>
-		section.Pages
-			.Where(p => isMember || (section.Kind != SectionKind.Members && p.Visibility == ContentVisibility.Public))
-			.OrderBy(p => p.SortOrder).ThenBy(p => p.Title)
+		InOrder(section, section.Pages
+			.Where(p => isMember || (section.Kind != SectionKind.Members && p.Visibility == ContentVisibility.Public)))
 			.ToList();
+
+	// A section's pages in its order: A-Z by title when it's set to (SortPagesByTitle),
+	// else the order set by hand.
+	public static IEnumerable<SitePage> InOrder(SiteSection section, IEnumerable<SitePage> pages) =>
+		section.SortPagesByTitle && HasOwnPage(section.Kind)
+			? pages.OrderBy(p => p.Title, StringComparer.InvariantCultureIgnoreCase).ThenBy(p => p.SortOrder)
+			: pages.OrderBy(p => p.SortOrder).ThenBy(p => p.Title);
 
 	// Every section with every page, for the editor.
 	public async Task<List<SiteSection>> ListForEditingAsync(Guid siteId, CancellationToken ct = default)
@@ -124,7 +133,7 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 			.OrderBy(s => s.SortOrder)
 			.ToListAsync(ct);
 		foreach (var s in sections)
-			s.Pages = s.Pages.OrderBy(p => p.SortOrder).ThenBy(p => p.Title).ToList();
+			s.Pages = InOrder(s, s.Pages).ToList();
 		return sections;
 	}
 
@@ -237,6 +246,7 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 			section.EditorRoles = SiteSection.FormatIds(edit.EditorRoleIds);
 		section.ShowSearch = HasOwnPage(section.Kind) && edit.ShowSearch;
 		section.ShowPagesInMenu = HasOwnPage(section.Kind) && edit.ShowPagesInMenu;
+		section.SortPagesByTitle = HasOwnPage(section.Kind) && edit.SortPagesByTitle;
 		section.ShowInMenu = section.Kind switch
 		{
 			SectionKind.Members => true,

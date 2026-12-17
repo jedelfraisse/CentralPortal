@@ -43,6 +43,11 @@ public class SiteSection
 	// see every page there.
 	public bool ShowPagesInMenu { get; set; }
 
+	// Keep the section's pages in A-Z order by title, everywhere they're listed
+	// (its page, the menu, Site admin), as pages are added or renamed. Off, they
+	// stay in the order set by hand (SitePage.SortOrder).
+	public bool SortPagesByTitle { get; set; }
+
 	// "Roles that can edit" (was "Also edited by"): the roles (a premade TypeRole's or the group's own
 	// CustomRole's Id, comma separated) whose holders may edit this section's
 	// pages without the Website's EditPages action. A Volunteer coordinator

@@ -60,6 +60,25 @@ public class SiteMenuServiceTests : IDisposable
 	}
 
 	[Fact]
+	public async Task A_section_can_sort_its_pages_A_to_Z_by_title()
+	{
+		var section = await SectionAsync("GoodToKnow");
+		await AddPageAsync(section.Id, "Hours");
+		await AddPageAsync(section.Id, "dress code");
+		await AddPageAsync(section.Id, "Bus Routes");
+
+		List<string> Titles() => SectionAsync("GoodToKnow").Result.Pages.Select(p => p.Title).ToList();
+		Assert.Equal(["Hours", "dress code", "Bus Routes"], Titles());
+
+		var result = await _menu.SaveSectionAsync(_siteId, new SiteSectionEdit { Id = section.Id, Title = section.Title, SortPagesByTitle = true });
+		Assert.True(result.Success, result.Error);
+
+		Assert.Equal(["Bus Routes", "dress code", "Hours"], Titles());
+		var menuSection = (await _menu.GetMenuAsync(_siteId, isMember: false)).Single(s => s.Section.Id == section.Id);
+		Assert.Equal(["Bus Routes", "dress code", "Hours"], menuSection.Pages.Select(p => p.Title));
+	}
+
+	[Fact]
 	public async Task Built_in_sections_have_their_own_addresses_and_page_sections_use_their_slug()
 	{
 		var menu = await _menu.GetMenuAsync(_siteId, isMember: false);

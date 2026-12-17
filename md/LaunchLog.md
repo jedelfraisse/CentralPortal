@@ -244,6 +244,12 @@ SignalHub's lobby board (md/SignalHub/DevFestPresentation.md).
   website, and each page in it, has a **See the list** link for editors:
   Menu & pages showing that section only (`?section=`), with **Show all
   sections**. Its pages can still be put in order there.
+- **Sort a section's pages A–Z (built).** A section's edit form has **Sort
+  its pages A–Z by title** (`SiteSection.SortPagesByTitle`). When it's on,
+  the section's page list, its menu drop-down and Menu & pages all list
+  pages by title (case ignored); new and renamed pages fall into place, the
+  up/down arrows are hidden and the section shows an **A–Z** badge. Off, the
+  order set with the arrows comes back.
 - **Tabs in page text (built).** For Bayside's bell schedule (one tab per
   grade), but any page can use them. Jonathan chose Markdig's own syntax,
   custom containers, over one of our own:
