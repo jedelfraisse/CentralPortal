@@ -96,14 +96,18 @@
 }
 .cp-band-back:hover, .cp-band-back:focus-visible { text-decoration: underline; }
 
+/* Its own row under the title and the right side's boxes. */
 .cp-band-sub {
+    flex: 1 0 100%;
     max-width: 80ch;
-    margin: 2px 0 0;
+    margin: -4px 0 0;
     font-size: 15px;
     line-height: 1.45;
     color: var(--cp-muted);
 }
 .cp-band-sub a { color: var(--band-ink); font-weight: 700; }
+/* A group's site: as wide as the band, however long it runs. */
+.local-shell .cp-band-sub { max-width: none; }
 
 
 /* The band's right side: the page's buttons, then the signed-in box. */

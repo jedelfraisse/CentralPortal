@@ -165,6 +165,23 @@ new role is testable and demoable the day it's added.
    expiry, once the showcase template is solid.
 4. Demo people per role, once roles come from the Organization Type.
 
+## Future idea: Privacy and young members per Organization Type (asked 2026-12-17)
+
+Jonathan wondered whether privacy and young members should be set per
+Organization Type. Not every type has young members: some are adults only
+(a workplace group, a bowling league), and there a group's footer link "How
+Central Portal protects young members" doesn't fit.
+
+- **A type says whether it has young members** (part of its package, like
+  its levels). Adults-only types hide the Young members link and page on
+  their groups' sites, and young-member sign-up (§0c) is off for them.
+- **Privacy may vary by type** too: what a type collects (a grade, a Scout
+  rank, a league handicap) could be listed in Central Portal's privacy page
+  for that type's groups. Central Portal's policy stays the base; a type
+  only adds to it, never weakens it.
+- Today both pages are Central Portal's own, and on a group's site they say
+  so (`HostPolicyNote`, built 2026-12-16).
+
 ## Future idea: Pages for one Operational Cycle (asked 2026-12-16)
 
 From the inbox: some pages hold only for one cycle. The dress code may

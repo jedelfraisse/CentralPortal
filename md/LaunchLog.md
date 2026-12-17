@@ -260,7 +260,15 @@ SignalHub's lobby board (md/SignalHub/DevFestPresentation.md).
   protects young members**.
 - **Title band subtitle wraps on group sites (inbox).** It was cut to one
   line with "…"; now it wraps like on Central Portal. Phones still show the
-  title only.
+  title only. Then (2026-12-17, Jonathan's sketch) the band has two rows:
+  the way back, title, page buttons and signed-in box on the first, the
+  subtitle on its own row under them, full width on a group's site and as
+  long as it needs (Central Portal keeps a reading width).
+- **Removing a partner logo also took the district logo (inbox, already
+  fixed).** Fixed in b541dff on 2026-12-16: a parent's district logo was
+  filling both the crest and district slots, and an inherited logo now has
+  its own **Remove** and **Put it back**. Live Bayside shows its crest and
+  district logo with the partner logo gone.
 - **Tabs in page text (built).** For Bayside's bell schedule (one tab per
   grade), but any page can use them. Jonathan chose Markdig's own syntax,
   custom containers, over one of our own:
