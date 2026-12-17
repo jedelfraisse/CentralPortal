@@ -656,6 +656,128 @@ namespace SiteEngine.Migrations
                     b.ToTable("ParentAccessGrants", (string)null);
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.Picture", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("OrganizationTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OwnerKind")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PictureFileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UploadedByIdentityUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("OrganizationTypeId");
+
+                    b.HasIndex("PictureFileId");
+
+                    b.HasIndex("OwnerKind", "OrganizationTypeId", "OrganizationId", "PictureFileId")
+                        .IsUnique();
+
+                    b.ToTable("Pictures", (string)null);
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.PictureFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Bytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Hash");
+
+                    b.HasIndex("Url")
+                        .IsUnique();
+
+                    b.ToTable("PictureFiles", (string)null);
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.PictureLimit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("MaxLongSidePixels")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("MaxTotalBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("MaxUploadBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId")
+                        .IsUnique();
+
+                    b.ToTable("PictureLimits", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("6d1f3c2a-9b7e-4c55-8a1e-2f4b6c8d0e11"),
+                            MaxLongSidePixels = 2000,
+                            MaxTotalBytes = 209715200L,
+                            MaxUploadBytes = 10485760L
+                        });
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.PortalConfig", b =>
                 {
                     b.Property<int>("Id")
@@ -2000,6 +2122,35 @@ namespace SiteEngine.Migrations
                     b.Navigation("ParentOrganization");
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.Picture", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("SiteEngine.Entities.OrganizationType", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SiteEngine.Entities.PictureFile", "File")
+                        .WithMany("Pictures")
+                        .HasForeignKey("PictureFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("File");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.PictureLimit", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.ScheduleDay", b =>
                 {
                     b.HasOne("SiteEngine.Entities.Site", null)
@@ -2211,6 +2362,11 @@ namespace SiteEngine.Migrations
             modelBuilder.Entity("SiteEngine.Entities.Organization", b =>
                 {
                     b.Navigation("ChildOrganizations");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.PictureFile", b =>
+                {
+                    b.Navigation("Pictures");
                 });
 
             modelBuilder.Entity("SiteEngine.Entities.SiteSection", b =>

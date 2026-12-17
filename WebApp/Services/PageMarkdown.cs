@@ -11,8 +11,11 @@ namespace WebApp.Services;
 
 // Turns a website page's text (SitePage.Body, simple formatting) into HTML
 // that's safe to show: group volunteers write it, so raw HTML is off, only
-// web, email and phone links and web images are kept, and no extension that
-// lets text set HTML attributes is used. Headings move down one level (the
+// web, email and phone links and web images are kept. Markdig's generic
+// attributes are on only for pictures: a width or height in pixels,
+// "![Logo](url){width=40}", and our own picture classes, "{.icon}" or
+// "{.small .right}" (PictureClasses, styled in app.css as "pic-*"). Every
+// other attribute written in the text is dropped. Headings move down one level (the
 // page title is the h1). A link alone on its own line becomes a button
 // ("Open the FAQ slides"); links to other sites open in a new tab. A new
 // line stays a new line, as volunteers expect ("Student hours: ...", then
@@ -36,6 +39,7 @@ public static class PageMarkdown
 		.UseAutoLinks()
 		.UseSoftlineBreakAsHardlineBreak()
 		.Use<TabsExtension>()
+		.UseGenericAttributes() // Markdig wants it last; see KeepOnlyPictureSizes
 		.DisableHtml()
 		.Build();
 
@@ -49,6 +53,7 @@ public static class PageMarkdown
 			return new([], []);
 
 		var document = Markdown.Parse(text, Pipeline);
+		KeepOnlyPictureSizes(document);
 
 		var headings = new List<Heading>();
 		var ids = new HashSet<string>();
@@ -138,6 +143,55 @@ public static class PageMarkdown
 	}
 
 	// Web addresses and site paths; email and phone for links only.
+	// The classes a picture may be given ("{.icon}"), drawn as "pic-" + name.
+	public static readonly IReadOnlySet<string> PictureClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+	{
+		"icon", "small", "medium", "large", "left", "right", "center", "round",
+	};
+
+	// One size and one place: "{.left .right}" or "{.small .large}" keeps the
+	// last one written.
+	private static readonly string[][] PictureClassGroups =
+	[
+		["icon", "small", "medium", "large"],
+		["left", "right", "center"],
+	];
+
+	private static IEnumerable<string> OnePerGroup(IEnumerable<string> written)
+	{
+		var names = written.Where(PictureClasses.Contains).Select(c => c.ToLowerInvariant()).ToList();
+		return names
+			.Where((name, i) =>
+				PictureClassGroups.FirstOrDefault(g => g.Contains(name)) is not { } group
+				|| !names.Skip(i + 1).Any(group.Contains))
+			.Distinct();
+	}
+
+	// What "{...}" after something in the text may set: on a picture, its
+	// width and height in pixels (1 to 2000) and the classes above; nothing
+	// else, anywhere, so text can't add ids, styles, other classes or script
+	// handlers. Runs before this class adds its own (heading ids, link
+	// targets, buttons).
+	private static void KeepOnlyPictureSizes(MarkdownDocument document)
+	{
+		foreach (var item in document.Descendants())
+		{
+			if (item.TryGetAttributes() is not { } written)
+				continue;
+			var kept = new HtmlAttributes();
+			if (item is LinkInline { IsImage: true } && written.Properties is { } properties)
+				foreach (var (name, value) in properties)
+					if ((name == "width" || name == "height")
+						&& int.TryParse(value, System.Globalization.NumberStyles.None, null, out var pixels)
+						&& pixels is >= 1 and <= 2000)
+						kept.AddProperty(name, pixels.ToString());
+			if (item is LinkInline { IsImage: true } && written.Classes is { } classes)
+				foreach (var name in OnePerGroup(classes))
+					kept.AddClass("pic-" + name);
+			item.SetAttributes(kept);
+		}
+	}
+
 	public static bool IsSafe(string? url, bool isImage)
 	{
 		if (string.IsNullOrWhiteSpace(url))

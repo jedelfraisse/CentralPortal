@@ -1,0 +1,120 @@
+@* The page editor's Picture button: a pop-up with the group's pictures to
+   pick from, and Upload for a new one. Uploading says plainly what we do
+   to a picture (PictureCleaner); the same picture uploaded again is reused,
+   not kept twice (PictureService). For now the group's own pictures; Central
+   Portal's, the type's and the parent group's join them later. *@
+@using WebApp.Services
+@inject PictureService Pictures
+
+<Dialog OnClose="OnClose">
+    <Title>Pictures</Title>
+    <ChildContent>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <label class="btn btn-primary btn-sm mb-0 @(_uploading ? "disabled" : null)">
+                @(_uploading ? "Uploading…" : "+ Upload a picture")
+                <InputFile OnChange="UploadAsync" accept=".png,.jpg,.jpeg,.gif,.webp" class="d-none" disabled="@_uploading" />
+            </label>
+            @if (_pictures.Count > 8)
+            {
+                <input class="form-control form-control-sm" style="max-width: 16rem;" type="search" aria-label="Find a picture"
+                       placeholder="Fall Festival" @bind="_find" @bind:event="oninput" />
+            }
+            @if (_limit is not null)
+            {
+                <span class="small text-muted ms-auto">
+                    @PictureService.Megabytes(_total)@(_limit.MaxTotalBytes is { } max ? $" of {PictureService.Megabytes(max)}" : null) used
+                </span>
+            }
+        </div>
+        <p class="form-text mt-0 mb-3 picture-privacy-note">
+            When you upload a picture, we remove details hidden in the file, such as where and when a photo was
+            taken and what took it. We also turn it the right way up@(_limit is null ? null : $", and shrink one larger than {_limit.MaxLongSidePixels:N0} pixels on its longest side"). Nothing else about the picture changes.
+            <a href="/privacy#pictures" target="_blank" rel="noopener">More in our privacy page</a>.
+        </p>
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-danger py-2 small" role="alert">@_error</div>
+        }
+
+        @if (!_loaded)
+        {
+            <p class="text-muted small">Loading…</p>
+        }
+        else if (_pictures.Count == 0)
+        {
+            <p class="text-muted">No pictures yet. Upload one and it's kept here to use again on any page.</p>
+        }
+        else
+        {
+            <ul class="picture-grid list-unstyled">
+                @foreach (var picture in Shown)
+                {
+                    <li>
+                        <button type="button" class="picture-pick" title="Put “@picture.Name” in the page" @onclick="() => OnChosen.InvokeAsync(new(picture, false))">
+                            <img src="@picture.Url" alt="" loading="lazy" />
+                            <span class="picture-name">@picture.Name</span>
+                            <span class="picture-size">@picture.Width × @picture.Height · @PictureService.Megabytes(picture.Bytes)</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+            @if (!Shown.Any())
+            {
+                <p class="text-muted small">No picture's name has “@_find”.</p>
+            }
+        }
+    </ChildContent>
+</Dialog>
+
+@code {
+    // The picture picked or uploaded, and whether the group already had it.
+    public sealed record Choice(PictureItem Picture, bool AlreadyHad);
+
+    [Parameter, EditorRequired] public Guid SiteId { get; set; }
+    [Parameter] public string? UserId { get; set; }
+    [Parameter] public EventCallback<Choice> OnChosen { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private List<PictureItem> _pictures = [];
+    private long _total;
+    private SiteEngine.Entities.PictureLimit? _limit;
+    private bool _loaded, _uploading;
+    private string? _error, _find;
+
+    private IEnumerable<PictureItem> Shown => string.IsNullOrWhiteSpace(_find)
+        ? _pictures
+        : _pictures.Where(p => p.Name.Contains(_find.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _limit = await Pictures.LimitForSiteAsync(SiteId);
+        (_pictures, _total) = await Pictures.ListForSiteAsync(SiteId);
+        _loaded = true;
+    }
+
+    // An upload goes straight into the page; the same picture again is the one already kept.
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _uploading = true;
+        try
+        {
+            var result = await Pictures.UploadForSiteAsync(SiteId, e.File, UserId);
+            if (!result.Success)
+            {
+                _error = result.Error;
+                return;
+            }
+            await OnChosen.InvokeAsync(new(result.Picture!, result.AlreadyHad));
+        }
+        catch (IOException)
+        {
+            _error = "The picture didn't finish uploading. Try again.";
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+}

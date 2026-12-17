@@ -1,0 +1,42 @@
+.picture-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: .75rem;
+    margin: 0;
+}
+
+.picture-pick {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    padding: .4rem;
+    border: 1px solid #d8dee8;
+    border-radius: 10px;
+    background: #fff;
+    text-align: left;
+}
+.picture-pick:hover, .picture-pick:focus-visible {
+    border-color: var(--bs-primary, #0d6efd);
+    box-shadow: 0 0 0 2px rgba(13, 110, 253, .2);
+}
+
+.picture-pick img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: #f4f6f9;
+    border-radius: 6px;
+}
+
+.picture-name {
+    margin-top: .35rem;
+    font-size: .85rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.picture-size {
+    font-size: .75rem;
+    color: #6c757d;
+}

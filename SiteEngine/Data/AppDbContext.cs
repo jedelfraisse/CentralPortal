@@ -41,6 +41,9 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 public DbSet<SiteSection> SiteSections => Set<SiteSection>();
 public DbSet<SitePage> SitePages => Set<SitePage>();
 	public DbSet<ScheduleDay> ScheduleDays => Set<ScheduleDay>();
+	public DbSet<PictureFile> PictureFiles => Set<PictureFile>();
+	public DbSet<Picture> Pictures => Set<Picture>();
+	public DbSet<PictureLimit> PictureLimits => Set<PictureLimit>();
 	public DbSet<TypeHomeBox> TypeHomeBoxes => Set<TypeHomeBox>();
 public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 public DbSet<OrganizationTool> OrganizationTools => Set<OrganizationTool>();
@@ -624,6 +627,74 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 				.WithMany()
 				.HasForeignKey(x => x.SiteId)
 				.OnDelete(DeleteBehavior.Cascade);
+		});
+
+		// ---------------------------
+		// Pictures: one stored file per fingerprint, one entry per owner, limits
+		// ---------------------------
+		modelBuilder.Entity<PictureFile>(entity =>
+		{
+			entity.ToTable("PictureFiles");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Hash).HasMaxLength(64).IsRequired();
+			entity.Property(x => x.Url).HasMaxLength(300).IsRequired();
+			entity.Property(x => x.ContentType).HasMaxLength(50).IsRequired();
+			entity.HasIndex(x => x.Hash);
+			entity.HasIndex(x => x.Url).IsUnique();
+		});
+
+		modelBuilder.Entity<Picture>(entity =>
+		{
+			entity.ToTable("Pictures");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
+			entity.Property(x => x.UploadedByIdentityUserId).HasMaxLength(450);
+			entity.Property(x => x.OwnerKind).HasConversion<int>();
+
+			// An owner has each file once (NULLs count as equal here: one
+			// Central Portal entry per file).
+			entity.HasIndex(x => new { x.OwnerKind, x.OrganizationTypeId, x.OrganizationId, x.PictureFileId })
+				.IsUnique()
+				.HasFilter(null);
+
+			entity.HasOne(x => x.File)
+				.WithMany(f => f.Pictures)
+				.HasForeignKey(x => x.PictureFileId)
+				.OnDelete(DeleteBehavior.Restrict);
+
+			// A group's pictures go with it. A type's must be moved or removed
+			// before the type is (types are retired, not deleted), and one
+			// cascade path keeps SQL Server happy.
+			entity.HasOne<Organization>()
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationId)
+				.OnDelete(DeleteBehavior.Cascade);
+			entity.HasOne<OrganizationType>()
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationTypeId)
+				.OnDelete(DeleteBehavior.Restrict);
+		});
+
+		modelBuilder.Entity<PictureLimit>(entity =>
+		{
+			entity.ToTable("PictureLimits");
+			entity.HasKey(x => x.Id);
+			entity.HasIndex(x => x.OrganizationId).IsUnique().HasFilter(null);
+			entity.HasOne<Organization>()
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationId)
+				.OnDelete(DeleteBehavior.Cascade);
+
+			// The default for every group: 10 MB uploads, 2000 pixels on the
+			// longest side, 200 MB in all (md/LaunchLog.md, picture library).
+			entity.HasData(new PictureLimit
+			{
+				Id = PictureLimit.DefaultId,
+				OrganizationId = null,
+				MaxUploadBytes = 10L * 1024 * 1024,
+				MaxLongSidePixels = 2000,
+				MaxTotalBytes = 200L * 1024 * 1024,
+			});
 		});
 
 		// ---------------------------

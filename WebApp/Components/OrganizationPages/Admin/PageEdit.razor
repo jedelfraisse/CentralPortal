@@ -15,7 +15,6 @@
 @inject WebsiteRightsService RightsService
 @inject SiteContext SiteContext
 @inject SiteMenuService Menu
-@inject FileUploadService Uploads
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 
@@ -43,6 +42,10 @@
             <p class="small"><a href="@_viewHref">@(IsBox ? "See it on the home page" : "See it on the website")</a></p>
         }
 
+        @if (_pictureNote is not null)
+        {
+            <div class="alert alert-info py-2 small" role="status">@_pictureNote</div>
+        }
         @if (_error is not null)
         {
             <div class="alert alert-danger py-2 small" role="alert">@_error</div>
@@ -138,16 +141,18 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Start a new box below this point" @onclick='() => Block("---")'>New box</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Tabs: show one part at a time (e.g. a schedule per grade)" @onclick="() => Block(TabsExample)">Tabs</button>
                 }
-                <label class="btn btn-sm btn-outline-secondary mb-0 @(_uploading ? "disabled" : "")" title="Add a picture">
-                    @(_uploading ? "Uploading…" : "Picture")
-                    <InputFile OnChange="AddPictureAsync" accept=".png,.jpg,.jpeg,.gif,.webp" class="d-none" disabled="@_uploading" />
-                </label>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Add a picture: one of your group's, or upload a new one" @onclick="() => _choosing = true">Picture</button>
             </div>
             <textarea id="page-body" data-tab-indents class="form-control font-monospace mb-1" rows="@(IsBox ? 6 : 16)" value="@_bodyShown" placeholder="@_example" @oninput="e => _form.Body = e.Value as string ?? string.Empty"></textarea>
             <p class="form-text mb-3">
                 # starts a heading, - starts a list item (Tab or Indent makes it a sub-item; Esc then Tab leaves the box),
                 **two stars** make bold, ==two equals== highlight.
                 A link alone on its own line shows as a button. Replace example.org with the real address.
+                To size or place a picture, add one of these after it, such as <code>![Logo](…){.icon}</code>:
+                <code>{.icon}</code> (small, beside text), <code>{.small}</code>, <code>{.medium}</code>, <code>{.large}</code>,
+                <code>{.left}</code> or <code>{.right}</code> (text wraps around it), <code>{.center}</code>, <code>{.round}</code>;
+                combine them as <code>{.small .right}</code>, or give pixels, <code>{width=40}</code>.
+                A picture inside a table with none of these shows as a small icon.
                 @if (!IsBox)
                 {
                     <text> A line of --- (New box) starts a new box. With two or more headings, the page lists them first ("In this article").</text>
@@ -207,6 +212,11 @@ Schedule for 7th grade.
     }
 </div>
 
+@if (_choosing && _siteId is { } chooserSite)
+{
+    <PictureChooser SiteId="chooserSite" UserId="@_userId" OnChosen="PictureChosenAsync" OnClose="() => _choosing = false" />
+}
+
 @code {
     [Parameter] public Guid? Id { get; set; }
     [SupplyParameterFromQuery(Name = "section")] public Guid? SectionQuery { get; set; }
@@ -218,7 +228,8 @@ Schedule for 7th grade.
     private bool _loaded, _allowed;
     private Guid? _siteId;
     private List<SiteSection> _sections = [];
-    private bool _isNew, _missing, _busy, _confirmDelete, _preview, _uploading;
+    private bool _isNew, _missing, _busy, _confirmDelete, _preview, _choosing;
+    private string? _pictureNote, _userId;
     private string? _error, _viewHref;
     private string? _key, _hint, _example;
     [SupplyParameterFromQuery(Name = "suggestion")] public string? SuggestionQuery { get; set; }
@@ -272,6 +283,7 @@ Schedule for 7th grade.
         _today = SchoolClock.Today();
         await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
         _siteId = SiteContext.CurrentSite?.Id;
+        _userId = await UserIdAsync();
         try
         {
             await LoadAsync();
@@ -348,25 +360,19 @@ Schedule for 7th grade.
     private async Task Block(string text) =>
         await JS.InvokeVoidAsync("pageEditor.block", "page-body", text);
 
-    // Saves the picture, then puts it in the text at the cursor.
-    private async Task AddPictureAsync(InputFileChangeEventArgs e)
+    // The picture chosen (or uploaded) in the chooser goes in the text at the cursor.
+    private async Task PictureChosenAsync(PictureChooser.Choice choice)
     {
+        _choosing = false;
         _error = null;
-        _uploading = true;
-        try
-        {
-            var url = await Uploads.SavePictureAsync(e.File, "page-images");
-            await Block($"![Describe the picture]({url})");
-        }
-        catch (InvalidOperationException ex)
-        {
-            _error = ex.Message;
-        }
-        finally
-        {
-            _uploading = false;
-        }
+        _pictureNote = choice.AlreadyHad
+            ? $"Your group already had that picture (“{choice.Picture.Name}”), so it's used again rather than kept twice."
+            : null;
+        await Block($"![Describe the picture]({choice.Picture.Url})");
     }
+
+    private async Task<string?> UserIdAsync() =>
+        AuthState is null ? null : (await AuthState).User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
     private async Task SaveAsync()
     {

@@ -123,6 +123,7 @@ builder.Services.AddScoped<FastInfoService>();
 builder.Services.AddScoped<TerminologyService>();
 builder.Services.AddScoped<OrganizationImportService>();
 builder.Services.AddScoped<FileUploadService>();
+builder.Services.AddScoped<PictureService>();
 builder.Services.AddScoped<PtaLogoGenerationService>();
 builder.Services.AddScoped<LoginTrackingService>();
 builder.Services.AddScoped<LoginAnalyticsService>();
@@ -259,6 +260,10 @@ using (var startupScope = app.Services.CreateScope())
 
 				// Good to Know and Get Involved posts become pages (once).
 				await startupScope.ServiceProvider.GetRequiredService<SiteMenuService>().MoveLegacyPostsAsync();
+
+				// Pictures uploaded before the picture library: cleaned and given to
+				// the groups whose pages use them (once per file).
+				await startupScope.ServiceProvider.GetRequiredService<PictureService>().ClaimEarlierUploadsAsync();
 
 				// Next year's cycles for types whose cycles repeat (md/Roles.md "Cycles").
 				await startupScope.ServiceProvider.GetRequiredService<CycleService>().EnsureRepeatingCyclesAsync();

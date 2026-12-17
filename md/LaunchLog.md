@@ -147,6 +147,45 @@ centered box, so it doesn't scroll on a laptop.
    lets an admin **delete** one: straight away when nothing uses it, else
    only after seeing the pages it would leave without a picture. Pictures
    nothing uses are marked, so old ones can be cleared out._
+   _Jonathan (2026-12-17): pictures live in **four places**, each marked
+   with who it's shared with:_
+   - _**Central Portal's** pictures, which Jonathan shares with everyone;_
+   - _the **Organization Type's** (shared with every PTA, say);_
+   - _the **group's own**;_
+   - _its **parent group's** (the council's, for a school PTA)._
+
+   _A group can use all four but change only its own; the rest are read
+   only to it (CLAUDE.md §1a: a parent's pictures reach a child to use,
+   not to edit). An **Images** tab in Site admin, and one in Global Admin
+   for Central Portal's and each type's. Global Admin also tracks sizes,
+   with limits: a largest size for one picture and a total per group. The
+   editor's **Picture** button opens a chooser over the four, with upload
+   (into the group's own pictures, or the level the person administers).
+   Since 2026-12-17 a picture can be sized and placed in the text with
+   Markdig's generic attributes, kept to pictures: pixels,
+   `![Logo](url){width=40}`, or our own classes (Jonathan's idea: predefined
+   classes, not styles), `{.icon}`, `{.small}`, `{.medium}`, `{.large}`,
+   `{.left}`, `{.right}`, `{.center}`, `{.round}`, combined as
+   `{.small .right}` (`PageMarkdown.PictureClasses`, drawn as `pic-*`).
+   A picture gets one size and one place: `{.left .right}` keeps the last
+   written. Anything else written in braces is dropped. The editor's help
+   lists them._
+   _**First step built 2026-12-17:** `PictureFile` (one stored file per
+   SHA-256 fingerprint, at `/uploads/pictures/{hash}.ext`), `Picture` (each
+   owner's entry: Central Portal, a type or a group) and `PictureLimit` (a
+   default row: uploads up to 10 MB, shrunk past 2,000px on the longest
+   side, 200 MB per group; a row per group overrides it). Uploads are
+   cleaned first (`PictureCleaner`: saved again from the pixels, so GPS,
+   date, device and other hidden details go; turned upright; shrunk), and
+   the fingerprint is taken after cleaning, so the same picture uploaded
+   again is reused, not kept twice ("Your group already had that
+   picture"). The editor's **Picture** button opens a chooser of the
+   group's own pictures with **Upload**, and says what upload does; the
+   privacy page has "Pictures you upload". Earlier uploads in
+   `page-images` are cleaned in place at startup and given to the groups
+   whose pages use them. Still to come: Central Portal's, the type's and
+   the parent's pictures in the chooser, the Images tabs, where-used and
+   delete._
 5. **A Site admin link for everyone who can edit something,** in the account
    bar, not just officers and admins (e.g. a section's "Roles that can edit"
    roles). Site admin already shows each person only the tabs and controls
@@ -264,6 +303,21 @@ SignalHub's lobby board (md/SignalHub/DevFestPresentation.md).
   the way back, title, page buttons and signed-in box on the first, the
   subtitle on its own row under them, full width on a group's site and as
   long as it needs (Central Portal keeps a reading width).
+- **App logos for Bayside's "School Apps & Online Resources" page (inbox,
+  asked 2026-12-17).** Jonathan asked whether the logos on VBCPS's App
+  Central flyer could be cut out for free use. Answer: they aren't free to
+  use; each is its company's trademark (ParentVUE, ParentSquare, Zūm,
+  Seesaw, SchoolCafé, Securly, SignUpGenius, SchoolCash Online, Canvas). A
+  PTA showing a logo beside the app's name to say "this is the app the
+  school uses" is ordinary nominative use, as long as it doesn't suggest
+  the company backs the PTA. The flyer's copies are too small (about 60px)
+  to look good; each company's own press or brand page has proper ones.
+  Then Jonathan found VBCPS's newer one-pager (OnePager.pdf, with GoFan):
+  its 10 icons were rendered from the PDF at about 230px into the
+  workspace's `app-logos/` folder for him to upload. And a picture inside
+  a table in page text now shows as a small icon (2.5rem) beside its text,
+  for any group; the editor's help says so. The page keeps a note at the
+  bottom that the names and logos belong to their companies.
 - **Removing a partner logo also took the district logo (inbox, already
   fixed).** Fixed in b541dff on 2026-12-16: a parent's district logo was
   filling both the crest and district slots, and an inherited logo now has
