@@ -1,7 +1,8 @@
 @* Site admin's Menu & pages tab: the website's menu in order (Home first,
    always, with its Boxes button for the home page's boxes), each section's
    pages (Edit, View, a "Find a page" filter), and + Add section / + Add
-   page. A section run by a tool (News, Calendar, Contact) shows its
+   page. ?section= (the website's "See the list" link) shows that section
+   only, with Show all sections. A section run by a tool (News, Calendar, Contact) shows its
    introduction and the roles the tool lets edit it. Built-in
    sections (News, Calendar, Contact, Members) can be renamed, moved and
    hidden but not deleted; Members always shows, to members. Each part shows
@@ -40,6 +41,13 @@ else if (Saved == "page-deleted")
     }
 </div>
 
+@if (_only is { } only && _sections.FirstOrDefault(x => x.Id == only) is { } onlySection)
+{
+    <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 py-2 mb-2">
+        <span>Showing <strong>@onlySection.Title</strong> only.</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" @onclick="() => _only = null">Show all sections</button>
+    </div>
+}
 @if (_sections.Sum(x => x.Pages.Count) > 0)
 {
     <div class="mb-2" style="max-width: 360px;">
@@ -120,8 +128,8 @@ else if (Saved == "page-deleted")
                         @foreach (var p in listed)
                         {
                             var j = s.Pages.IndexOf(p);
-                            var pFirst = j == 0 || Filtering;
-                            var pLast = j == s.Pages.Count - 1 || Filtering;
+                            var pFirst = j == 0 || Finding;
+                            var pLast = j == s.Pages.Count - 1 || Finding;
                             <li class="d-flex align-items-center gap-2 py-1">
                                 @if (canPages)
                                 {
@@ -336,13 +344,25 @@ else if (Saved == "page-deleted")
         public HashSet<Guid> EditorRoleIds { get; set; } = [];
     }
 
+    // One section only (?section=, from the website), until Show all sections.
+    [Parameter] public Guid? OnlySection { get; set; }
+    private Guid? _only, _onlyAsked;
+    protected override void OnParametersSet()
+    {
+        // Only when the address asks for another section: a redraw mustn't undo Show all sections.
+        if (OnlySection != _onlyAsked)
+            _only = _onlyAsked = OnlySection;
+    }
+
     // "Find a page": section and page names containing it.
     private string _filter = string.Empty;
-    private bool Filtering => !string.IsNullOrWhiteSpace(_filter);
+    private bool Finding => !string.IsNullOrWhiteSpace(_filter);
+    private bool Filtering => Finding || _only is not null;
     private bool Has(string text) => text.Contains(_filter.Trim(), StringComparison.OrdinalIgnoreCase);
-    private bool SectionMatches(SiteSection s) => !Filtering || Has(s.Title) || s.Pages.Any(p => Has(p.Title));
+    private bool SectionMatches(SiteSection s) =>
+        (_only is null || s.Id == _only) && (!Finding || Has(s.Title) || s.Pages.Any(p => Has(p.Title)));
     private IEnumerable<SitePage> PagesShown(SiteSection s) =>
-        !Filtering || Has(s.Title) ? s.Pages : s.Pages.Where(p => Has(p.Title));
+        !Finding || Has(s.Title) ? s.Pages : s.Pages.Where(p => Has(p.Title));
 
     // A section a part of the website runs (News, Calendar, Contact), not a section of pages.
     private bool ToolSection => _editingKind is SectionKind.News or SectionKind.Calendar or SectionKind.Contact;

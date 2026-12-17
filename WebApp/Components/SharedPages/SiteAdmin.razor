@@ -79,7 +79,7 @@
                     <SchedulePanel SiteId="_site.Id" />
                     break;
                 case Tab.Pages:
-                    <PagesPanel SiteId="_site.Id" Rights="_rights" Saved="@Saved" />
+                    <PagesPanel SiteId="_site.Id" Rights="_rights" Saved="@Saved" OnlySection="SectionQuery" />
                     break;
                 case Tab.Branding:
                     <BrandingPanel Site="_site" Part="@Part" JustSaved="@(Saved == "colors")" />
@@ -114,6 +114,8 @@
     [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
     [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
     [SupplyParameterFromQuery(Name = "part")] public string? Part { get; set; }
+    // Menu & pages showing one section only (the website's "See the list" link).
+    [SupplyParameterFromQuery(Name = "section")] public Guid? SectionQuery { get; set; }
 
     private enum Tab { Updates, Pages, Branding, Tools }
 

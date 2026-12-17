@@ -240,6 +240,10 @@ SignalHub's lobby board (md/SignalHub/DevFestPresentation.md).
   changed), Cancel and Back return to the page (or its section for a new
   one), and Delete to the section. Opened from Menu & pages, all return to
   the list as before.
+- **"See the list" beside "Add a page" (built).** A section's page on the
+  website, and each page in it, has a **See the list** link for editors:
+  Menu & pages showing that section only (`?section=`), with **Show all
+  sections**. Its pages can still be put in order there.
 - **Tabs in page text (built).** For Bayside's bell schedule (one tab per
   grade), but any page can use them. Jonathan chose Markdig's own syntax,
   custom containers, over one of our own:
