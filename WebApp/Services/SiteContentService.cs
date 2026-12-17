@@ -115,6 +115,25 @@ public class SiteContentService(IDbContextFactory<AppDbContext> dbFactory)
 		return new SiteContentView(newsletter, actionNeeded, comingUp, getInvolved, goodToKnow);
 	}
 
+	// The Calendar page's items: events and to-dos with a date that touches from..to, past
+	// ones included (the calendar can look back). Placed on days by CalendarView.Place.
+	public async Task<List<SiteContentItem>> ListDatedAsync(
+		Guid siteId, bool includeMembersOnly, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+
+		var query = db.SiteContentItems.AsNoTracking()
+			.Where(x => x.SiteId == siteId && (x.Kind == ContentKind.Event || x.Kind == ContentKind.ActionNeeded));
+		if (!includeMembersOnly)
+			query = query.Where(x => x.Visibility == ContentVisibility.Public);
+
+		return await query
+			.Where(x => (x.StartDate ?? x.EndDate) != null
+				&& (x.StartDate ?? x.EndDate) <= to
+				&& (x.EndDate ?? x.StartDate) >= from)
+			.ToListAsync(cancellationToken);
+	}
+
 	// Everything for the editor, including expired items (shown greyed so a
 	// volunteer can reuse or delete them).
 	public async Task<List<SiteContentItem>> ListForEditingAsync(Guid siteId, CancellationToken cancellationToken = default)

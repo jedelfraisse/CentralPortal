@@ -109,6 +109,58 @@ h1:focus {
     border-radius: 8px;
 }
 
+/* Tabs ("::::tabs" in page text; page-tabs.js makes the tab row). Without the
+   script each tab's name shows as a heading over its text. */
+.page-tabs {
+    margin: 1em 0;
+}
+
+.page-tablist {
+    display: flex;
+    gap: .25rem;
+    overflow-x: auto;
+    border-bottom: 2px solid #e2e6ec;
+    scrollbar-width: thin;
+}
+
+.page-tab-btn {
+    flex: none;
+    padding: .55em 1em;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    background: none;
+    color: #4b5563;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.page-tab-btn:hover {
+    color: var(--footer-color-1, #1F3A5F);
+    background: #f2f4f7;
+}
+
+.page-tab-btn[aria-selected="true"] {
+    color: var(--footer-color-1, #1F3A5F);
+    border-bottom-color: var(--accent-color, #2E86AB);
+}
+
+.page-tab-btn:focus-visible,
+.page-tab[role="tabpanel"]:focus-visible {
+    outline: 2px solid var(--accent-color, #2E86AB);
+    outline-offset: 2px;
+}
+
+.page-tab[role="tabpanel"] {
+    padding-top: .75em;
+}
+
+.page-tab > :last-child {
+    margin-bottom: 0;
+}
+
 /* ==Highlighted== text: a tint of the site's own accent color. */
 .page-body mark {
     padding: 0 .15em;

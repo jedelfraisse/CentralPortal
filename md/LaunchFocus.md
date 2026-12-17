@@ -25,7 +25,7 @@ once it's built from posts.
 |---|---|---|---|
 | **Home** | "Coming up: No upcoming events are posted yet. Check back soon." | Calendar dates posted (below); this week's newsletter | Content, after Calendar (code) |
 | **News** | Hidden from the menu for now | Nothing for launch. After launch: **build News** from posts (the newest newsletter on top, announcements, past issues), then show it again | After launch |
-| **Calendar** | "Coming soon. This page is being set up." (the Schedule shows once its days are read in) | **Build Calendar dates** (the Event post kind becomes a dated item: date(s), time, place, short description) listed soonest first; read in the A/B and district PDFs | **Code**, then content |
+| **Calendar** | **Built 2026-12-16:** List, Week and Month views of posted events and to-dos, with the A/B days and days off ("The Calendar" below); empty until dates are posted | The Event post kind becomes a **Calendar date** (date(s), time, place, short description); dates the council shares; read in the A/B and district PDFs; post the dates | **Code** (smaller now), then content |
 | **Get Involved** | "Nothing here yet. Check back soon." | Pages: join the PTA, volunteer, meetings | Content |
 | **Good to Know** | Has pages | Keep going from the school's Google Site list (A/B Day Calendars, Hours, First Day Checklist, Backpacks/Lockers/Textbooks, Arrival & Departure, Supplies, Bell Schedule, Dress Code, Chromebook Expectations, Food and Beverage, Technology, Tips for Success, Visitors, FAQ) | Content |
 | **About Us** | "Nothing here yet. Check back soon." | Pages: who the PTA is, the board (roles, not personal details), non-profit details | Content |
@@ -47,14 +47,84 @@ Givebacks):
 
 **Order of work:**
 1. **Contact** without placeholders (small; code).
-2. **Calendar dates** and the Calendar page listing them; Home's "Coming up"
-   fills from them (code).
+2. **Calendar dates** and the Calendar page listing them, with the council's
+   shared dates ("The Calendar" below); Home's "Coming up"
+   fills from them (code). _The page is built (2026-12-16); next, the
+   Calendar date kind and the council's shared dates._
 3. **Content for Bayside:** Get Involved, About Us, the rest of Good to Know,
    the first Calendar dates, the A/B and district PDFs.
 4. **Content for Luxford** from luxfordpta.org (above); then Jonathan moves
    the luxfordpta.org domain over.
 5. **Check both sites:** no page says "coming soon", "being set up" or
    "check back soon"; a few parents try them on their phones.
+
+## The Calendar: posted dates and the council's shared calendar (launch, 2026-12-16)
+
+Moved here from PostLaunchTasks.md (Jonathan, 2026-12-16): events can be
+posted today, but they only reach Home's "Coming up"; the Calendar page
+must list them, and the council's school calendar belongs on it.
+
+From the inbox: a city council of PTAs wants to put the school district's
+holiday calendar on its site once, so every PTA under it gets it, since
+they all follow that calendar. Each PTA can turn the shared dates off.
+The council's own dates (its meetings, its events) stay on its own site and
+are never sent down.
+
+This is the first real case of **content flowing down** (PostLaunchTasks.md "Not yet";
+md/OrganizationSites.md), and it lands on what's already built:
+
+- **The council's Schedule takes the district calendar.** The council uses
+  the Calendar's Schedule (Site admin → Menu & pages → Calendar →
+  Schedule) and **+ Read in a calendar** with only the district's PDF,
+  which `DayCalendarPdf` already reads by its legend (holidays, breaks,
+  days closed). No A/B file: a council has no rotation, just school days
+  and days off.
+- **Each date says who it's for.** A council's schedule day or calendar
+  date is either **For our PTAs** (shared down) or **Ours only**. Read-in
+  district days default to For our PTAs; anything added by hand defaults
+  to Ours only.
+- **A PTA's site shows them.** A unit's Calendar and its home page band
+  walk up `ParentOrganizationId` (any depth, like `SiteAncestry`) and add
+  every ancestor's For our PTAs dates, tagged with the source
+  (`District`, per "Content model decisions" below). A day on the
+  unit's own schedule wins over a shared one for the same date (the school
+  read in its own A/B file, so its own days off are already right).
+- **The PTA's switch.** On the unit's Schedule panel: **"Show dates shared
+  by <parent group>"**, on by default, one per ancestor that shares any.
+  Turning it off hides them all; nothing is copied, so the council's
+  corrections (a snow day) show up everywhere at once.
+
+**The page's layout: views like Google Calendar's** (Jonathan, 2026-12-16;
+built the same day, see LaunchLog.md).
+One toolbar on top: **Today**, **‹ ›** (previous and next), the range shown
+("December 2026", "Dec 14 – 20"), and a view menu. Only three views:
+
+- **List** (Google's "Schedule" view; named List here because Schedule
+  already means the A/B days): every date from the chosen day on, grouped
+  by day, to-dos and deadlines first in each day. **The default on
+  phones.**
+- **Week:** seven columns (one under another on a phone), each day's
+  dates in time order. Good for "what's this week?".
+- **Month:** the grid. **The default on wider screens.** A day shows a few
+  dates and "+3 more"; tapping a date opens its pop-up (time, place, short
+  description, link).
+
+In every view each day shows its A/B letter or "No school" from the
+Schedule, and each date its tag (School, PTA, District). The menu's
+switches, like Google's "Show weekends": **Show weekends** (off by default
+for a school unless a weekend in view has dates; the visitor's choice
+always wins) and **Show shared dates** (the council's, above; comes with
+them). The view
+and the day shown are in the address (`/calendar?view=month&date=2026-12-01`),
+so a link or the back button keeps them, and the last view is remembered on
+that device. Keyboard: T (today), L / W / M (views), ← → (previous and next).
+The Schedule's own month-by-month section goes: its days are now in every
+view.
+
+Open questions:
+- Per-date hiding too, or only the one switch? (Start with the switch.)
+- Order: Calendar dates on the Calendar page first ("Order of work" #2),
+  then shared dates through the same calendar source hook.
 
 ## Guiding principle: every page answers questions
 

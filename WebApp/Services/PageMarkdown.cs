@@ -1,4 +1,7 @@
+using System.Net;
 using Markdig;
+using Markdig.Extensions.CustomContainers;
+using Markdig.Parsers;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -15,7 +18,8 @@ namespace WebApp.Services;
 // line stays a new line, as volunteers expect ("Student hours: ...", then
 // "Office hours: ..."). A line of --- starts a new box: the page shows its
 // text as several boxes instead of one big one. Headings get an id, so the
-// page can list them ("In this article").
+// page can list them ("In this article"). Tabs use Markdig's own custom
+// containers (see TabsExtension): a "::::tabs" block of ":::tab Name" blocks.
 public static class PageMarkdown
 {
 	// One heading the page can link to: its id, its text, and its level
@@ -31,6 +35,7 @@ public static class PageMarkdown
 		.UsePipeTables()
 		.UseAutoLinks()
 		.UseSoftlineBreakAsHardlineBreak()
+		.Use<TabsExtension>()
 		.DisableHtml()
 		.Build();
 
@@ -84,8 +89,10 @@ public static class PageMarkdown
 				only.GetAttributes().AddClass("page-button");
 
 		// Each run of blocks between --- lines is a box; empty ones are dropped.
+		// (A --- inside a tab is a line in that tab: only the page's own blocks split.)
 		var boxes = new List<string>();
 		var group = new List<Block>();
+		var tabs = new TabsRenderer();   // shared by the boxes, so each tab group's id is unique on the page
 		void Flush()
 		{
 			if (group.Count == 0)
@@ -93,6 +100,7 @@ public static class PageMarkdown
 			using var writer = new StringWriter();
 			var renderer = new HtmlRenderer(writer);
 			Pipeline.Setup(renderer);
+			renderer.ObjectRenderers.Insert(0, tabs);
 			foreach (var block in group)
 				renderer.Render(block);
 			writer.Flush();
@@ -143,6 +151,82 @@ public static class PageMarkdown
 			return false;
 		return uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp
 			|| (!isImage && (uri.Scheme == Uri.UriSchemeMailto || uri.Scheme == "tel"));
+	}
+
+	// Tabs, in Markdig's custom container syntax:
+	//
+	//   ::::tabs
+	//   :::tab 6th Grade
+	//   ...any formatting...
+	//   :::
+	//   :::tab 7th Grade
+	//   ...
+	//   :::
+	//   ::::
+	//
+	// The outer fence has more colons than the tabs inside: a bare ::: closes
+	// every open container with three. Only the block containers are used: Markdig's inline "::text::" part is
+	// left out, so text with :: in it reads as before. Its own renderer is
+	// replaced too (it made the word after ::: a CSS class, which text must
+	// never set): see TabsRenderer.
+	private sealed class TabsExtension : IMarkdownExtension
+	{
+		public void Setup(MarkdownPipelineBuilder pipeline)
+		{
+			if (!pipeline.BlockParsers.Contains<CustomContainerParser>())
+				pipeline.BlockParsers.InsertBefore<ThematicBreakParser>(new CustomContainerParser());
+		}
+
+		public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { }
+	}
+
+	// Draws "::::tabs" as a group of tabs that reads well without script (each
+	// tab's name as a heading over its text) and that wwwroot/page-tabs.js
+	// turns into real tabs. Ids are ours ("pt1", "pt1-6th-grade"), names are
+	// escaped text. Any other container (":::note", a stray ":::tab") shows its
+	// text with no wrapper.
+	private sealed class TabsRenderer : HtmlObjectRenderer<CustomContainer>
+	{
+		private int _groups;
+
+		protected override void Write(HtmlRenderer renderer, CustomContainer container)
+		{
+			if (!Is(container, "tabs"))
+			{
+				renderer.WriteChildren(container);
+				return;
+			}
+
+			var group = "pt" + ++_groups;
+			var used = new HashSet<string>();
+			var number = 0;
+			renderer.EnsureLine();
+			renderer.Write($"<div class=\"page-tabs\" id=\"{group}\">").WriteLine();
+			foreach (var block in container)
+			{
+				if (block is not CustomContainer tab || !Is(tab, "tab"))
+				{
+					renderer.Write(block);
+					continue;
+				}
+				number++;
+				var name = string.IsNullOrWhiteSpace(tab.Arguments) ? $"Tab {number}" : tab.Arguments.Trim();
+				var slug = new string(name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+				slug = string.Join('-', slug.Split('-', StringSplitOptions.RemoveEmptyEntries));
+				var id = $"{group}-{(slug.Length == 0 ? "tab" : slug)}";
+				for (var n = 2; !used.Add(id); n++)
+					id = $"{group}-{(slug.Length == 0 ? "tab" : slug)}-{n}";
+				renderer.Write($"<section class=\"page-tab\" id=\"{id}\">").WriteLine();
+				renderer.Write($"<h3 class=\"page-tab-title\">{WebUtility.HtmlEncode(name)}</h3>").WriteLine();
+				renderer.WriteChildren(tab);
+				renderer.EnsureLine();
+				renderer.Write("</section>").WriteLine();
+			}
+			renderer.Write("</div>").WriteLine();
+		}
+
+		private static bool Is(CustomContainer container, string name) =>
+			string.Equals(container.Info?.Trim(), name, StringComparison.OrdinalIgnoreCase);
 	}
 
 	private static bool IsExternal(string? url) =>

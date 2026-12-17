@@ -37,7 +37,7 @@
     }
     else
     {
-        <PageHero Title="@(_isNew ? (IsBox ? "Add a box to the home page" : "Add a page") : $"Edit {_savedTitle}")" BackHref="/admin?tab=pages" BackText="Menu & pages" />
+        <PageHero Title="@(_isNew ? (IsBox ? "Add a box to the home page" : "Add a page") : $"Edit {_savedTitle}")" BackHref="@ReturnHref" BackText="@(FromWebsite ? "Back" : "Menu & pages")" />
         @if (!_isNew && _viewHref is not null)
         {
             <p class="small"><a href="@_viewHref">@(IsBox ? "See it on the home page" : "See it on the website")</a></p>
@@ -136,6 +136,7 @@
                 @if (!IsBox)
                 {
                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Start a new box below this point" @onclick='() => Block("---")'>New box</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Tabs: show one part at a time (e.g. a schedule per grade)" @onclick="() => Block(TabsExample)">Tabs</button>
                 }
                 <label class="btn btn-sm btn-outline-secondary mb-0 @(_uploading ? "disabled" : "")" title="Add a picture">
                     @(_uploading ? "Uploading…" : "Picture")
@@ -152,6 +153,27 @@
                     <text> A line of --- (New box) starts a new box. With two or more headings, the page lists them first ("In this article").</text>
                 }
             </p>
+            @if (!IsBox)
+            {
+                <details class="form-text mb-3">
+                    <summary>How tabs work</summary>
+                    <p class="mb-1 mt-1">
+                        Tabs show one part at a time, such as a bell schedule for each grade. Put <code>::::tabs</code>
+                        (four colons) on a line before them and <code>::::</code> after. Each tab starts with
+                        <code>:::tab</code> and its name, and ends with <code>:::</code> (three colons) on a line of its own.
+                        A tab can hold anything: a table, a list, links, pictures. The <strong>Tabs</strong> button puts in an example to change.
+                    </p>
+<pre class="bg-light border rounded p-2 mb-1 small">::::tabs
+:::tab 6th Grade
+Schedule for 6th grade.
+:::
+:::tab 7th Grade
+Schedule for 7th grade.
+:::
+::::</pre>
+                    <p class="mb-0">Visitors see the first tab, or the one they opened last time on that device.</p>
+                </details>
+            }
         }
 
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -166,7 +188,7 @@
 
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">Save</button>
-            <a class="btn btn-link" href="/admin?tab=pages">Cancel</a>
+            <a class="btn btn-link" href="@ReturnHref">Cancel</a>
             @if (!_isNew)
             {
                 <span class="ms-auto">
@@ -188,6 +210,9 @@
 @code {
     [Parameter] public Guid? Id { get; set; }
     [SupplyParameterFromQuery(Name = "section")] public Guid? SectionQuery { get; set; }
+    // "page": opened from the website ("Edit this page", "Add a page"), so Save, Cancel and
+    // Back return there; otherwise they return to Site admin → Menu & pages.
+    [SupplyParameterFromQuery(Name = "from")] public string? FromQuery { get; set; }
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool _loaded, _allowed;
@@ -227,6 +252,18 @@
     }
 
     private SiteSection? CurrentSection => _sections.FirstOrDefault(s => s.Id == _form.SectionId);
+
+    // What the Tabs button puts in: Markdig's custom containers, four colons around the
+    // tabs and three around each (PageMarkdown).
+    private const string TabsExample = "::::tabs\n:::tab First tab\nWhat the first tab shows.\n:::\n:::tab Second tab\nWhat the second tab shows.\n:::\n::::";
+
+    private const string ListHref = "/admin?tab=pages";
+    private bool FromWebsite => string.Equals(FromQuery, "page", StringComparison.OrdinalIgnoreCase);
+
+    // Where Cancel and Back go: the page (or, for a new one, its section) when opened from
+    // the website, else the list.
+    private string ReturnHref => !FromWebsite ? ListHref
+        : _viewHref ?? (CurrentSection is { } section ? SiteMenuService.HrefOf(section) : ListHref);
     private bool InMembers => CurrentSection?.Kind == SectionKind.Members;
     private string SectionTitle => CurrentSection?.Title ?? "this section";
 
@@ -356,7 +393,12 @@
                 _error = result.Error;
                 return;
             }
-            Navigation.NavigateTo("/admin?tab=pages&saved=page");
+            // Back to the page just saved when opened from the website (its address may have
+            // changed with its title or section), else to the list.
+            if (FromWebsite && result.Id is { } savedId && await Menu.GetPageAsync(siteId, savedId) is { Section: { } savedSection } saved)
+                Navigation.NavigateTo(SiteMenuService.HrefOf(savedSection, saved));
+            else
+                Navigation.NavigateTo("/admin?tab=pages&saved=page");
         }
         finally
         {
@@ -369,7 +411,11 @@
         if (_siteId is not { } siteId || Id is not { } id)
             return;
         _busy = true;
+        var section = CurrentSection;
         await Menu.DeletePageAsync(siteId, id);
-        Navigation.NavigateTo("/admin?tab=pages&saved=page-deleted");
+        // From the website: back to the section the page was in (the page is gone).
+        Navigation.NavigateTo(FromWebsite && section is not null
+            ? SiteMenuService.HrefOf(section)
+            : "/admin?tab=pages&saved=page-deleted");
     }
 }

@@ -71,7 +71,7 @@ else if (_page is not null)
         <Actions>
             @if (_canEdit)
             {
-                <a class="uh-edit-link" href="/admin/pages/@_page.Id">Edit this page</a>
+                <a class="uh-edit-link" href="/admin/pages/@_page.Id?from=page">Edit this page</a>
             }
         </Actions>
         <ChildContent>
@@ -109,7 +109,7 @@ else
         <Actions>
             @if (_canEdit)
             {
-                <a class="uh-edit-link" href="/admin/pages/new?section=@_section.Id">Add a page</a>
+                <a class="uh-edit-link" href="/admin/pages/new?section=@_section.Id&from=page">Add a page</a>
             }
         </Actions>
         <ChildContent>

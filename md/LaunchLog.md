@@ -142,6 +142,11 @@ centered box, so it doesn't scroll on a laptop.
    & pages): upload once, pick from the library in the page editor's Picture
    button instead of uploading again. Today each upload lands in
    `uploads/page-images/` with nothing listing them.
+   _Jonathan (2026-12-16): the library also shows **where each picture is
+   used** (the pages and home page boxes whose text has its address) and
+   lets an admin **delete** one: straight away when nothing uses it, else
+   only after seeing the pages it would leave without a picture. Pictures
+   nothing uses are marked, so old ones can be cleared out._
 5. **A Site admin link for everyone who can edit something,** in the account
    bar, not just officers and admins (e.g. a section's "Roles that can edit"
    roles). Site admin already shows each person only the tabs and controls
@@ -224,6 +229,68 @@ SignalHub's lobby board (md/SignalHub/DevFestPresentation.md).
 - **"In this article".** A page with two or more headings lists them first,
   each a link to its place (heading ids `s-<slug>`; "#" and "##" headings),
   without a docs tool like docfx.
+
+**From the inbox (2026-12-16, third round):**
+- **Pictures on pages: already there.** The page editor's **Picture**
+  button uploads a PNG, JPG, GIF or WEBP (up to 5 MB, never SVG) and puts
+  it in the text at the cursor; Preview shows it.
+- **Save goes back where you came from (built).** "Edit this page" and
+  "Add a page" on the website open the editor with `?from=page`; Save
+  returns to the page (at its new address if its title or section
+  changed), Cancel and Back return to the page (or its section for a new
+  one), and Delete to the section. Opened from Menu & pages, all return to
+  the list as before.
+- **Tabs in page text (built).** For Bayside's bell schedule (one tab per
+  grade), but any page can use them. Jonathan chose Markdig's own syntax,
+  custom containers, over one of our own:
+
+  ```
+  ::::tabs
+  :::tab 6th Grade
+  ...any formatting: tables, lists, links, pictures, headings...
+  :::
+  :::tab 7th Grade
+  ...
+  :::
+  ::::
+  ```
+
+  Four colons around the tabs, three around each: Markdig closes every
+  open container with three colons at a bare `:::`, so the first tab's end
+  would end the group (checked; a test keeps it). Safety: only the block
+  containers are on (Markdig's inline `::text::` would have changed
+  existing pages), and our renderer replaces Markdig's, which made the word
+  after `:::` a CSS class; `tabs` is the only name known, any other
+  container shows its text with no wrapper, tab names are escaped, ids are
+  ours (`pt1-6th-grade`, unique per page, across boxes). The HTML shows
+  each tab's name as a heading over its text (no script, print);
+  `wwwroot/page-tabs.js` makes WAI-ARIA tabs (← → Home End, Tab into the
+  panel), remembers the tab last opened per page on the device, and opens
+  the tab a link points into. Tab names stay out of "In this article"; a
+  `---` inside a tab is a line, not a new box. On phones the tab row
+  scrolls sideways. The editor has a **Tabs** button (inserts an example)
+  and a "How tabs work" note under the text box. Tested in
+  `PageMarkdownTabsTests` and in Edge (two groups on a page, keys,
+  remembering, links, no script).
+
+**The Calendar page (2026-12-16, built).** Posted events and to-dos
+used to reach only Home's "Coming up"; the Calendar page now shows them,
+in views like Google Calendar's (LaunchFocus.md, "The Calendar"):
+**Today**, **‹ ›**, the range, and a menu with **List** (four weeks from
+the day; the default on phones), **Week** and **Month** (the default on
+wider screens) and **Show weekends**. Every day carries its A/B letter
+or "No school" from the Schedule (List joins a break into one line:
+"No school: Winter Break, through Fri, Jan 1"); a multi-day event shows on
+each of its days, a to-do on its due date in red. A date opens a pop-up
+(when, where, description, tag, link); a full Month day has "+N more".
+The view and day are in the address (`?view=month&date=…&weekends=0`),
+the last view is remembered on the device, and T, L, W, M and ← → work
+(`wwwroot/calendar.js`). Today is drawn in the menu bar's colors, since
+a group's primary color can be white (Bayside's is). Members-only dates
+show only to members. Logic in `CalendarView` (tested), dates from
+`SiteContentService.ListDatedAsync`. The month-by-month Schedule section
+is gone from the page (its days are in every view); Site admin's
+Schedule keeps it.
 
 **From the inbox (2026-12-16, second round), built:**
 - **Home page boxes sit on the Home row.** Menu & pages no longer lists

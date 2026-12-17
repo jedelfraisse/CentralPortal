@@ -13,7 +13,7 @@ forward._
 - Permission Groups (roles already moved to Organizations: md/OrganizationSites.md)
 - Membership expiry per cycle (an option per Organization Type, using Operational Cycles)
 - On-Prem profile, CueConnect, other org types' special features
-- Content flowing down from parent groups to their child groups (any depth)
+- Content flowing down from parent groups to their child groups (any depth); its first case, a council's school calendar, is a launch task (LaunchFocus.md, "The Calendar")
 - **Community Partners directory** (see below)
 - **New Central Portal logo.** The current mark (`gateway-logo` in the top nav)
   needs replacing. The home page redesign kept it as is.
