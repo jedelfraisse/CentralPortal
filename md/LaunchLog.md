@@ -250,6 +250,17 @@ SignalHub's lobby board (md/SignalHub/DevFestPresentation.md).
   pages by title (case ignored); new and renamed pages fall into place, the
   up/down arrows are hidden and the section shows an **A–Z** badge. Off, the
   order set with the arrows comes back.
+- **Policy pages on a group's site say whose they are (built, inbox).** A
+  group's footer links Privacy and Young members, which are Central Portal's
+  pages. On a group's site each now opens with a note (`HostPolicyNote`):
+  this is Central Portal's policy as the website's host, not the group's or
+  any group it belongs to or works with. Young members drops its "Coming
+  soon" panel and directory button there (Central Portal's own plans). The
+  footer links now read **Central Portal privacy** and **How Central Portal
+  protects young members**.
+- **Title band subtitle wraps on group sites (inbox).** It was cut to one
+  line with "…"; now it wraps like on Central Portal. Phones still show the
+  title only.
 - **Tabs in page text (built).** For Bayside's bell schedule (one tab per
   grade), but any page can use them. Jonathan chose Markdig's own syntax,
   custom containers, over one of our own:

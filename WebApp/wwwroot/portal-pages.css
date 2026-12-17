@@ -105,12 +105,6 @@
 }
 .cp-band-sub a { color: var(--band-ink); font-weight: 700; }
 
-/* Group sites keep it to one line; portal pages let a longer one wrap. */
-.local-shell .cp-band-sub {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
 
 /* The band's right side: the page's buttons, then the signed-in box. */
 .cp-band-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; margin-left: auto; }

@@ -4,6 +4,10 @@
    - How does a young person join, and who is in charge of their record?
    - How does Central Portal keep young members safe and their information private? *@
 
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteContext SiteContext
+
 <PageTitle>Young members — Central Portal</PageTitle>
 
 <div class="cp-page">
@@ -13,6 +17,8 @@
             members join and how we keep them safe.
         </Subtitle>
     </PageHero>
+
+    <HostPolicyNote />
 
     <section class="cp-panel">
         <h2 class="cp-section-title">Young people can be members too</h2>
@@ -71,6 +77,9 @@
         </div>
     </div>
 
+    @* Central Portal's own plans: not for a group's site. *@
+    @if (SiteContext.CurrentSite is null or { SiteType: SiteType.Portal })
+    {
     <section class="cp-panel cp-panel-butter">
         <h2 class="cp-section-title">Coming soon</h2>
         <p class="cp-section-lead">
@@ -79,4 +88,5 @@
         </p>
         <a class="cp-btn cp-btn-navy" href="/unit-sites">Browse the Community Directory</a>
     </section>
+    }
 </div>

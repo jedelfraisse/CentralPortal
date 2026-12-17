@@ -1,0 +1,19 @@
+@* On a group's own site, the policy pages it links to in its footer
+   (Privacy, Young members) are Central Portal's, as the website's host:
+   this says so, so a visitor doesn't take them for the group's own rules
+   or those of the groups it belongs to. Shows nothing on Central Portal. *@
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteContext SiteContext
+
+@if (SiteContext.CurrentSite is { SiteType: not SiteType.Portal } site)
+{
+    <section class="cp-panel cp-panel-butter host-policy-note" role="note">
+        <h2 class="cp-section-title">This is Central Portal's policy, not @site.SiteName's</h2>
+        <p class="cp-section-lead mb-0">
+            @site.SiteName's website is hosted by Central Portal. This page is about the website: what Central Portal
+            collects and how it protects it. It isn't a policy of @site.SiteName or of any group it belongs to or works
+            with. For their own rules, contact them.
+        </p>
+    </section>
+}

@@ -33,7 +33,17 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		_toolListings = new ToolListingService(_db.Factory, registry);
 		_toolListings.SeedIfEmptyAsync().GetAwaiter().GetResult();
 		Services.AddSingleton(_toolListings);
+		Services.AddSingleton(_siteContext);
 	}
+
+	// The site being visited: none (Central Portal) unless a test sets one.
+	// SiteContext resolves it from the request's host; tests set it directly.
+	private readonly SiteContext _siteContext =
+		(SiteContext)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(SiteContext));
+
+	private void VisitGroupSite(string name) =>
+		typeof(SiteContext).GetProperty(nameof(SiteContext.CurrentSite))!
+			.SetValue(_siteContext, new SiteEngine.Entities.Site { SiteName = name, SiteType = SiteEngine.Enums.SiteType.Organization });
 
 	// A page as its layout shows it: the title band (PageHero) is drawn in
 	// the layout's "page-band" outlet, so render one beside the page. One
@@ -71,6 +81,20 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		Assert.Contains("No private messages with adults", promises);
 		Assert.Contains("No accounts for children under 13", promises);
 		Assert.Contains("join on their own", cut.Markup);
+	}
+
+	[Fact]
+	public void On_a_group_site_the_policy_pages_say_they_are_Central_Portals_not_the_groups()
+	{
+		Assert.Contains("Coming soon", RenderPage<YoungMembers>().Markup);
+		Assert.Empty(RenderPage<Privacy>().FindAll(".host-policy-note"));
+
+		VisitGroupSite("Bayside Middle PTA");
+
+		var young = RenderPage<YoungMembers>();
+		Assert.DoesNotContain("Coming soon", young.Markup);
+		Assert.Contains("not Bayside Middle PTA", young.Find(".host-policy-note").TextContent);
+		Assert.Contains("hosted by Central Portal", RenderPage<Privacy>().Find(".host-policy-note").TextContent);
 	}
 
 	[Fact]
