@@ -5,6 +5,7 @@
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject SiteContext SiteContext
+@inject NavigationManager Navigation
 
 @if (SiteContext.CurrentSite is { SiteType: not SiteType.Portal } site)
 {
@@ -16,4 +17,13 @@
             with. For their own rules, contact them.
         </p>
     </section>
+}
+
+@code {
+    // Pages find their site themselves (the layout's lookup may not have run yet).
+    protected override async Task OnInitializedAsync()
+    {
+        if (SiteContext.CurrentSite is null)
+            await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
+    }
 }

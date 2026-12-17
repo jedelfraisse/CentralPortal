@@ -7,6 +7,7 @@
 @using SiteEngine.Enums
 @using WebApp.Services
 @inject SiteContext SiteContext
+@inject NavigationManager Navigation
 
 <PageTitle>Young members — Central Portal</PageTitle>
 
@@ -90,3 +91,12 @@
     </section>
     }
 </div>
+
+@code {
+    // Pages find their site themselves (the layout's lookup may not have run yet).
+    protected override async Task OnInitializedAsync()
+    {
+        if (SiteContext.CurrentSite is null)
+            await SiteContext.InitializeAsync(new Uri(Navigation.Uri).Host);
+    }
+}
