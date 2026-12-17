@@ -59,6 +59,7 @@ public class PageMarkdownPictureSizeTests
 	[InlineData("{.right .left .round}", "pic-left pic-round")]
 	[InlineData("{.small .large .center}", "pic-large pic-center")]
 	[InlineData("{.icon .icon}", "pic-icon")]
+	[InlineData("{.icon .logo}", "pic-logo")]
 	public void A_picture_gets_one_size_and_one_place_the_last_written(string braces, string classes)
 	{
 		var html = PageMarkdown.ToHtml("![x](/a.png)" + braces);

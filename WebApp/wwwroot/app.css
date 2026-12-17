@@ -187,6 +187,41 @@ h1:focus {
     border-collapse: collapse;
 }
 
+/* Phones: a table wider than the screen scrolls sideways rather than
+   spilling past it (a cell kept on one line with &nbsp;, say). */
+@media (max-width: 599px) {
+    .page-body table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* Phones: a table of logos ({.logo}, an app list) stacks instead, one item
+   at a time: the logo, its name and links, then the other columns under
+   the name. */
+@media (max-width: 599px) {
+    .page-body table:has(td > img.pic-logo) {
+        display: block;
+        overflow: visible;
+        border-top: 1px solid #d8dee8;
+    }
+    .page-body table:has(td > img.pic-logo) thead { display: none; }
+    .page-body table:has(td > img.pic-logo) :is(tbody, tr, td) { display: block; }
+    .page-body table:has(td > img.pic-logo) tr {
+        padding: .35rem 0;
+        border-bottom: 1px solid #d8dee8;
+    }
+    .page-body table:has(td > img.pic-logo) td {
+        border: 0;
+        padding: .15rem .6rem .15rem 4.6rem;
+    }
+    .page-body table:has(td > img.pic-logo) td > img.pic-logo {
+        top: .25rem;
+        transform: none;
+    }
+}
+
 .page-body th,
 .page-body td {
     padding: .45em .6em;
@@ -219,6 +254,34 @@ h1:focus {
     margin: 0 .6rem 0 0;
     object-fit: contain;
     vertical-align: middle;
+}
+/* A logo two lines tall at the left, its bold name on the first line and
+   what follows (links) on the second: "![Logo](…){.logo} **Name** links". */
+.page-body img.pic-logo {
+    display: block;
+    float: left;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin: .1rem .75rem .1rem 0;
+    object-fit: contain;
+    border-radius: 8px;
+}
+.page-body img.pic-logo + strong { display: block; }
+/* In a table cell the logo sits in the cell's left padding, centered, so
+   the name and a long line of links always stay beside it. */
+.page-body td:has(> img.pic-logo),
+.page-body th:has(> img.pic-logo) {
+    position: relative;
+    padding-left: 4.6rem;
+}
+.page-body td > img.pic-logo,
+.page-body th > img.pic-logo {
+    position: absolute;
+    left: .6rem;
+    top: 50%;
+    margin: 0;
+    float: none;
+    transform: translateY(-50%);
 }
 .page-body img.pic-small { width: 120px; }
 .page-body img.pic-medium { width: 300px; }

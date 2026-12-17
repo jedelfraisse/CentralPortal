@@ -169,7 +169,11 @@ centered box, so it doesn't scroll on a laptop.
    `{.small .right}` (`PageMarkdown.PictureClasses`, drawn as `pic-*`).
    A picture gets one size and one place: `{.left .right}` keeps the last
    written. Anything else written in braces is dropped. The editor's help
-   lists them._
+   lists them. `{.logo}` (Jonathan's layout for the apps page): a logo two
+   lines tall, the bold name after it on the first line and the links on
+   the second; in a table it sits in the cell's left padding, and on phones
+   a table of logos stacks, one item at a time. On phones any other wide
+   table scrolls sideways (links kept on one line with `&nbsp;·&nbsp;`)._
    _**First step built 2026-12-17:** `PictureFile` (one stored file per
    SHA-256 fingerprint, at `/uploads/pictures/{hash}.ext`), `Picture` (each
    owner's entry: Central Portal, a type or a group) and `PictureLimit` (a

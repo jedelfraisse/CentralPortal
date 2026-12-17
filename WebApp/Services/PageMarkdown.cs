@@ -146,14 +146,14 @@ public static class PageMarkdown
 	// The classes a picture may be given ("{.icon}"), drawn as "pic-" + name.
 	public static readonly IReadOnlySet<string> PictureClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 	{
-		"icon", "small", "medium", "large", "left", "right", "center", "round",
+		"icon", "logo", "small", "medium", "large", "left", "right", "center", "round",
 	};
 
 	// One size and one place: "{.left .right}" or "{.small .large}" keeps the
 	// last one written.
 	private static readonly string[][] PictureClassGroups =
 	[
-		["icon", "small", "medium", "large"],
+		["icon", "logo", "small", "medium", "large"],
 		["left", "right", "center"],
 	];
 
