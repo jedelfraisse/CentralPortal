@@ -439,6 +439,35 @@ Schedule keeps it.
   own colors (menu text color behind, main color for its words), not the
   sketch's yellow.
 
+**Several calendars per group, shared whole (2026-12-17, built).** As
+designed in LaunchFocus.md, "The Calendar":
+- **Calendars** (`SiteCalendar`, `CalendarService`): every site has at
+  least one, named for its type ("PTA Calendar"); a group adds more on
+  Site admin → Menu & pages → Calendar → **Calendars** (the Calendar row's
+  button, for the Website's EditSchedule). Each has a name, **Show only
+  the title on its days** and **Share with our {children}**.
+- **Each date is on a calendar.** Events and to-dos pick one on the post
+  editor when there's more than one; days (A/B letters, game days, days
+  off) are kept per calendar: each calendar's **Days** button opens the
+  Schedule screen for it, read-in included. The migration
+  (`SiteCalendars`) put each site's posted dates on its own calendar and
+  its schedule's days on a titles-only **A/B Calendar** ("Schedule" for
+  a league's game days).
+- **Sharing:** a calendar shared by any group above (any depth, like
+  `SiteAncestry`) shows on the Calendar page and home page of each group
+  under it, tagged with the calendar's name, unless that group unticks
+  **Show on our calendar** (`HiddenSharedCalendar`). Only public dates go
+  down; members-only stay home. Nothing is copied.
+- **The Calendar page** draws all shown calendars together; when there's
+  more than one, the view menu lists them with checkboxes, remembered on
+  the device. A titles-only calendar's dates have no pop-up. "Today" comes
+  from the group's own calendars before a parent's.
+- Not yet: per-calendar "Roles that can edit", subscribing from a phone
+  (iCal), a School year view, and the Site checker's warning when a
+  group's day and a parent's day off fall on the same date (both show).
+- **Menu & pages** sections start folded; **Show all sections** keeps the
+  one being looked at open.
+
 Later:
 - **Menus per Organization Type**: the premade sections come from the type's
   package (a PTA's, a league's), not one fixed list.

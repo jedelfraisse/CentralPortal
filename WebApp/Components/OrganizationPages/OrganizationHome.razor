@@ -1,4 +1,4 @@
-﻿@* Questions this page answers (a parent on a phone, in about 10 seconds):
+@* Questions this page answers (a parent on a phone, in about 10 seconds):
    - What's happening at this school or group this week?
    - (A group with groups under it) Which schools / troops belong to it?
    - What do I need to do (forms, deadlines, sign-ups)?
@@ -24,6 +24,7 @@
 @inject DashboardService DashboardService
 @inject SiteMenuService Menu
 @inject ScheduleService ScheduleDays
+@inject CalendarService Calendars
 
 @if (_content is null)
 {
@@ -358,11 +359,13 @@
         _isMember = role > SiteRole.Viewer;
         _canEdit = role >= SiteRole.Officer;
 
-        _content = await SiteContentService.GetCurrentAsync(SiteId, includeMembersOnly: _isMember, SchoolClock.Today());
+        var calendars = await Calendars.ShownOnAsync(SiteId);
+        _content = await SiteContentService.GetCurrentAsync(SiteId, includeMembersOnly: _isMember, SchoolClock.Today(),
+            calendars.Where(c => !c.IsOwn).Select(c => c.Id).ToList());
         _terms = await TerminologyService.GetSiteTermsAsync(SiteId);
         _menu = await Menu.GetMenuAsync(SiteId, _isMember);
         _boxes = await Menu.GetHomeBoxesAsync(SiteId, _isMember);
-        _today = await ScheduleDays.TodayAsync(SiteId);
+        _today = await ScheduleDays.TodayAsync(calendars.Select(c => c.Id).ToList());
         if (_terms is not null)
         {
             _info = await FastInfoService.GetGeneralInfoAsync(_terms.OrganizationId);

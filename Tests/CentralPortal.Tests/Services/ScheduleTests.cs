@@ -11,11 +11,13 @@ public class ScheduleTests : IDisposable
 	private readonly TestDb _db = new();
 	private readonly ScheduleService _days;
 	private readonly Guid _siteId;
+	private readonly Guid _calendarId;
 
 	public ScheduleTests()
 	{
 		_days = new ScheduleService(_db.Factory);
 		_siteId = _db.AddSite().Id;
+		_calendarId = new CalendarService(_db.Factory).ListOwnAsync(_siteId).GetAwaiter().GetResult()[0].Id;
 	}
 
 	public void Dispose() => _db.Dispose();
@@ -187,15 +189,15 @@ public class ScheduleTests : IDisposable
 	[Fact]
 	public async Task A_snow_day_moves_the_letters_after_it_along()
 	{
-		await _days.ReplaceAsync(_siteId,
+		await _days.ReplaceAsync(_siteId, _calendarId,
 		[
 			new(D(12, 3), "A", false, null), new(D(12, 4), "B", false, null),
 			new(D(12, 7), "A", false, null), new(D(12, 8), "B", false, null), new(D(12, 9), "A", false, null),
 		]);
 
-		await _days.SaveDayAsync(_siteId, D(12, 7), null, closed: true, "Snow day", recount: true);
+		await _days.SaveDayAsync(_siteId, _calendarId, D(12, 7), null, closed: true, "Snow day", recount: true);
 
-		var saved = (await _days.ListAsync(_siteId)).ToDictionary(d => d.Date);
+		var saved = (await _days.ListAsync(_calendarId)).ToDictionary(d => d.Date);
 		Assert.Equal("B", saved[D(12, 4)].Label);
 		Assert.True(saved[D(12, 7)].Closed);
 		Assert.Equal("Snow day", saved[D(12, 7)].Note);
@@ -206,11 +208,11 @@ public class ScheduleTests : IDisposable
 	[Fact]
 	public async Task Changing_a_day_without_moving_along_leaves_the_rest()
 	{
-		await _days.ReplaceAsync(_siteId, [new(D(12, 3), "A", false, null), new(D(12, 4), "B", false, null)]);
+		await _days.ReplaceAsync(_siteId, _calendarId, [new(D(12, 3), "A", false, null), new(D(12, 4), "B", false, null)]);
 
-		await _days.SaveDayAsync(_siteId, D(12, 3), "b", closed: false, " Spirit day ", recount: false);
+		await _days.SaveDayAsync(_siteId, _calendarId, D(12, 3), "b", closed: false, " Spirit day ", recount: false);
 
-		var saved = await _days.ListAsync(_siteId);
+		var saved = await _days.ListAsync(_calendarId);
 		Assert.Equal(("B", "Spirit day"), (saved[0].Label, saved[0].Note));
 		Assert.Equal("B", saved[1].Label);
 	}
@@ -218,22 +220,22 @@ public class ScheduleTests : IDisposable
 	[Fact]
 	public async Task Saving_a_calendar_replaces_only_its_own_dates_and_skips_weekends()
 	{
-		await _days.ReplaceAsync(_siteId, [new(D(6, 1, 2026), "A", false, null), new(D(9, 1), "A", false, null)]);
+		await _days.ReplaceAsync(_siteId, _calendarId, [new(D(6, 1, 2026), "A", false, null), new(D(9, 1), "A", false, null)]);
 
-		await _days.ReplaceAsync(_siteId, [new(D(8, 31), "B", false, null), new(D(9, 5), "A", false, null), new(D(9, 2), "A", false, null)]);
+		await _days.ReplaceAsync(_siteId, _calendarId, [new(D(8, 31), "B", false, null), new(D(9, 5), "A", false, null), new(D(9, 2), "A", false, null)]);
 
-		var saved = await _days.ListAsync(_siteId);
+		var saved = await _days.ListAsync(_calendarId);
 		Assert.Equal([D(6, 1), D(8, 31), D(9, 2)], saved.Select(d => d.Date));
 	}
 
 	[Fact]
 	public async Task A_league_schedule_keeps_its_game_labels_and_never_moves_them_along()
 	{
-		await _days.ReplaceAsync(_siteId, [new(D(12, 16), "Game 1", false, null), new(D(12, 17), "game 2", false, null)]);
+		await _days.ReplaceAsync(_siteId, _calendarId, [new(D(12, 16), "Game 1", false, null), new(D(12, 17), "game 2", false, null)]);
 
-		await _days.SaveDayAsync(_siteId, D(12, 16), "Game 1", closed: true, "Rained out", recount: true);
+		await _days.SaveDayAsync(_siteId, _calendarId, D(12, 16), "Game 1", closed: true, "Rained out", recount: true);
 
-		var saved = await _days.ListAsync(_siteId);
+		var saved = await _days.ListAsync(_calendarId);
 		Assert.Null(saved[0].Label);
 		Assert.Equal("game 2", saved[1].Label);
 		Assert.False(ScheduleService.IsRotation(saved.Select(d => d.Label)));

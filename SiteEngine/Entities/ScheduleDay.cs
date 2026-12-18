@@ -9,15 +9,19 @@ namespace SiteEngine.Entities;
 // reviewed, then saved; any day can be changed after that (a snow day closes
 // a day and the labels after it move up one).
 //
-// It belongs to the website (SiteId): a school's PTA site shows all school
-// information, so both the PTA and the school office keep it, through the
-// Website's EditSchedule action. The home page, the Calendar page and later
-// SignalHub's lobby board read "today" from it.
+// It belongs to one of the website's calendars (CalendarId; SiteId is that
+// calendar's site): a school's A/B Calendar, a council's School Calendar of
+// days off. A school's PTA site shows all school information, so both the
+// PTA and the school office keep it, through the Website's EditSchedule
+// action. The home page, the Calendar page and later SignalHub's lobby
+// board read "today" from it.
 public class ScheduleDay
 {
 	public Guid Id { get; set; } = Guid.NewGuid();
 
 	public Guid SiteId { get; set; }
+
+	public Guid CalendarId { get; set; }
 
 	public DateOnly Date { get; set; }
 

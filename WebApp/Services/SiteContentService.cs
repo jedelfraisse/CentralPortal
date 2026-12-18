@@ -25,6 +25,8 @@ public record SiteContentEdit
 	public ContentKind Kind { get; init; }
 	public ContentSource Source { get; init; } = ContentSource.School;
 	public ContentVisibility Visibility { get; init; } = ContentVisibility.Public;
+	// Events and to-dos: one of the site's own calendars (null = its first).
+	public Guid? CalendarId { get; init; }
 	public string Title { get; init; } = string.Empty;
 	public string? Summary { get; init; }
 	public string? LinkUrl { get; init; }
@@ -63,8 +65,11 @@ public class SiteContentService(IDbContextFactory<AppDbContext> dbFactory)
 		"Contact",
 	];
 
+	// sharedCalendarIds: calendars parent groups share that the site shows;
+	// their public events and to-dos join "Coming up" and "Action needed".
 	public async Task<SiteContentView> GetCurrentAsync(
-		Guid siteId, bool includeMembersOnly, DateOnly today, CancellationToken cancellationToken = default)
+		Guid siteId, bool includeMembersOnly, DateOnly today, IReadOnlyCollection<Guid>? sharedCalendarIds = null,
+		CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
@@ -73,6 +78,12 @@ public class SiteContentService(IDbContextFactory<AppDbContext> dbFactory)
 			query = query.Where(x => x.Visibility == ContentVisibility.Public);
 
 		var items = await query.ToListAsync(cancellationToken);
+		if (sharedCalendarIds is { Count: > 0 })
+			items.AddRange(await db.SiteContentItems.AsNoTracking()
+				.Where(x => x.CalendarId != null && sharedCalendarIds.Contains(x.CalendarId.Value)
+					&& x.Visibility == ContentVisibility.Public
+					&& (x.Kind == ContentKind.Event || x.Kind == ContentKind.ActionNeeded))
+				.ToListAsync(cancellationToken));
 
 		// Latest newsletter issue regardless of age — the newest issue is
 		// always the right one to feature, even if the school skipped a week.
@@ -115,23 +126,37 @@ public class SiteContentService(IDbContextFactory<AppDbContext> dbFactory)
 		return new SiteContentView(newsletter, actionNeeded, comingUp, getInvolved, goodToKnow);
 	}
 
-	// The Calendar page's items: events and to-dos with a date that touches from..to, past
-	// ones included (the calendar can look back). Placed on days by CalendarView.Place.
+	// The Calendar page's items: events and to-dos on these calendars with a date that
+	// touches from..to, past ones included (the calendar can look back). Members-only
+	// items come from the site's own calendars only (a member here isn't one of the
+	// parent group). Each item's CalendarId is filled in (none = the site's first).
+	// Placed on days by CalendarView.Place.
 	public async Task<List<SiteContentItem>> ListDatedAsync(
-		Guid siteId, bool includeMembersOnly, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+		Guid siteId, IReadOnlyList<ShownCalendar> calendars, bool includeMembersOnly, DateOnly from, DateOnly to,
+		CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
-		var query = db.SiteContentItems.AsNoTracking()
-			.Where(x => x.SiteId == siteId && (x.Kind == ContentKind.Event || x.Kind == ContentKind.ActionNeeded));
-		if (!includeMembersOnly)
-			query = query.Where(x => x.Visibility == ContentVisibility.Public);
+		var own = calendars.Where(c => c.IsOwn).Select(c => c.Id).ToList();
+		var shared = calendars.Where(c => !c.IsOwn).Select(c => c.Id).ToList();
+		var first = await db.SiteCalendars.Where(c => c.SiteId == siteId).OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+			.Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken);
+		var firstShown = first is { } f && own.Contains(f);
+		var membersToo = includeMembersOnly;
 
-		return await query
+		var items = await db.SiteContentItems.AsNoTracking()
+			.Where(x => x.Kind == ContentKind.Event || x.Kind == ContentKind.ActionNeeded)
+			.Where(x => (x.SiteId == siteId
+					&& ((x.CalendarId != null && own.Contains(x.CalendarId.Value)) || (x.CalendarId == null && firstShown))
+					&& (membersToo || x.Visibility == ContentVisibility.Public))
+				|| (x.CalendarId != null && shared.Contains(x.CalendarId.Value) && x.Visibility == ContentVisibility.Public))
 			.Where(x => (x.StartDate ?? x.EndDate) != null
 				&& (x.StartDate ?? x.EndDate) <= to
 				&& (x.EndDate ?? x.StartDate) >= from)
 			.ToListAsync(cancellationToken);
+		foreach (var item in items.Where(i => i.CalendarId is null))
+			item.CalendarId = first;
+		return items;
 	}
 
 	// Everything for the editor, including expired items (shown greyed so a
@@ -182,6 +207,11 @@ public class SiteContentService(IDbContextFactory<AppDbContext> dbFactory)
 		}
 
 		item.Kind = edit.Kind;
+		item.CalendarId = edit.Kind is ContentKind.Event or ContentKind.ActionNeeded
+			? edit.CalendarId is { } calendarId && await CalendarService.OwnsAsync(db, siteId, calendarId, cancellationToken)
+				? calendarId
+				: (await CalendarService.EnsureFirstAsync(db, siteId, cancellationToken)).Id
+			: null;
 		item.Source = edit.Source;
 		item.Visibility = edit.Visibility;
 		item.Title = edit.Title.Trim();

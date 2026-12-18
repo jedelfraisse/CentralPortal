@@ -3,6 +3,7 @@
 @* Questions this page answers (an officer, usually on a phone):
    - What do I fill in to post this newsletter / to-do / event / ask / Good to Know item?
    - Who is it from, and is it for everyone or members only?
+   - Which of our calendars is an event or to-do on (when we have more than one)?
    - How do I change it, post it again with new dates, or take it down?
    Only the fields the kind uses are shown; a new item starts from the last
    one of its kind (its source, visibility, link label). *@
@@ -13,6 +14,7 @@
 @inject IToolAccess ToolAccess
 @inject SiteContext SiteContext
 @inject SiteContentService Content
+@inject CalendarService Calendars
 @inject TerminologyService Terms
 @inject NavigationManager Navigation
 
@@ -123,6 +125,19 @@
                 </div>
             }
 
+            @if (_form.Kind is ContentKind.Event or ContentKind.ActionNeeded && _calendars.Count > 1)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="c-calendar">Calendar</label>
+                    <select id="c-calendar" class="form-select" @bind="_form.CalendarId">
+                        @foreach (var cal in _calendars)
+                        {
+                            <option value="@cal.Id">@cal.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+
             <div class="row g-2 mb-3">
                 @if (_form.Kind != ContentKind.GoodToKnow)
                 {
@@ -202,6 +217,7 @@
     private DateOnly _today;
     private Form _form = new();
     private List<string> _groups = [];
+    private List<SiteEngine.Entities.SiteCalendar> _calendars = [];
 
     // The editor's working copy; SiteContentEdit is what's saved.
     private sealed class Form
@@ -209,6 +225,7 @@
         public ContentKind Kind { get; set; }
         public ContentSource Source { get; set; } = ContentSource.School;
         public ContentVisibility Visibility { get; set; } = ContentVisibility.Public;
+        public Guid? CalendarId { get; set; }
         public string Title { get; set; } = string.Empty;
         public string? Summary { get; set; }
         public string? LinkUrl { get; set; }
@@ -251,6 +268,7 @@
 
         _typeName = (await Terms.GetSiteTermsAsync(siteId))?.TypeName;
         var all = await Content.ListForEditingAsync(siteId);
+        _calendars = await Calendars.ListOwnAsync(siteId);
         _groups = SiteContentService.SuggestedGroups
             .Concat(all.Where(i => !string.IsNullOrWhiteSpace(i.GroupName)).Select(i => i.GroupName!.Trim()))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -264,6 +282,7 @@
                 return;
             }
             _form = FromItem(item);
+            _form.CalendarId ??= _calendars.FirstOrDefault()?.Id;
             return;
         }
 
@@ -283,6 +302,7 @@
             Kind = kind,
             Source = last?.Source ?? (kind == ContentKind.Newsletter ? ContentSource.School : ContentSource.PTA),
             Visibility = last?.Visibility ?? ContentVisibility.Public,
+            CalendarId = last?.CalendarId is { } lastCal && _calendars.Any(c => c.Id == lastCal) ? lastCal : _calendars.FirstOrDefault()?.Id,
             Title = kind == ContentKind.Newsletter ? last?.Title ?? string.Empty : string.Empty,
             LinkLabel = kind == ContentKind.Newsletter ? last?.LinkLabel ?? "Read the newsletter" : null,
             StartDate = kind == ContentKind.Newsletter ? _today : null,
@@ -294,7 +314,7 @@
 
     private static Form FromItem(SiteContentItem i) => new()
     {
-        Kind = i.Kind, Source = i.Source, Visibility = i.Visibility, Title = i.Title, Summary = i.Summary,
+        Kind = i.Kind, Source = i.Source, Visibility = i.Visibility, CalendarId = i.CalendarId, Title = i.Title, Summary = i.Summary,
         LinkUrl = i.LinkUrl, LinkLabel = i.LinkLabel, Location = i.Location,
         StartDate = i.StartDate, StartTime = i.StartTime, EndDate = i.EndDate, EndTime = i.EndTime,
         GroupName = i.GroupName, SortOrder = i.SortOrder, LastReviewedOn = i.LastReviewedOn,
@@ -328,6 +348,7 @@
                 Kind = k,
                 Source = _form.Source,
                 Visibility = _form.Visibility,
+                CalendarId = k is ContentKind.Event or ContentKind.ActionNeeded ? _form.CalendarId : null,
                 Title = _form.Title,
                 Summary = _form.Summary,
                 LinkUrl = _form.LinkUrl,

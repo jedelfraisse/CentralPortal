@@ -5,12 +5,16 @@
    - What do I need to do, and by when (forms, money due, sign-ups)?
    - What's the schedule: is today an A or a B day (or a game day), and
      which days are off? (Kept on Site admin → Menu & pages → Calendar →
-     Schedule.)
-   Views like Google Calendar's, only three: List (the default on phones),
-   Week and Month (the default on wider screens), with Today and ‹ ›. The
-   view and the day shown are in the address; the last view and the
-   weekends switch are remembered on the device (calendar.js), which also
-   gives the keys T, L, W, M and ← →. md/LaunchFocus.md, "The Calendar". *@
+     Calendars.)
+   The group's calendars (its own, and those its parent groups share and it
+   shows: CalendarService), drawn together. Views like Google Calendar's,
+   only three: List (the default on phones), Week and Month (the default on
+   wider screens), with Today and ‹ ›. The view menu also lists the
+   calendars, each with a checkbox, when there's more than one. The view
+   and the day shown are in the address; the last view, the weekends switch
+   and the calendars turned off are remembered on the device (calendar.js),
+   which also gives the keys T, L, W, M and ← →. md/LaunchFocus.md, "The
+   Calendar". *@
 @implements IAsyncDisposable
 @using System.Globalization
 @using System.Security.Claims
@@ -20,6 +24,7 @@
 @inject SiteContext SiteContext
 @inject SiteContentService SiteContent
 @inject ScheduleService ScheduleDays
+@inject CalendarService Calendars
 @inject SiteRoleResolver SiteRoleResolver
 @inject TerminologyService TerminologyService
 @inject AuthenticationStateProvider AuthenticationStateProvider
@@ -63,6 +68,26 @@
                                    href="@Url(_mode, _date, !_weekends)" @onclick="() => _menuOpen = false">
                                     <span><span class="cal-check" aria-hidden="true">@(_weekends ? "✓" : "")</span> Show weekends</span>
                                 </a>
+                            }
+                            @if (_calendars.Count > 1)
+                            {
+                                <hr />
+                                <div class="cal-menu-head" aria-hidden="true">Calendars</div>
+                                @foreach (var cal in _calendars)
+                                {
+                                    var shown = !_hidden.Contains(cal.Id);
+                                    var id = cal.Id;
+                                    <button type="button" role="menuitemcheckbox" aria-checked="@(shown ? "true" : "false")" class="cal-menu-item"
+                                            @onclick="() => ToggleAsync(id)">
+                                        <span>
+                                            <span class="cal-check" aria-hidden="true">@(shown ? "✓" : "")</span> @cal.Calendar.Name
+                                            @if (cal.From is { } from)
+                                            {
+                                                <span class="cal-menu-from">@from</span>
+                                            }
+                                        </span>
+                                    </button>
+                                }
                             }
                         </div>
                     }
@@ -109,9 +134,13 @@
                 <p class="cal-pop-summary">@open.Summary</p>
             }
             <p class="mb-0">
-                <span class="cal-tag cal-tag--@open.Source.ToString().ToLowerInvariant()">@SourceText(open.Source)</span>
+                <span class="cal-tag cal-tag--@TagClass(open)">@TagText(open)</span>
                 <VisibilityTag Item="open" />
             </p>
+            @if (_calendars.Count > 1 && CalendarOf(open) is { } onCal)
+            {
+                <p class="small text-muted mt-2 mb-0">On the @onCal.Calendar.Name@(onCal.From is { } from ? $", from {from}" : "").</p>
+            }
         </ChildContent>
         <Footer>
             @if (!string.IsNullOrWhiteSpace(open.LinkUrl))
@@ -154,15 +183,23 @@ else if (_openDay is { } openDay)
     private bool _isMember;
     private string? _typeName;
     private DateOnly _today;
-    private Dictionary<DateOnly, ReviewDay> _days = [];
-    private List<string> _rotation = [];
-    private bool _isSchool;   // keeps an A/B rotation: weekends start hidden
+
+    // The calendars shown here, and the ones this visitor turned off (kept on the device).
+    private List<ShownCalendar> _calendars = [];
+    private Dictionary<Guid, ShownCalendar> _byId = [];
+    private HashSet<Guid> _hidden = [];
+
+    // Each calendar's days (A/B letters, game days, days off), and its rotation.
+    private Dictionary<Guid, Dictionary<DateOnly, ReviewDay>> _daysBy = [];
+    private Dictionary<Guid, List<string>> _rotations = [];
+    private bool _isSchool;   // a calendar shown keeps an A/B rotation: weekends start hidden
 
     private CalendarMode _mode;
     private DateOnly _date;
     private bool? _weekendsChoice;   // from the address; null = the site's default
     private bool _weekends;          // shown in Week and Month
     private DateOnly _from, _to;
+    private List<CalendarEntry> _allEntries = [];
     private List<CalendarEntry> _entries = [];
     private ILookup<DateOnly, CalendarEntry> _byDay = Array.Empty<CalendarEntry>().ToLookup(e => e.Day);
     private (DateOnly, DateOnly, bool?, bool)? _loaded;
@@ -190,10 +227,13 @@ else if (_openDay is { } openDay)
         _isMember = role > SiteRole.Viewer;
         _typeName = (await TerminologyService.GetSiteTermsAsync(site.Id))?.TypeName;
 
-        var days = await ScheduleDays.ListAsync(site.Id);
-        _days = days.ToDictionary(d => d.Date, d => new ReviewDay(d.Date, d.Label, d.Closed, d.Note));
-        _rotation = ScheduleService.Rotation(_days.Values.Select(d => d.Label));
-        _isSchool = ScheduleService.IsRotation(_days.Values.Select(d => d.Label));
+        _calendars = await Calendars.ShownOnAsync(site.Id);
+        _byId = _calendars.ToDictionary(c => c.Id);
+        var days = await ScheduleDays.ListAsync(_calendars.Select(c => c.Id).ToList());
+        _daysBy = days.GroupBy(d => d.CalendarId)
+            .ToDictionary(g => g.Key, g => g.ToDictionary(d => d.Date, d => new ReviewDay(d.Date, d.Label, d.Closed, d.Note)));
+        _rotations = _daysBy.Where(kv => ScheduleService.IsRotation(kv.Value.Values.Select(d => d.Label)))
+            .ToDictionary(kv => kv.Key, kv => ScheduleService.Rotation(kv.Value.Values.Select(d => d.Label)));
     }
 
     protected override async Task OnParametersSetAsync()
@@ -209,21 +249,45 @@ else if (_openDay is { } openDay)
 
         if (_loaded != (_from, _to, _weekendsChoice, _isMember))
         {
-            var items = await SiteContent.ListDatedAsync(siteId, _isMember, _from, _to);
-            _entries = CalendarView.Place(items, _from, _to);
-            _byDay = _entries.ToLookup(e => e.Day);
+            var items = await SiteContent.ListDatedAsync(siteId, _calendars, _isMember, _from, _to);
+            _allEntries = CalendarView.Place(items, _from, _to);
             _loaded = (_from, _to, _weekendsChoice, _isMember);
         }
+        Apply();
         _ready = true;
+    }
+
+    // What's drawn, from the calendars this visitor hasn't turned off.
+    private void Apply()
+    {
+        _entries = _allEntries.Where(e => e.Item.CalendarId is { } id && Visible(id)).ToList();
+        _byDay = _entries.ToLookup(e => e.Day);
+        _isSchool = _rotations.Keys.Any(Visible);
 
         // Weekends: the visitor's choice when they've made one; else hidden for a school
         // (it keeps an A/B rotation) unless a weekend in view has dates, and shown for anyone else.
         _weekends = _weekendsChoice ?? (!_isSchool || _entries.Any(e => CalendarView.IsWeekend(e.Day)));
 
-        _todayLine = _days.TryGetValue(_today, out var today)
+        _todayLine = DaysOn(_today).FirstOrDefault() is { } today
             ? $"Today, {_today.ToString("dddd, MMMM d", CultureInfo.InvariantCulture)}: "
-              + new TodayOnSchedule(today.Date, today.Label, today.Closed, today.Note, _isSchool).Text
+              + new TodayOnSchedule(today.Day.Date, today.Day.Label, today.Day.Closed, today.Day.Note, _rotations.ContainsKey(today.CalendarId)).Text
             : null;
+    }
+
+    private bool Visible(Guid calendarId) => _byId.ContainsKey(calendarId) && !_hidden.Contains(calendarId);
+
+    // A calendar's checkbox in the view menu.
+    private async Task ToggleAsync(Guid calendarId)
+    {
+        if (!_hidden.Remove(calendarId))
+            _hidden.Add(calendarId);
+        Apply();
+        try
+        {
+            await JS.InvokeVoidAsync("cpCalendar.saveHidden", _hidden.Select(id => id.ToString()).ToArray());
+        }
+        catch (JSDisconnectedException) { }
+        catch (InvalidOperationException) { }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -235,10 +299,18 @@ else if (_openDay is { } openDay)
             if (firstRender)
             {
                 _keys = await JS.InvokeAsync<IJSObjectReference>("cpCalendar.listen");
+                var prefs = await JS.InvokeAsync<CalendarPrefs>("cpCalendar.load");
+                // Calendars this visitor turned off before (only ones still shown here).
+                var hidden = (prefs.Hidden ?? []).Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty).Where(_byId.ContainsKey).ToHashSet();
+                if (hidden.Count > 0)
+                {
+                    _hidden = hidden;
+                    Apply();
+                    StateHasChanged();
+                }
                 // No view in the address: the one used last on this device, else by screen size.
                 if (!CalendarView.IsMode(ViewQuery))
                 {
-                    var prefs = await JS.InvokeAsync<CalendarPrefs>("cpCalendar.load");
                     var mode = CalendarView.IsMode(prefs.View) ? CalendarView.ParseMode(prefs.View)
                         : prefs.Wide ? CalendarMode.Month : CalendarMode.List;
                     var weekends = _weekendsChoice ?? prefs.Weekends;
@@ -273,7 +345,7 @@ else if (_openDay is { } openDay)
         catch (JSDisconnectedException) { }
     }
 
-    private sealed record CalendarPrefs(string? View, bool? Weekends, bool Wide);
+    private sealed record CalendarPrefs(string? View, bool? Weekends, bool Wide, string[]? Hidden);
 
     // The address for a view and day (null = today), keeping the weekends choice.
     private string Url(CalendarMode mode, DateOnly? date, bool? weekends) =>
@@ -296,37 +368,61 @@ else if (_openDay is { } openDay)
 
     private IEnumerable<CalendarEntry> EntriesOn(DateOnly day) => _byDay[day];
 
-    private string SourceText(ContentSource source) => SiteContentService.SourceText(source, _typeName);
+    private ShownCalendar? CalendarOf(SiteContentItem item) =>
+        item.CalendarId is { } id ? _byId.GetValueOrDefault(id) : null;
 
-    private void Open(SiteContentItem item) { _openDay = null; _open = item; }
+    // A titles-only calendar's dates show their title and nothing to open.
+    private bool Plain(SiteContentItem item) => CalendarOf(item)?.Calendar.TitlesOnly == true;
 
-    // ---------- The schedule's mark on a day: its A/B letter (or label) or "No school" ----------
+    // A parent's calendar is tagged with its name; the group's own dates with who they're from.
+    private string TagText(SiteContentItem item) =>
+        CalendarOf(item) is { IsOwn: false } shared ? shared.Calendar.Name : SiteContentService.SourceText(item.Source, _typeName);
+
+    private string TagClass(SiteContentItem item) =>
+        CalendarOf(item) is { IsOwn: false } ? "shared" : item.Source.ToString().ToLowerInvariant();
+
+    private void Open(SiteContentItem item)
+    {
+        if (Plain(item))
+            return;
+        _openDay = null;
+        _open = item;
+    }
+
+    // ---------- The days on the shown calendars: A/B letters (or labels) and days off ----------
+
+    private IEnumerable<(Guid CalendarId, ReviewDay Day)> DaysOn(DateOnly date) =>
+        _calendars.Where(c => Visible(c.Id) && _daysBy.TryGetValue(c.Id, out var days) && days.ContainsKey(date))
+            .Select(c => (c.Id, _daysBy[c.Id][date]));
+
+    private bool IsOff(DateOnly date) => DaysOn(date).Any(d => d.Day.Closed);
 
     private RenderFragment DayMark(DateOnly date) => __builder =>
     {
-        if (!_days.TryGetValue(date, out var day))
-            return;
-        if (day.Closed)
+        foreach (var (calendarId, day) in DaysOn(date))
         {
-            <span class="cal-off" title="@day.Note">@(string.IsNullOrWhiteSpace(day.Note) ? "No school" : day.Note)</span>
-        }
-        else if (day.Label is { } label)
-        {
-            if (_isSchool)
+            if (day.Closed)
             {
-                <span class="cal-letter @(_rotation.IndexOf(label) % 2 == 0 ? "cal-letter--a" : "cal-letter--b")"
-                      title="@label day">@label</span>
+                <span class="cal-off" title="@day.Note">@(string.IsNullOrWhiteSpace(day.Note) ? "No school" : day.Note)</span>
             }
-            else
+            else if (day.Label is { } label)
             {
-                <span class="cal-label">@label</span>
+                if (_rotations.TryGetValue(calendarId, out var rotation))
+                {
+                    <span class="cal-letter @(rotation.IndexOf(label) % 2 == 0 ? "cal-letter--a" : "cal-letter--b")"
+                          title="@label day">@label</span>
+                }
+                else
+                {
+                    <span class="cal-label">@label</span>
+                }
             }
         }
     };
 
     private RenderFragment DayHeadNote(DateOnly date) => __builder =>
     {
-        if (_days.TryGetValue(date, out var day))
+        if (DaysOn(date).Any())
         {
             <p class="cal-day-note">@DayMark(date)</p>
         }
@@ -336,7 +432,9 @@ else if (_openDay is { } openDay)
 
     private RenderFragment ListView => __builder =>
     {
-        var runs = CalendarView.DaysOffRuns(_days.Values, _from, _to);
+        var runs = _calendars.Where(c => Visible(c.Id) && _daysBy.ContainsKey(c.Id))
+            .SelectMany(c => CalendarView.DaysOffRuns(_daysBy[c.Id].Values, _from, _to))
+            .Distinct().ToList();
         var dates = _entries.Select(e => e.Day)
             .Concat(runs.Select(r => r.First < _from ? _from : r.First))
             .Distinct().OrderBy(d => d).ToList();
@@ -368,7 +466,7 @@ else if (_openDay is { } openDay)
                                 }
                             </p>
                         }
-                        @if (_days.TryGetValue(date, out var day) && !day.Closed && day.Label is not null)
+                        @if (DaysOn(date).Any(d => !d.Day.Closed && d.Day.Label is not null))
                         {
                             <p class="cal-day-note">@DayMark(date)</p>
                         }
@@ -387,17 +485,19 @@ else if (_openDay is { } openDay)
     private RenderFragment ListItem(CalendarEntry entry) => __builder =>
     {
         var item = entry.Item;
+        var plain = Plain(item);
         <li>
-            <button type="button" class="cal-item @(entry.IsDue ? "cal-item--due" : null)" @onclick="() => Open(item)">
-                <span class="cal-item-time">@CalendarView.TimeText(entry)</span>
+            <button type="button" class="cal-item @(entry.IsDue ? "cal-item--due" : null) @(plain ? "is-plain" : null)" @onclick="() => Open(item)"
+                    tabindex="@(plain ? "-1" : null)">
+                <span class="cal-item-time">@(plain ? "" : CalendarView.TimeText(entry))</span>
                 <span class="cal-item-main">
                     <span class="cal-item-title">@item.Title</span>
-                    @if (!string.IsNullOrWhiteSpace(item.Location))
+                    @if (!plain && !string.IsNullOrWhiteSpace(item.Location))
                     {
                         <span class="cal-item-where">@item.Location</span>
                     }
                 </span>
-                <span class="cal-tag cal-tag--@item.Source.ToString().ToLowerInvariant()">@SourceText(item.Source)</span>
+                <span class="cal-tag cal-tag--@TagClass(item)">@TagText(item)</span>
             </button>
         </li>
     };
@@ -411,7 +511,7 @@ else if (_openDay is { } openDay)
         <div class="cal-week" style="--cal-cols:@days.Count">
             @foreach (var date in days)
             {
-                <div class="cal-week-day @(date == _today ? "is-today" : null) @(_days.GetValueOrDefault(date)?.Closed == true ? "is-off" : null)">
+                <div class="cal-week-day @(date == _today ? "is-today" : null) @(IsOff(date) ? "is-off" : null)">
                     <div class="cal-week-head">
                         <span class="cal-week-dow">@date.ToString("ddd", CultureInfo.InvariantCulture)</span>
                         <span class="cal-week-num">@date.Day</span>
@@ -420,10 +520,14 @@ else if (_openDay is { } openDay)
                     <ul class="cal-week-items">
                         @foreach (var entry in EntriesOn(date))
                         {
+                            var plain = Plain(entry.Item);
                             <li>
-                                <button type="button" class="cal-chip cal-chip--@entry.Item.Source.ToString().ToLowerInvariant() @(entry.IsDue ? "cal-chip--due" : null)"
-                                        @onclick="() => Open(entry.Item)">
-                                    <span class="cal-chip-time">@CalendarView.TimeText(entry)</span>
+                                <button type="button" class="cal-chip cal-chip--@TagClass(entry.Item) @(entry.IsDue ? "cal-chip--due" : null) @(plain ? "is-plain" : null)"
+                                        tabindex="@(plain ? "-1" : null)" @onclick="() => Open(entry.Item)">
+                                    @if (!plain)
+                                    {
+                                        <span class="cal-chip-time">@CalendarView.TimeText(entry)</span>
+                                    }
                                     <span class="cal-chip-title">@entry.Item.Title</span>
                                 </button>
                             </li>
@@ -452,16 +556,18 @@ else if (_openDay is { } openDay)
                     continue;
                 var day = date;
                 var entries = EntriesOn(day).ToList();
-                <div role="gridcell" class="cal-cell @(day.Month != month ? "is-outside" : null) @(day == _today ? "is-today" : null) @(_days.GetValueOrDefault(day)?.Closed == true ? "is-off" : null)">
+                <div role="gridcell" class="cal-cell @(day.Month != month ? "is-outside" : null) @(day == _today ? "is-today" : null) @(IsOff(day) ? "is-off" : null)">
                     <div class="cal-cell-head">
                         <span class="cal-cell-num">@day.Day</span>
                         @DayMark(day)
                     </div>
                     @foreach (var entry in entries.Take(entries.Count > MonthCellMax ? MonthCellMax - 1 : MonthCellMax))
                     {
-                        <button type="button" class="cal-chip cal-chip--@entry.Item.Source.ToString().ToLowerInvariant() @(entry.IsDue ? "cal-chip--due" : null)"
-                                title="@CalendarView.TimeText(entry): @entry.Item.Title" @onclick="() => Open(entry.Item)">
-                            @if (entry.IsDue || (entry.Item.StartTime is not null && !entry.Continues))
+                        var plain = Plain(entry.Item);
+                        <button type="button" class="cal-chip cal-chip--@TagClass(entry.Item) @(entry.IsDue ? "cal-chip--due" : null) @(plain ? "is-plain" : null)"
+                                tabindex="@(plain ? "-1" : null)"
+                                title="@(plain ? entry.Item.Title : $"{CalendarView.TimeText(entry)}: {entry.Item.Title}")" @onclick="() => Open(entry.Item)">
+                            @if (!plain && (entry.IsDue || (entry.Item.StartTime is not null && !entry.Continues)))
                             {
                                 <span class="cal-chip-time">@(entry.IsDue ? "Due" : entry.Item.StartTime!.Value.ToString("h:mmt", CultureInfo.InvariantCulture).ToLowerInvariant())</span>
                             }

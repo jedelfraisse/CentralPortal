@@ -18,32 +18,40 @@ public sealed record TodayOnSchedule(DateOnly Date, string? Label, bool Closed, 
 		: Label is { } l ? (l.Length <= 2 ? $"{l} day" : l) : Note ?? "On the schedule";
 }
 
-// The group's schedule: a school's A/B days, a league's game days, and days
-// off (ScheduleDay; Site admin → Menu & pages → Calendar → Schedule).
-// Putting the two PDFs together and checking them is plain logic (Combine,
-// Recount), tested on its own; the rest reads and saves.
+// A calendar's days: a school's A/B days, a league's game days, and days
+// off (ScheduleDay, on one of the site's calendars; Site admin → Menu &
+// pages → Calendar → Calendars → Days). Putting the two PDFs together and
+// checking them is plain logic (Combine, Recount), tested on its own; the
+// rest reads and saves. Writes take the site too, and touch only its own
+// calendars.
 public sealed class ScheduleService(IDbContextFactory<AppDbContext> dbFactory)
 {
-	public async Task<List<ScheduleDay>> ListAsync(Guid siteId, CancellationToken ct = default)
+	public async Task<List<ScheduleDay>> ListAsync(Guid calendarId, CancellationToken ct = default) =>
+		await ListAsync([calendarId], ct);
+
+	public async Task<List<ScheduleDay>> ListAsync(IReadOnlyCollection<Guid> calendarIds, CancellationToken ct = default)
 	{
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
-		return await db.ScheduleDays.AsNoTracking().Where(d => d.SiteId == siteId).OrderBy(d => d.Date).ToListAsync(ct);
+		return await db.ScheduleDays.AsNoTracking().Where(d => calendarIds.Contains(d.CalendarId)).OrderBy(d => d.Date).ToListAsync(ct);
 	}
 
-	public async Task<TodayOnSchedule?> TodayAsync(Guid siteId, CancellationToken ct = default)
+	// Today on the first of these calendars (in the order given: the site's
+	// own, then its parents' shared ones) that has a day for it.
+	public async Task<TodayOnSchedule?> TodayAsync(IReadOnlyList<Guid> calendarIds, CancellationToken ct = default)
 	{
 		var today = SchoolClock.Today();
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
-		var day = await db.ScheduleDays.AsNoTracking().FirstOrDefaultAsync(d => d.SiteId == siteId && d.Date == today, ct);
+		var days = await db.ScheduleDays.AsNoTracking().Where(d => calendarIds.Contains(d.CalendarId) && d.Date == today).ToListAsync(ct);
+		var day = calendarIds.Select(id => days.FirstOrDefault(d => d.CalendarId == id)).FirstOrDefault(d => d is not null);
 		if (day is null)
 			return null;
-		var rotation = !await db.ScheduleDays.AnyAsync(d => d.SiteId == siteId && d.Label != null && d.Label.Length > 2, ct);
+		var rotation = !await db.ScheduleDays.AnyAsync(d => d.CalendarId == day.CalendarId && d.Label != null && d.Label.Length > 2, ct);
 		return new TodayOnSchedule(day.Date, day.Label, day.Closed, day.Note, rotation);
 	}
 
 	// Saves a reviewed calendar: it replaces every day from its first to its
 	// last (a new school year leaves last year's alone).
-	public async Task ReplaceAsync(Guid siteId, IReadOnlyList<ReviewDay> days, CancellationToken ct = default)
+	public async Task ReplaceAsync(Guid siteId, Guid calendarId, IReadOnlyList<ReviewDay> days, CancellationToken ct = default)
 	{
 		if (days.Count == 0)
 			return;
@@ -51,10 +59,13 @@ public sealed class ScheduleService(IDbContextFactory<AppDbContext> dbFactory)
 		var to = days.Max(d => d.Date);
 
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
-		await db.ScheduleDays.Where(d => d.SiteId == siteId && d.Date >= from && d.Date <= to).ExecuteDeleteAsync(ct);
+		if (!await CalendarService.OwnsAsync(db, siteId, calendarId, ct))
+			return;
+		await db.ScheduleDays.Where(d => d.CalendarId == calendarId && d.Date >= from && d.Date <= to).ExecuteDeleteAsync(ct);
 		db.ScheduleDays.AddRange(days.Where(d => !IsWeekend(d.Date)).Select(d => new ScheduleDay
 		{
 			SiteId = siteId,
+			CalendarId = calendarId,
 			Date = d.Date,
 			Label = d.Closed ? null : CleanLabel(d.Label),
 			Closed = d.Closed,
@@ -66,18 +77,20 @@ public sealed class ScheduleService(IDbContextFactory<AppDbContext> dbFactory)
 	// Changes one day. With recount, the school days after it take the
 	// letters in turn again: a snow day closes Thursday, and Friday becomes
 	// what Thursday was.
-	public async Task SaveDayAsync(Guid siteId, DateOnly date, string? label, bool closed, string? note, bool recount, CancellationToken ct = default)
+	public async Task SaveDayAsync(Guid siteId, Guid calendarId, DateOnly date, string? label, bool closed, string? note, bool recount, CancellationToken ct = default)
 	{
 		if (IsWeekend(date))
 			return;
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
-		var days = await db.ScheduleDays.Where(d => d.SiteId == siteId).OrderBy(d => d.Date).ToListAsync(ct);
+		if (!await CalendarService.OwnsAsync(db, siteId, calendarId, ct))
+			return;
+		var days = await db.ScheduleDays.Where(d => d.CalendarId == calendarId).OrderBy(d => d.Date).ToListAsync(ct);
 		var rotation = Rotation(days.Select(d => d.Label));
 
 		var day = days.FirstOrDefault(d => d.Date == date);
 		if (day is null)
 		{
-			day = new ScheduleDay { SiteId = siteId, Date = date };
+			day = new ScheduleDay { SiteId = siteId, CalendarId = calendarId, Date = date };
 			db.ScheduleDays.Add(day);
 			days.Add(day);
 			days.Sort((a, b) => a.Date.CompareTo(b.Date));
@@ -96,10 +109,10 @@ public sealed class ScheduleService(IDbContextFactory<AppDbContext> dbFactory)
 	}
 
 	// Deletes every day of the calendar from one date to another.
-	public async Task ClearAsync(Guid siteId, DateOnly from, DateOnly to, CancellationToken ct = default)
+	public async Task ClearAsync(Guid siteId, Guid calendarId, DateOnly from, DateOnly to, CancellationToken ct = default)
 	{
 		await using var db = await dbFactory.CreateDbContextAsync(ct);
-		await db.ScheduleDays.Where(d => d.SiteId == siteId && d.Date >= from && d.Date <= to).ExecuteDeleteAsync(ct);
+		await db.ScheduleDays.Where(d => d.SiteId == siteId && d.CalendarId == calendarId && d.Date >= from && d.Date <= to).ExecuteDeleteAsync(ct);
 	}
 
 	// ---------------- Putting the files together ----------------

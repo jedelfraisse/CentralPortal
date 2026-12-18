@@ -1,5 +1,5 @@
-@* Site admin → Menu & pages → Calendar → Schedule
-   (/admin?tab=pages&part=schedule). Questions it answers:
+@* Site admin → Menu & pages → Calendar → Calendars → a calendar's Days
+   (/admin?tab=pages&part=schedule&calendar=…): one calendar's days. Questions it answers:
    - What's the schedule: is today an A or a B day (a school), or a game
      day (a league), and which days are off?
    - How do I put in this year's? (A school reads in its A/B calendar PDF,
@@ -184,6 +184,9 @@ else
 @code {
     [Parameter, EditorRequired] public Guid SiteId { get; set; }
 
+    // The calendar whose days these are (one of the site's own).
+    [Parameter, EditorRequired] public Guid CalendarId { get; set; }
+
     private const long MaxPdfBytes = 10 * 1024 * 1024;
 
     private List<ReviewDay> _saved = [];
@@ -214,7 +217,7 @@ else
     }
 
     private async Task LoadAsync() =>
-        _saved = (await Days.ListAsync(SiteId)).Select(d => new ReviewDay(d.Date, d.Label, d.Closed, d.Note)).ToList();
+        _saved = (await Days.ListAsync(CalendarId)).Select(d => new ReviewDay(d.Date, d.Label, d.Closed, d.Note)).ToList();
 
     private string TodayText =>
         _saved.FirstOrDefault(d => d.Date == _today) is { } d
@@ -302,7 +305,7 @@ else
         if (_review is null)
             return;
         _busy = true;
-        await Days.ReplaceAsync(SiteId, _review);
+        await Days.ReplaceAsync(SiteId, CalendarId, _review);
         _message = $"Saved {_review.Count} days.";
         _review = null;
         await LoadAsync();
@@ -365,7 +368,7 @@ else
         else
         {
             _busy = true;
-            await Days.SaveDayAsync(SiteId, date, _editLetter, _editClosed, _editNote, _editRecount);
+            await Days.SaveDayAsync(SiteId, CalendarId, date, _editLetter, _editClosed, _editNote, _editRecount);
             await LoadAsync();
             _message = $"Saved {date.ToString("dddd, MMMM d", CultureInfo.InvariantCulture)}{(_editRecount ? ", and moved the letters after it along" : "")}.";
             _busy = false;
@@ -378,7 +381,7 @@ else
         if (_editing is not { } date)
             return;
         _busy = true;
-        await Days.ClearAsync(SiteId, date, date);
+        await Days.ClearAsync(SiteId, CalendarId, date, date);
         await LoadAsync();
         _busy = false;
         _editing = null;

@@ -168,8 +168,9 @@ public class CalendarItemsTests : IDisposable
 		await Add(new() { Kind = ContentKind.GetInvolved, Title = "Volunteer", StartDate = Wed });
 		await Add(new() { Kind = ContentKind.Event, Title = "Next month", StartDate = Wed.AddDays(40) });
 
-		var visitors = await _service.ListDatedAsync(_siteId, includeMembersOnly: false, Wed.AddDays(-1), Wed.AddDays(6));
-		var members = await _service.ListDatedAsync(_siteId, includeMembersOnly: true, Wed.AddDays(-1), Wed.AddDays(6));
+		var shown = await new CalendarService(_db.Factory).ShownOnAsync(_siteId);
+		var visitors = await _service.ListDatedAsync(_siteId, shown, includeMembersOnly: false, Wed.AddDays(-1), Wed.AddDays(6));
+		var members = await _service.ListDatedAsync(_siteId, shown, includeMembersOnly: true, Wed.AddDays(-1), Wed.AddDays(6));
 
 		Assert.Equal(["Art show", "Form due"], visitors.Select(x => x.Title).Order());
 		Assert.Equal(["Art show", "Board meeting", "Form due"], members.Select(x => x.Title).Order());

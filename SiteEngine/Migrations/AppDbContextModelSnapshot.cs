@@ -184,6 +184,21 @@ namespace SiteEngine.Migrations
                     b.ToTable("BannedEmails", (string)null);
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.HiddenSharedCalendar", b =>
+                {
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CalendarId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("SiteId", "CalendarId");
+
+                    b.HasIndex("CalendarId");
+
+                    b.ToTable("HiddenSharedCalendars", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.LoginHistory", b =>
                 {
                     b.Property<int>("Id")
@@ -943,6 +958,9 @@ namespace SiteEngine.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("CalendarId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("Closed")
                         .HasColumnType("bit");
 
@@ -962,7 +980,9 @@ namespace SiteEngine.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SiteId", "Date")
+                    b.HasIndex("SiteId");
+
+                    b.HasIndex("CalendarId", "Date")
                         .IsUnique();
 
                     b.ToTable("ScheduleDays", (string)null);
@@ -1188,10 +1208,46 @@ namespace SiteEngine.Migrations
                     b.ToTable("Sites", (string)null);
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.SiteCalendar", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<bool>("SharedWithChildren")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("TitlesOnly")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteId");
+
+                    b.ToTable("SiteCalendars", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.SiteContentItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CalendarId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
@@ -1260,6 +1316,8 @@ namespace SiteEngine.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CalendarId");
 
                     b.HasIndex("SiteId", "Kind");
 
@@ -1983,6 +2041,21 @@ namespace SiteEngine.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.HiddenSharedCalendar", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.SiteCalendar", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SiteEngine.Entities.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.LoginHistory", b =>
                 {
                     b.HasOne("SiteEngine.Entities.Site", "Site")
@@ -2153,10 +2226,16 @@ namespace SiteEngine.Migrations
 
             modelBuilder.Entity("SiteEngine.Entities.ScheduleDay", b =>
                 {
+                    b.HasOne("SiteEngine.Entities.SiteCalendar", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("SiteEngine.Entities.Site", null)
                         .WithMany()
                         .HasForeignKey("SiteId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 
@@ -2175,8 +2254,22 @@ namespace SiteEngine.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.SiteCalendar", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.SiteContentItem", b =>
                 {
+                    b.HasOne("SiteEngine.Entities.SiteCalendar", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("SiteEngine.Entities.Site", "Site")
                         .WithMany()
                         .HasForeignKey("SiteId")

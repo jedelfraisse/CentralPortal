@@ -26,6 +26,10 @@ public class SiteContentItem
 	public ContentSource Source { get; set; } = ContentSource.School;
 	public ContentVisibility Visibility { get; set; } = ContentVisibility.Public;
 
+	// Events and to-dos: the calendar they're on (SiteCalendar). Null for
+	// the other kinds; a dated item with none counts as on the site's first.
+	public Guid? CalendarId { get; set; }
+
 	public string Title { get; set; } = string.Empty;
 	public string? Summary { get; set; }
 

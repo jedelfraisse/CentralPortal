@@ -41,6 +41,8 @@ public DbSet<SiteContentItem> SiteContentItems => Set<SiteContentItem>();
 public DbSet<SiteSection> SiteSections => Set<SiteSection>();
 public DbSet<SitePage> SitePages => Set<SitePage>();
 	public DbSet<ScheduleDay> ScheduleDays => Set<ScheduleDay>();
+	public DbSet<SiteCalendar> SiteCalendars => Set<SiteCalendar>();
+	public DbSet<HiddenSharedCalendar> HiddenSharedCalendars => Set<HiddenSharedCalendar>();
 	public DbSet<PictureFile> PictureFiles => Set<PictureFile>();
 	public DbSet<Picture> Pictures => Set<Picture>();
 	public DbSet<PictureLimit> PictureLimits => Set<PictureLimit>();
@@ -620,13 +622,51 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.HasKey(x => x.Id);
 			entity.Property(x => x.Label).HasMaxLength(20);
 			entity.Property(x => x.Note).HasMaxLength(200);
-			entity.HasIndex(x => new { x.SiteId, x.Date }).IsUnique();
+			entity.HasIndex(x => new { x.CalendarId, x.Date }).IsUnique();
+			entity.HasIndex(x => x.SiteId);
 
-			// The days go with their Site.
+			// The days go with their calendar (and so with its Site: SQL
+			// Server allows one cascade path, so the Site key doesn't cascade).
+			entity.HasOne<SiteCalendar>()
+				.WithMany()
+				.HasForeignKey(x => x.CalendarId)
+				.OnDelete(DeleteBehavior.Cascade);
+			entity.HasOne<Site>()
+				.WithMany()
+				.HasForeignKey(x => x.SiteId)
+				.OnDelete(DeleteBehavior.NoAction);
+		});
+
+		// ---------------------------
+		// SiteCalendar: a site's calendars; HiddenSharedCalendar: a parent's
+		// shared calendar a child site has turned off
+		// ---------------------------
+		modelBuilder.Entity<SiteCalendar>(entity =>
+		{
+			entity.ToTable("SiteCalendars");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Name).HasMaxLength(60).IsRequired();
+			entity.HasIndex(x => x.SiteId);
 			entity.HasOne<Site>()
 				.WithMany()
 				.HasForeignKey(x => x.SiteId)
 				.OnDelete(DeleteBehavior.Cascade);
+		});
+
+		modelBuilder.Entity<HiddenSharedCalendar>(entity =>
+		{
+			entity.ToTable("HiddenSharedCalendars");
+			entity.HasKey(x => new { x.SiteId, x.CalendarId });
+			entity.HasIndex(x => x.CalendarId);
+			entity.HasOne<Site>()
+				.WithMany()
+				.HasForeignKey(x => x.SiteId)
+				.OnDelete(DeleteBehavior.Cascade);
+			// CalendarService.DeleteAsync removes these before the calendar.
+			entity.HasOne<SiteCalendar>()
+				.WithMany()
+				.HasForeignKey(x => x.CalendarId)
+				.OnDelete(DeleteBehavior.NoAction);
 		});
 
 		// ---------------------------
@@ -721,6 +761,14 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 
 			// Every read is "this site's items of these kinds".
 			entity.HasIndex(x => new { x.SiteId, x.Kind });
+
+			// A dated item's calendar. CalendarService.DeleteAsync removes a
+			// calendar's items first (one cascade path from Sites).
+			entity.HasOne<SiteCalendar>()
+				.WithMany()
+				.HasForeignKey(x => x.CalendarId)
+				.OnDelete(DeleteBehavior.NoAction);
+			entity.HasIndex(x => x.CalendarId);
 		});
 
 		// ---------------------------

@@ -1,0 +1,225 @@
+@* Site admin → Menu & pages → Calendar → Calendars
+   (/admin?tab=pages&part=calendars). Questions it answers:
+   - Which calendars does our Calendar page show? (Our own, and the ones
+     our parent groups share with us.)
+   - How do I add one, like a School Calendar for the district's days off
+     or an A/B Calendar, and put its days in? (+ Add calendar, then Days:
+     read in a PDF or add days by hand.)
+   - Can the groups under us see our calendar? (Share with our {children}:
+     a whole calendar, never a date at a time; each of them can turn it off.)
+   - Do we show a calendar our parent group shares? (Show on our calendar.)
+   For whoever has the Website's EditSchedule action. Events and to-dos are
+   posted on Updates, each on one of these calendars. md/LaunchFocus.md,
+   "The Calendar". *@
+@using SiteEngine.Entities
+@using WebApp.Services
+@inject CalendarService Calendars
+
+@if (_message is not null)
+{
+    <div class="alert alert-success py-2 small" role="status">@_message</div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div>
+        <h3 class="h6 mb-0">Our calendars</h3>
+        <p class="text-muted small mb-0">All of them show together on the Calendar page; visitors can turn any of them off.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" id="calendar-add" @onclick="() => Open(null)">
+        <i class="fa-solid fa-plus me-1"></i>Add calendar
+    </button>
+</div>
+
+<div class="list-group mb-2">
+    @foreach (var cal in _own)
+    {
+        var count = _counts.GetValueOrDefault(cal.Id);
+        <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+            <strong>@cal.Name</strong>
+            <span class="small text-muted">@(count == 1 ? "1 date" : $"{count} dates")</span>
+            @if (cal.TitlesOnly)
+            {
+                <span class="badge text-bg-light border" title="Only each date's title shows on its day">Titles only</span>
+            }
+            @if (cal.SharedWithChildren)
+            {
+                <span class="badge text-bg-info">Shared with our @ChildrenLower</span>
+            }
+            <span class="ms-auto d-flex gap-1">
+                <a class="btn btn-sm btn-outline-secondary" href="/admin?tab=pages&part=schedule&calendar=@cal.Id"
+                   title="Read in a calendar PDF, or add A/B days and days off by hand">Days</a>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Open(cal)">Edit</button>
+            </span>
+        </div>
+    }
+</div>
+<p class="form-text mb-4">
+    <strong>Days</strong> holds A/B days, game days and days off, read in from a PDF or added by hand.
+    Events and to-dos are posted on <a href="/admin?tab=updates">Updates</a>, each on one of these calendars.
+</p>
+
+<h3 class="h6 mb-1">Shared with us</h3>
+@if (_shared.Count == 0)
+{
+    <p class="text-muted small">No group above ours shares a calendar yet. When one does, it shows here and on our Calendar page.</p>
+}
+else
+{
+    <p class="text-muted small mb-2">Calendars the groups above ours share. They show on our Calendar page unless turned off here; changes they make show at once.</p>
+    <div class="list-group">
+        @foreach (var s in _shared)
+        {
+            var id = s.Calendar.Id;
+            <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <div class="form-check mb-0">
+                    <input id="show-@id" class="form-check-input" type="checkbox" checked="@s.Shown" @onchange="e => SetShownAsync(id, e.Value is true)" />
+                    <label class="form-check-label" for="show-@id"><strong>@s.Calendar.Name</strong> <span class="text-muted small">from @s.From</span></label>
+                </div>
+                <span class="ms-auto small text-muted">@(s.Shown ? "Shown on our calendar" : "Not shown")</span>
+            </div>
+        }
+    </div>
+}
+
+@if (_editing)
+{
+    <Dialog OnClose="() => _editing = false">
+        <Title>@(_form.Id is null ? "Add a calendar" : $"Edit {_editingName}")</Title>
+        <ChildContent>
+            @if (_error is not null)
+            {
+                <div class="alert alert-danger py-2 small" role="alert">@_error</div>
+            }
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="calendar-name">Name</label>
+                <input id="calendar-name" class="form-control" maxlength="@CalendarService.MaxNameLength" placeholder="School Calendar" @bind="_form.Name" />
+            </div>
+            <div class="form-check mb-2">
+                <input id="calendar-titles" class="form-check-input" type="checkbox" @bind="_form.TitlesOnly" />
+                <label class="form-check-label" for="calendar-titles">Show only the title on its days</label>
+                <div class="form-text">No time, no pop-up and no link: for an A/B Calendar, or a list of days off like "Winter Break".</div>
+            </div>
+            <div class="form-check">
+                <input id="calendar-shared" class="form-check-input" type="checkbox" @bind="_form.Shared" />
+                <label class="form-check-label" for="calendar-shared">Share with our @ChildrenLower</label>
+                <div class="form-text">It shows on their Calendar pages too, and each can turn it off. Nothing is copied, so a change here (a snow day) shows there at once. Members-only dates stay here.</div>
+            </div>
+            @if (_form.Id is { } editId && _own.Count > 1)
+            {
+                <hr />
+                @if (_confirmDelete)
+                {
+                    var count = _counts.GetValueOrDefault(editId);
+                    <p class="small mb-2">Delete <strong>@_editingName</strong>@(count > 0 ? $" and its {(count == 1 ? "date" : $"{count} dates")}" : "")? This can't be undone.</p>
+                    <button type="button" class="btn btn-sm btn-danger" disabled="@_busy" @onclick="DeleteAsync">Yes, delete it</button>
+                    <button type="button" class="btn btn-sm btn-link" @onclick="() => _confirmDelete = false">Keep it</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => _confirmDelete = true">Delete this calendar</button>
+                }
+            }
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveAsync">Save</button>
+        </Footer>
+    </Dialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid SiteId { get; set; }
+
+    // What the groups under this one are called ("Schools"), for "Share with our schools".
+    [Parameter] public string? ChildrenName { get; set; }
+
+    private string ChildrenLower => (ChildrenName ?? "Groups").ToLowerInvariant();
+
+    private sealed class CalendarForm
+    {
+        public Guid? Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public bool TitlesOnly { get; set; }
+        public bool Shared { get; set; }
+    }
+
+    private List<SiteCalendar> _own = [];
+    private List<SharedCalendarChoice> _shared = [];
+    private Dictionary<Guid, int> _counts = [];
+    private CalendarForm _form = new();
+    private string _editingName = string.Empty;
+    private bool _editing, _busy, _confirmDelete;
+    private string? _error, _message;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _own = await Calendars.ListOwnAsync(SiteId);
+        _shared = await Calendars.SharedWithAsync(SiteId);
+        _counts = await Calendars.CountsAsync(SiteId);
+    }
+
+    private void Open(SiteCalendar? cal)
+    {
+        _form = cal is null
+            ? new CalendarForm()
+            : new CalendarForm { Id = cal.Id, Name = cal.Name, TitlesOnly = cal.TitlesOnly, Shared = cal.SharedWithChildren };
+        _editingName = cal?.Name ?? string.Empty;
+        _error = null;
+        _message = null;
+        _confirmDelete = false;
+        _editing = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        try
+        {
+            var result = await Calendars.SaveAsync(SiteId, new CalendarEdit(_form.Id, _form.Name, _form.TitlesOnly, _form.Shared));
+            if (!result.Success)
+            {
+                _error = result.Error;
+                return;
+            }
+            _editing = false;
+            _message = _form.Id is null ? $"Added {result.Calendar!.Name}. Put its days in with Days, or post events on it from Updates." : "Saved.";
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_form.Id is not { } id || _busy)
+            return;
+        _busy = true;
+        try
+        {
+            var result = await Calendars.DeleteAsync(SiteId, id);
+            if (!result.Success)
+            {
+                _error = result.Error;
+                return;
+            }
+            _editing = false;
+            _message = $"Deleted {_editingName}.";
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SetShownAsync(Guid calendarId, bool shown)
+    {
+        await Calendars.SetShownAsync(SiteId, calendarId, shown);
+        await LoadAsync();
+    }
+}

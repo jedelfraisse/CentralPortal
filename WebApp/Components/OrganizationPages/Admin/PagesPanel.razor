@@ -9,8 +9,9 @@
    hidden but not deleted; Members always shows, to members. Each part shows
    to who may change it (WebsiteRights): the boxes with EditHomeBoxes, the
    menu itself with EditMenu, a section's pages with EditPages or one of its
-   "Roles that can edit", and the Calendar's Schedule button (its A/B or
-   game days, ?part=schedule) with EditSchedule. *@
+   "Roles that can edit", and the Calendar's Calendars button (its
+   calendars, their A/B or game days and days off, and the ones parent
+   groups share, ?part=calendars) with EditSchedule. *@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
 @using WebApp.Services
@@ -46,7 +47,7 @@ else if (Saved == "page-deleted")
 {
     <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 py-2 mb-2">
         <span>Showing <strong>@onlySection.Title</strong> only.</span>
-        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" @onclick="() => _only = null">Show all sections</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" @onclick="ShowAllSections">Show all sections</button>
     </div>
 }
 @if (_sections.Sum(x => x.Pages.Count) > 0)
@@ -131,7 +132,7 @@ else if (Saved == "page-deleted")
                 <span class="ms-auto d-flex gap-1">
                     @if (s.Kind == SectionKind.Calendar && Rights.EditSchedule)
                     {
-                        <a class="btn btn-sm btn-outline-secondary" href="/admin?tab=pages&part=schedule">Schedule</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="/admin?tab=pages&part=calendars">Calendars</a>
                     }
                     @if (canPages)
                     {
@@ -412,6 +413,13 @@ else if (Saved == "page-deleted")
     {
         if (!_expanded.Remove(s.Id))
             _expanded.Add(s.Id);
+    }
+    // Back to every section, the one being looked at still open.
+    private void ShowAllSections()
+    {
+        if (_only is { } only)
+            _expanded.Add(only);
+        _only = null;
     }
     private void ExpandAll()
     {

@@ -3,9 +3,12 @@
 @* Questions this page answers:
    - What's posted on our website, and how do I post something? (Updates)
    - What is on our menu, and how do I add or change a page? (Menu & pages)
+   - Which calendars does our Calendar page show, and which do we share with
+     the groups under us? (Menu & pages → Calendar → Calendars,
+     ?tab=pages&part=calendars)
    - Is today an A or B day (or a game day), and which days are off? How do
-     I read in this year's calendar, or close a day for snow? (Menu & pages →
-     Calendar → Schedule, ?tab=pages&part=schedule)
+     I read in this year's calendar, or close a day for snow? (a calendar's
+     Days, ?tab=pages&part=schedule&calendar=…)
    - How does our site look, and how do I change its name lines, logos and colors? (Branding)
    - Which tools does this group have, and where do I use them? (Tools)
    Tabs like Global Admin's (CLAUDE.md §7c), ?tab= opens one directly.
@@ -28,6 +31,8 @@
 @inject TerminologyService Terms
 @inject WebsiteRightsService RightsService
 @inject SiteMenuService Menu
+@inject CalendarService Calendars
+@inject ScheduleService Days
 
 <PageTitle>Site admin</PageTitle>
 
@@ -72,11 +77,17 @@
                 case Tab.Updates:
                     <UpdatesPanel SiteId="_site.Id" TypeName="@_typeName" Saved="@Saved" />
                     break;
-                case Tab.Pages when Part == "schedule" && _rights.EditSchedule:
+                case Tab.Pages when Part == "calendars" && _rights.EditSchedule:
                     <p class="mb-2"><a href="/admin?tab=pages">&larr; Menu &amp; pages</a></p>
-                    <h3 class="h5 mb-1">Schedule</h3>
+                    <h3 class="h5 mb-1">Calendars</h3>
+                    <p class="text-muted small">The calendars on the Calendar page: our own, and the ones the groups above ours share.</p>
+                    <CalendarsPanel SiteId="_site.Id" ChildrenName="@_childrenName" />
+                    break;
+                case Tab.Pages when Part == "schedule" && _rights.EditSchedule && _calendar is { } calendar:
+                    <p class="mb-2"><a href="/admin?tab=pages&part=calendars">&larr; Calendars</a></p>
+                    <h3 class="h5 mb-1">@calendar.Name: days</h3>
                     <p class="text-muted small">Shown on the Calendar page and the home page: which days are A or B days (or game days), and which are off.</p>
-                    <SchedulePanel SiteId="_site.Id" />
+                    <SchedulePanel SiteId="_site.Id" CalendarId="calendar.Id" />
                     break;
                 case Tab.Pages:
                     <PagesPanel SiteId="_site.Id" Rights="_rights" Saved="@Saved" OnlySection="SectionQuery" />
@@ -116,6 +127,8 @@
     [SupplyParameterFromQuery(Name = "part")] public string? Part { get; set; }
     // Menu & pages showing one section only (the website's "See the list" link).
     [SupplyParameterFromQuery(Name = "section")] public Guid? SectionQuery { get; set; }
+    // A calendar's Days (?part=schedule&calendar=); none: the first calendar that has days, else the first.
+    [SupplyParameterFromQuery(Name = "calendar")] public Guid? CalendarQuery { get; set; }
 
     private enum Tab { Updates, Pages, Branding, Tools }
 
@@ -149,6 +162,8 @@
     private bool _loaded;
     private Site? _site;
     private string? _typeName;
+    private string? _childrenName;
+    private SiteCalendar? _calendar;
     private List<Tab> _tabs = [];
     private Tab _active;
     private WebsiteRights _rights = WebsiteRights.None;
@@ -184,17 +199,31 @@
                     if ((await ToolAccess.ForCurrentSiteAsync(tool.Name)).Enabled)
                         _tools.Add(tool);
             }
-            _typeName = (await Terms.GetSiteTermsAsync(_site.Id))?.TypeName;
+            var terms = await Terms.GetSiteTermsAsync(_site.Id);
+            _typeName = terms?.TypeName;
+            _childrenName = terms?.ChildrenName;
         }
 
         _loaded = true;
     }
 
     // The tab from ?tab=, else the first this person can use.
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         _active = Enum.TryParse<Tab>(TabQuery, ignoreCase: true, out var t) && _tabs.Contains(t)
             ? t
             : _tabs.FirstOrDefault();
+
+        _calendar = null;
+        if (_site is not null && _active == Tab.Pages && Part == "schedule" && _rights.EditSchedule)
+        {
+            var own = await Calendars.ListOwnAsync(_site.Id);
+            _calendar = own.FirstOrDefault(c => c.Id == CalendarQuery);
+            if (_calendar is null)
+            {
+                var withDays = (await Days.ListAsync(own.Select(c => c.Id).ToList())).Select(d => d.CalendarId).ToHashSet();
+                _calendar = own.FirstOrDefault(c => withDays.Contains(c.Id)) ?? own.FirstOrDefault();
+            }
+        }
     }
 }

@@ -58,11 +58,41 @@ public class PagesPanelTests : Bunit.TestContext
 
 		cut.FindAll("button").Single(b => b.TextContent == "Show all sections").Click();
 
-		Assert.Contains("Our board", cut.Markup);
+		// Every section is listed, its pages hidden, except the one just looked at.
 		Assert.DoesNotContain("only.", cut.Markup);
+		Assert.Contains("Bell schedule", cut.Markup);
+		Assert.DoesNotContain("Our board", cut.Markup);
+		cut.Find("#pages-expand-all").Click();
+		Assert.Contains("Our board", cut.Markup);
 
 		// A redraw from Site admin with the same address keeps all sections showing.
 		cut.SetParametersAndRender(p => p.Add(x => x.OnlySection, goodToKnow));
+		Assert.Contains("Our board", cut.Markup);
+	}
+
+	[Fact]
+	public async Task Sections_start_hidden_and_open_one_at_a_time_or_all_at_once()
+	{
+		await AddPage("GoodToKnow", "Bell schedule");
+		await AddPage("About", "Our board");
+
+		var cut = RenderComponent<PagesPanel>(p => p.Add(x => x.SiteId, _siteId).Add(x => x.Rights, Admin));
+		cut.WaitForState(() => cut.Markup.Contains("Find a page"));
+
+		Assert.DoesNotContain("Bell schedule", cut.Markup);
+		Assert.DoesNotContain("Our board", cut.Markup);
+
+		cut.Find("button[aria-label=\"Show Good to Know's pages\"]").Click();
+		Assert.Contains("Bell schedule", cut.Markup);
+		Assert.DoesNotContain("Our board", cut.Markup);
+
+		cut.Find("#pages-expand-all").Click();
+		Assert.Contains("Our board", cut.Markup);
+		cut.Find("#pages-hide-all").Click();
+		Assert.DoesNotContain("Bell schedule", cut.Markup);
+
+		// Finding a page shows it, folded or not.
+		cut.Find("#page-filter").Input("board");
 		Assert.Contains("Our board", cut.Markup);
 	}
 }

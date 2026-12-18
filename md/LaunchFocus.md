@@ -49,9 +49,9 @@ Givebacks):
 1. **Contact** without placeholders (small; code).
 2. **Calendar dates** and the Calendar page listing them, with the council's
    shared calendars ("The Calendar" below); Home's "Coming up"
-   fills from them (code). _The page is built (2026-12-16); next,
-   several calendars per group (the Calendar date kind belongs to one),
-   then sharing a whole calendar down._
+   fills from them (code). _The page is built (2026-12-16); several
+   calendars per group and sharing a whole calendar down are built
+   (2026-12-17, LaunchLog.md). Next: the Calendar date kind's fields._
 3. **Content for Bayside:** Get Involved, About Us, the rest of Good to Know,
    the first Calendar dates, the A/B and district PDFs.
 4. **Content for Luxford** from luxfordpta.org (above); then Jonathan moves
@@ -76,7 +76,9 @@ md/OrganizationSites.md).
 
 **A group has several calendars; a whole calendar is shared, not each date**
 (Jonathan, 2026-12-17; replaces "each date says For our PTAs or Ours
-only"):
+only"). _Built 2026-12-17, except per-calendar Roles that can edit and
+read-in asking for the cycle (it replaces the dates the file covers,
+which already leaves last year's alone)._
 
 - **Calendars.** A site's Calendar page shows one or more **calendars**,
   each with a name and its dates. Every site starts with its own (the
