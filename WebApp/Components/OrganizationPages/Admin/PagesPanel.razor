@@ -1,6 +1,7 @@
 @* Site admin's Menu & pages tab: the website's menu in order (Home first,
    always, with its Boxes button for the home page's boxes), each section's
-   pages (Edit, View, a "Find a page" filter), and + Add section / + Add
+   pages (Edit, View, a "Find a page" filter, an arrow to show or hide a
+   section's pages, Expand all / Hide all), and + Add section / + Add
    page. ?section= (the website's "See the list" link) shows that section
    only, with Show all sections. A section run by a tool (News, Calendar, Contact) shows its
    introduction and the roles the tool lets edit it. Built-in
@@ -50,10 +51,19 @@ else if (Saved == "page-deleted")
 }
 @if (_sections.Sum(x => x.Pages.Count) > 0)
 {
-    <div class="mb-2" style="max-width: 360px;">
-        <label class="form-label small mb-1" for="page-filter">Find a page</label>
-        <input id="page-filter" type="search" class="form-control form-control-sm" placeholder="Dress code"
-               value="@_filter" @oninput="e => _filter = e.Value as string ?? string.Empty" />
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+        <div class="flex-grow-1" style="max-width: 360px;">
+            <label class="form-label small mb-1" for="page-filter">Find a page</label>
+            <input id="page-filter" type="search" class="form-control form-control-sm" placeholder="Dress code"
+                   value="@_filter" @oninput="e => _filter = e.Value as string ?? string.Empty" />
+        </div>
+        @if (!Filtering)
+        {
+            <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Show or hide every section's pages">
+                <button type="button" class="btn btn-outline-secondary" id="pages-expand-all" @onclick="ExpandAll">Expand all</button>
+                <button type="button" class="btn btn-outline-secondary" id="pages-hide-all" @onclick="() => _expanded.Clear()">Hide all</button>
+            </div>
+        }
     </div>
 }
 
@@ -81,8 +91,18 @@ else if (Saved == "page-deleted")
         var first = i == 0;
         var last = i == _sections.Count - 1;
         var canPages = Rights.CanEditPagesIn(s);
+        var foldable = SiteMenuService.HoldsPages(s.Kind) && s.Pages.Count > 0;
+        var open = IsOpen(s);
         <div class="list-group-item">
             <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (foldable && !Filtering)
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0 text-secondary" style="width: 1.25rem;"
+                            aria-expanded="@(open ? "true" : "false")" aria-label="@(open ? "Hide" : "Show") @s.Title's pages"
+                            title="@(open ? "Hide pages" : "Show pages")" @onclick="() => Toggle(s)">
+                        <i class="fa-solid @(open ? "fa-chevron-down" : "fa-chevron-right")"></i>
+                    </button>
+                }
                 @if (Rights.EditMenu)
                 {
                 <div class="btn-group btn-group-sm" role="group" aria-label="Move @s.Title">
@@ -103,6 +123,10 @@ else if (Saved == "page-deleted")
                 @if (SortedAz(s))
                 {
                     <span class="badge text-bg-light border" title="Pages sort by title">A–Z</span>
+                }
+                @if (foldable && !open)
+                {
+                    <button type="button" class="badge text-bg-light border border-secondary-subtle" @onclick="() => Toggle(s)">@(s.Pages.Count == 1 ? "1 page" : $"{s.Pages.Count} pages")</button>
                 }
                 <span class="ms-auto d-flex gap-1">
                     @if (s.Kind == SectionKind.Calendar && Rights.EditSchedule)
@@ -126,7 +150,7 @@ else if (Saved == "page-deleted")
                 {
                     <p class="small text-muted mb-0 mt-2 ms-1">No pages yet.</p>
                 }
-                else
+                else if (open)
                 {
                     <ul class="list-unstyled mb-0 mt-2 ms-1">
                         @foreach (var p in listed)
@@ -379,6 +403,21 @@ else if (Saved == "page-deleted")
         (_only is null || s.Id == _only) && (!Finding || Has(s.Title) || s.Pages.Any(p => Has(p.Title)));
     private IEnumerable<SitePage> PagesShown(SiteSection s) =>
         !Finding || Has(s.Title) ? s.Pages : s.Pages.Where(p => Has(p.Title));
+
+    // Sections whose pages are showing (the arrow beside a section, Expand all / Hide all);
+    // all start hidden. Finding a page or showing one section always shows its pages.
+    private readonly HashSet<Guid> _expanded = [];
+    private bool IsOpen(SiteSection s) => Filtering || _expanded.Contains(s.Id);
+    private void Toggle(SiteSection s)
+    {
+        if (!_expanded.Remove(s.Id))
+            _expanded.Add(s.Id);
+    }
+    private void ExpandAll()
+    {
+        foreach (var s in _sections)
+            _expanded.Add(s.Id);
+    }
 
     // A section a part of the website runs (News, Calendar, Contact), not a section of pages.
     private bool ToolSection => _editingKind is SectionKind.News or SectionKind.Calendar or SectionKind.Contact;
