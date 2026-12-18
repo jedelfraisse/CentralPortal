@@ -165,6 +165,23 @@ new role is testable and demoable the day it's added.
    expiry, once the showcase template is solid.
 4. Demo people per role, once roles come from the Organization Type.
 
+## Future idea: Ticketed events from GoFan on the calendar (asked 2026-12-17)
+
+Jonathan: a school's GoFan page (Bayside Middle's is
+`gofan.co/app/school/VA20293`) lists its ticketed events; could they show
+on the group's calendar, each with a link to buy tickets?
+
+- **No public feed or API found** (searched 2026-12-17). GoFan's own page
+  loads its events in the browser from a private source; reading that
+  isn't something to build on without GoFan's permission.
+- **Ask first:** the school's athletics staff (who use GoFan HQ) or the PTA
+  ask PlayOn/GoFan for a calendar feed or export for their school.
+- **If one comes:** a GoFan tool (CLAUDE.md §6) that brings a school's
+  events onto its calendar, each carrying its source, GoFan's id and a
+  **Buy tickets** link (§0a), refreshed on a schedule.
+- **Until then:** an officer adds the big games to the calendar by hand
+  with their GoFan link.
+
 ## Future idea: Privacy and young members per Organization Type (asked 2026-12-17)
 
 Jonathan wondered whether privacy and young members should be set per
