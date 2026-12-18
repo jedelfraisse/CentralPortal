@@ -61,6 +61,25 @@ Organization tabs with the Global-Admin-only parts (Outreach) left out, and
 an Organization-Type admin role scoped through the type (no implicit cascade:
 CLAUDE.md §1a).
 
+## Future idea: Site checker, and more of Site admin (asked 2026-12-17)
+
+Site admin (`/admin`) has the website's parts today (Menu & pages, posts,
+branding). After launch it gets the group's other admin work, e.g. a
+**user list** (who has an account and a role here), next to "Manage your
+group" above.
+
+**Site checker:** a Site admin tab listing things that may need a look, each
+with a link to fix it. Nothing is changed for you; each warning says what
+it found and where. First checks:
+- **Calendars that disagree** (LaunchFocus.md, "The Calendar"): a day on
+  the group's own A/B calendar that a shown parent calendar marks closed
+  ("Winter Break" in the School Calendar, but "A" in ours). Both still
+  show on the website; the checker says which dates.
+- Later: pages with no text, links that no longer work, posts past their
+  date still marked current, a section with no one who can edit it.
+
+Until it's built, the calendars show both and say nothing.
+
 ## Future idea: Demo sites and seeing each role
 
 _Captured 2026-12-07. Post-launch, not in scope now._

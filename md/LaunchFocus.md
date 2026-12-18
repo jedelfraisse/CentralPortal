@@ -48,9 +48,10 @@ Givebacks):
 **Order of work:**
 1. **Contact** without placeholders (small; code).
 2. **Calendar dates** and the Calendar page listing them, with the council's
-   shared dates ("The Calendar" below); Home's "Coming up"
-   fills from them (code). _The page is built (2026-12-16); next, the
-   Calendar date kind and the council's shared dates._
+   shared calendars ("The Calendar" below); Home's "Coming up"
+   fills from them (code). _The page is built (2026-12-16); next,
+   several calendars per group (the Calendar date kind belongs to one),
+   then sharing a whole calendar down._
 3. **Content for Bayside:** Get Involved, About Us, the rest of Good to Know,
    the first Calendar dates, the A/B and district PDFs.
 4. **Content for Luxford** from luxfordpta.org (above); then Jonathan moves
@@ -71,28 +72,39 @@ The council's own dates (its meetings, its events) stay on its own site and
 are never sent down.
 
 This is the first real case of **content flowing down** (PostLaunchTasks.md "Not yet";
-md/OrganizationSites.md), and it lands on what's already built:
+md/OrganizationSites.md).
 
-- **The council's Schedule takes the district calendar.** The council uses
-  the Calendar's Schedule (Site admin → Menu & pages → Calendar →
-  Schedule) and **+ Read in a calendar** with only the district's PDF,
-  which `DayCalendarPdf` already reads by its legend (holidays, breaks,
-  days closed). No A/B file: a council has no rotation, just school days
-  and days off.
-- **Each date says who it's for.** A council's schedule day or calendar
-  date is either **For our PTAs** (shared down) or **Ours only**. Read-in
-  district days default to For our PTAs; anything added by hand defaults
-  to Ours only.
-- **A PTA's site shows them.** A unit's Calendar and its home page band
-  walk up `ParentOrganizationId` (any depth, like `SiteAncestry`) and add
-  every ancestor's For our PTAs dates, tagged with the source
-  (`District`, per "Content model decisions" below). A day on the
-  unit's own schedule wins over a shared one for the same date (the school
-  read in its own A/B file, so its own days off are already right).
-- **The PTA's switch.** On the unit's Schedule panel: **"Show dates shared
-  by <parent group>"**, on by default, one per ancestor that shares any.
-  Turning it off hides them all; nothing is copied, so the council's
-  corrections (a snow day) show up everywhere at once.
+**A group has several calendars; a whole calendar is shared, not each date**
+(Jonathan, 2026-12-17; replaces "each date says For our PTAs or Ours
+only"):
+
+- **Calendars.** A site's Calendar page shows one or more **calendars**,
+  each with a name and its dates. Every site starts with its own (the
+  group's name, e.g. "PTA Calendar"); a group adds more as it needs them.
+  Each calendar has its own **Roles that can edit**, like a section of pages.
+- **Read in goes into a calendar.** **+ Read in a calendar** asks which
+  calendar the dates go into (or makes a new one). The council makes a
+  **School Calendar** and reads the district PDF into it (`DayCalendarPdf`
+  already reads holidays, breaks and days closed by its legend). A school
+  makes an **A/B Calendar** and reads its A/B PDF into it.
+- **Titles only.** A calendar setting: **"Show only the title on its days"**:
+  no time, no pop-up, no link to details. For the A/B Calendar ("A", "B",
+  "No school") and day-off lists ("Winter Break"). The Schedule's A/B
+  letter and "No school" mark become this: an A/B calendar with titles
+  only, drawn in the day's header. List still joins a break into one line.
+- **Sharing a whole calendar.** A calendar setting: **"Share with our
+  {children}"** (the type's words: "our PTAs", "our schools"). Off by
+  default; the council turns it on for its School Calendar and leaves its
+  own meetings calendar unshared.
+- **Showing a parent's calendar.** A child group's Calendar settings list
+  every calendar its ancestors share (walking up `ParentOrganizationId`,
+  any depth, like `SiteAncestry`), each with **"Show on our calendar"**,
+  on by default. Its dates are tagged with the calendar's name, and the
+  home page's "Coming up" includes them. Nothing is copied, so the
+  council's corrections (a snow day) show everywhere at once.
+- **Visitors can hide a calendar** in the view menu (like Google's
+  calendar list), remembered on the device with the view. This replaces
+  the single **Show shared dates** switch.
 
 **The page's layout: views like Google Calendar's** (Jonathan, 2026-12-16;
 built the same day, see LaunchLog.md).
@@ -113,7 +125,7 @@ In every view each day shows its A/B letter or "No school" from the
 Schedule, and each date its tag (School, PTA, District). The menu's
 switches, like Google's "Show weekends": **Show weekends** (off by default
 for a school unless a weekend in view has dates; the visitor's choice
-always wins) and **Show shared dates** (the council's, above; comes with
+always wins) and a checkbox per calendar (above; comes with
 them). The view
 and the day shown are in the address (`/calendar?view=month&date=2026-12-01`),
 so a link or the back button keeps them, and the last view is remembered on
@@ -121,10 +133,27 @@ that device. Keyboard: T (today), L / W / M (views), ← → (previous and next)
 The Schedule's own month-by-month section goes: its days are now in every
 view.
 
+- **A group's own day and a parent's day off on the same date both show**
+  (Jonathan, 2026-12-17); the titles say which is which. After launch, Site
+  admin's **Site checker** warns about them (PostLaunchTasks.md, "Site
+  checker").
+
+- **Calendars don't belong to an Operational Cycle** (Jonathan,
+  2026-12-17): a calendar runs year after year, so sharing and visitors'
+  choices carry over, and each date already says which cycle it's in.
+  The cycle is used where it helps:
+  - **Read in asks for the cycle** (the next one suggested) and replaces
+    only the dates inside its span, so last year's stay.
+  - **Later:** a **School year** choice in the view menu (the type's word:
+    "Season"), listing every date in that cycle's start..end, for "all
+    our events from 2025-26". The admin's list of dates filters the same
+    way. The Site checker can warn near a cycle's end that a calendar has
+    no dates for the next one.
+
 Open questions:
-- Per-date hiding too, or only the one switch? (Start with the switch.)
-- Order: Calendar dates on the Calendar page first ("Order of work" #2),
-  then shared dates through the same calendar source hook.
+- Order: calendars first (the Calendar date kind belongs to a calendar;
+  today's events and the Schedule's days move into the group's own
+  calendar and an A/B calendar), then sharing.
 
 ## Guiding principle: every page answers questions
 
