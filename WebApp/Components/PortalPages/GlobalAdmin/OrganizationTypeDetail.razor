@@ -2,7 +2,8 @@
 @* Questions this page answers:
    - How is this Organization Type structured (Levels)?
    - What are its operating periods (Operational Cycles)?
-   - Is it shown to visitors, and at what status? (md/OrganizationTypes.md) *@
+   - Is it shown to visitors, and at what status? (md/OrganizationTypes.md)
+   - What does a new website of this type start with (Website tab)? *@
 @layout OrganizationsLayout
 @using SiteEngine.Enums
 @using WebApp.Services
@@ -65,6 +66,11 @@ else
                 Home boxes
             </button>
         </li>
+        <li class="nav-item">
+            <button type="button" class="nav-link @(_activeTab == Tab.Website ? "active" : "")" @onclick='() => _activeTab = Tab.Website'>
+                Website
+            </button>
+        </li>
     </ul>
 
     @if (_activeTab == Tab.Description)
@@ -90,6 +96,14 @@ else
             <div class="col-md-3">
                 <label class="form-label">Sort Order</label>
                 <input class="form-control" type="number" @bind="_sortOrder" />
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="ot-kind">For</label>
+                <select id="ot-kind" class="form-select" style="max-width: 320px;" @bind="_kind">
+                    <option value="@OrganizationKind.CommunityGroup">Community groups (free)</option>
+                    <option value="@OrganizationKind.Business">Businesses (paid)</option>
+                </select>
+                <div class="form-text">Community groups' websites and tools are free; businesses pay a monthly price (/pricing). It also decides which website starter and looks this type begins with.</div>
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="ot-status">Status</label>
@@ -166,12 +180,16 @@ else
     {
         <TypeHomeBoxesPanel OrganizationTypeId="_type.Id" />
     }
+    else if (_activeTab == Tab.Website)
+    {
+        <TypeWebsitePanel OrganizationTypeId="_type.Id" />
+    }
 }
 
 @code {
     [Parameter] public int Id { get; set; }
 
-    private enum Tab { Description, Levels, Cycles, Terminology, FastInfo, Roles, HomeBoxes }
+    private enum Tab { Description, Levels, Cycles, Terminology, FastInfo, Roles, HomeBoxes, Website }
     private Tab _activeTab = Tab.Description;
 
     private bool _loaded;
@@ -187,6 +205,7 @@ else
     private string _identifierLabel = "";
     private string _status = ReleaseStatus.Available;
     private bool _isVisible = true;
+    private OrganizationKind _kind;
 
     protected override async Task OnInitializedAsync()
     {
@@ -201,6 +220,7 @@ else
             _identifierLabel = _type.IdentifierLabel ?? "";
             _status = ReleaseStatus.Normalize(_type.Status);
             _isVisible = _type.IsVisible;
+            _kind = _type.Kind;
         }
         _loaded = true;
     }
@@ -214,7 +234,7 @@ else
 
         var result = await OrganizationService.UpdateOrganizationTypeAsync(
             _type.Id, _name, _description, _iconClass, _sortOrder, _identifierRequirement, _identifierLabel,
-            status: _status, isVisible: _isVisible);
+            status: _status, isVisible: _isVisible, kind: _kind);
         _saving = false;
 
         if (!result.Success)

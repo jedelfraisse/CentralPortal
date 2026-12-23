@@ -1,0 +1,274 @@
+@page "/globaladmin/branding/themes"
+@* Questions this page answers:
+   - Which themes can websites pick, for which layout and types, and who uses each?
+   - How do I import a theme (a zip), export one, or go back to an earlier version?
+   - How do I offer a theme to groups, or stop offering it?
+   The theme manager (md/GroupsAndBusinesses.md section 3). Themes live in the
+   database; edit them on live, and dev and stage use Copy from live. *@
+@layout BrandingLayout
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject ThemeService ThemeService
+@inject IJSRuntime JS
+
+<PageTitle>Themes — Global Admin</PageTitle>
+
+<AdminPageHeader Title="Themes" Description="How each layout can look: colors, fonts, pictures and the layout's options. Groups pick from the themes shown here on Site admin → Branding → Look.">
+    <a class="btn btn-sm btn-outline-primary" href="/globaladmin/branding/themes/copy-from-live">Copy from live</a>
+</AdminPageHeader>
+
+<div style="max-width: 980px;">
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h6 card-title">Import a theme</h2>
+            <p class="small text-muted mb-2">
+                A zip with <code>theme.json</code>, and optionally <code>theme.css</code>, <code>preview.png</code>,
+                <code>fonts/</code> and <code>images/</code>. A theme whose key is already here becomes its next version;
+                earlier versions are kept. The format is in md/GroupsAndBusinesses.md, "Themes".
+            </p>
+            <InputFile id="theme-import" class="form-control form-control-sm" accept=".zip,application/zip" OnChange="ImportAsync" disabled="@_importing" style="max-width: 28rem;" />
+            @if (_importing)
+            {
+                <p class="small text-muted mt-2 mb-0">Checking and importing...</p>
+            }
+            @if (_result is not null)
+            {
+                <div class="alert @(_result.Success ? "alert-success" : "alert-danger") small mt-3 mb-0" role="status">
+                    @_result.Message
+                    @if (_result.Problems.Count > 0)
+                    {
+                        <ul class="mb-0 mt-1">
+                            @foreach (var problem in _result.Problems)
+                            {
+                                <li>@problem</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger small">@_error</div>
+    }
+
+    @if (_rows is null)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+    else if (_rows.Count == 0)
+    {
+        <p class="text-muted">No themes yet. Every site uses its layout's plain look until one is imported and shown.</p>
+    }
+    else
+    {
+        @foreach (var row in _rows)
+        {
+            var theme = row.Theme;
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div>
+                            <h2 class="h6 mb-1">
+                                @theme.Name
+                                <span class="badge text-bg-light border ms-1">@theme.Layout</span>
+                                @if (theme.IsOffered)
+                                {
+                                    <span class="badge text-bg-success ms-1">Offered to groups</span>
+                                }
+                            </h2>
+                            <div class="small text-muted">
+                                <code>@theme.Key</code> · version @(row.CurrentNumber?.ToString() ?? "none")
+                                · for @(theme.SuitedTypeKeys().Count == 0 ? "any type" : string.Join(", ", theme.SuitedTypeKeys()))
+                                · used by @row.SitesUsing site@(row.SitesUsing == 1 ? "" : "s")@(row.TypesUsing > 0 ? $" and {row.TypesUsing} type{(row.TypesUsing == 1 ? "" : "s")} as default" : "")
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(theme.Description))
+                            {
+                                <p class="small mb-0 mt-1">@theme.Description</p>
+                            }
+                        </div>
+                        <div class="d-flex align-items-start gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ExportAsync(theme.Id, null)">Export zip</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => Open(row)">Edit</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@if (_editing is not null)
+{
+    var theme = _editing.Theme;
+    <Dialog OnClose="() => _editing = null">
+        <Title>@theme.Name</Title>
+        <ChildContent>
+            @if (_dialogError is not null)
+            {
+                <div class="alert alert-danger py-2 small" role="alert">@_dialogError</div>
+            }
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="th-status">Status</label>
+                    <select id="th-status" class="form-select" @bind="_status">
+                        @foreach (var status in ReleaseStatus.All)
+                        {
+                            <option value="@status">@status</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-6 d-flex align-items-end">
+                    <div class="form-check">
+                        <input id="th-shown" type="checkbox" class="form-check-input" @bind="_shown" />
+                        <label class="form-check-label" for="th-shown">Shown</label>
+                    </div>
+                </div>
+            </div>
+            <p class="small text-muted">Groups can pick it when it's shown and its status is Preview or Available. Retired: sites using it go back to the plain look.</p>
+            <button type="button" class="btn btn-sm btn-primary mb-3" @onclick="SaveListingAsync">Save</button>
+
+            <h3 class="h6">Versions</h3>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Version</th><th>Imported</th><th>Files</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var version in _editing.Versions)
+                    {
+                        <tr>
+                            <td>
+                                @version.Number
+                                @if (theme.CurrentVersionId == version.Id)
+                                {
+                                    <span class="badge text-bg-primary ms-1">In use</span>
+                                }
+                            </td>
+                            <td class="small">@version.ImportedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</td>
+                            <td class="small">@version.FileCount (@(version.Bytes / 1024) KB)</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-link" @onclick="() => ExportAsync(theme.Id, version.Id)">Export</button>
+                                @if (theme.CurrentVersionId != version.Id)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => UseVersionAsync(version.Id)">Use this version</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <hr />
+            @if (_confirmDelete)
+            {
+                <p class="small mb-2">Delete <strong>@theme.Name</strong> and all its versions?</p>
+                <button type="button" class="btn btn-sm btn-danger" @onclick="DeleteAsync">Yes, delete it</button>
+                <button type="button" class="btn btn-sm btn-link" @onclick="() => _confirmDelete = false">Keep it</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => _confirmDelete = true">Delete theme</button>
+            }
+        </ChildContent>
+    </Dialog>
+}
+
+@code {
+    private List<ThemeRow>? _rows;
+    private ThemeImportResult? _result;
+    private bool _importing, _confirmDelete;
+    private string? _error, _dialogError;
+
+    private ThemeRow? _editing;
+    private string _status = ReleaseStatus.Concept;
+    private bool _shown;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _rows = await ThemeService.ListAsync();
+        if (_editing is not null)
+            _editing = _rows.FirstOrDefault(r => r.Theme.Id == _editing.Theme.Id);
+    }
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        _importing = true;
+        _result = null;
+        try
+        {
+            if (e.File.Size > ThemeService.MaxZipBytes)
+            {
+                _result = ThemeImportResult.Failed($"The zip is larger than {ThemeService.MaxZipBytes / 1024 / 1024} MB.");
+                return;
+            }
+            using var buffer = new MemoryStream();
+            await using (var upload = e.File.OpenReadStream(ThemeService.MaxZipBytes))
+                await upload.CopyToAsync(buffer);
+            buffer.Position = 0;
+            _result = await ThemeService.ImportZipAsync(buffer);
+            await LoadAsync();
+        }
+        finally
+        {
+            _importing = false;
+        }
+    }
+
+    private async Task ExportAsync(Guid themeId, Guid? versionId)
+    {
+        var zip = await ThemeService.ExportAsync(themeId, versionId);
+        if (zip is null)
+        {
+            _error = "That theme has no version to export.";
+            return;
+        }
+        using var stream = new MemoryStream(zip.Value.Zip);
+        using var reference = new DotNetStreamReference(stream);
+        await JS.InvokeVoidAsync("cpDownload", zip.Value.FileName, reference);
+    }
+
+    private void Open(ThemeRow row)
+    {
+        _editing = row;
+        _status = row.Theme.Status;
+        _shown = row.Theme.IsVisible;
+        _dialogError = null;
+        _confirmDelete = false;
+    }
+
+    private async Task SaveListingAsync()
+    {
+        if (_editing is null)
+            return;
+        _dialogError = await ThemeService.UpdateListingAsync(_editing.Theme.Id, _status, _shown);
+        if (_dialogError is null)
+        {
+            _editing = null;
+            await LoadAsync();
+        }
+    }
+
+    private async Task UseVersionAsync(Guid versionId)
+    {
+        if (_editing is null)
+            return;
+        _dialogError = await ThemeService.UseVersionAsync(_editing.Theme.Id, versionId);
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_editing is null)
+            return;
+        _dialogError = await ThemeService.DeleteAsync(_editing.Theme.Id);
+        if (_dialogError is null)
+        {
+            _editing = null;
+            await LoadAsync();
+        }
+        _confirmDelete = false;
+    }
+}

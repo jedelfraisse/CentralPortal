@@ -1,11 +1,12 @@
 @* Site admin's Branding tab, in two parts (CLAUDE.md §7c): Name & logos,
-   and Colors (BrandingColors). Name & logos: how the group's name reads at the top (one
+   and Colors (BrandingColors). Name & logos: the site's look (layout, theme and its options), how the group's name reads at the top (one
    line or two, broken where they choose, previewed at a laptop's and a
    phone's width), the generated PTA logo, and the logos shown beside the
    name. Admins only. *@
 @using SiteEngine.Entities
 @using WebApp.Services
 @inject SiteAdminService SiteAdminService
+@inject ThemeService Themes
 @inject IJSRuntime JS
 
 <ul class="nav nav-tabs mb-3">
@@ -22,6 +23,79 @@
     <BrandingColors Site="Site" JustSaved="JustSaved" />
     return;
 }
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6 card-title">Look</h2>
+        <p class="text-muted small">
+            How your website is laid out and styled. Every look shows the same pages, news and
+            boxes, so you can switch back any time without losing anything. Your own colors (on Colors) always win.
+        </p>
+        <fieldset class="mb-3">
+            <legend class="form-label small fw-semibold">Layout</legend>
+            @foreach (var look in SiteLayouts.All)
+            {
+                <div class="form-check mb-2">
+                    <input type="radio" name="site-layout" class="form-check-input" id="layout-@look.Key"
+                           checked="@(_lookLayout == look.Key)" @onchange="() => PickLayoutAsync(look.Key)" />
+                    <label class="form-check-label" for="layout-@look.Key">
+                        <span class="fw-semibold">@look.Name</span>
+                        <span class="d-block small text-muted">@look.Description</span>
+                    </label>
+                </div>
+            }
+        </fieldset>
+
+        <div class="mb-3" style="max-width: 32rem;">
+            <label class="form-label small fw-semibold" for="look-theme">Theme</label>
+            <select id="look-theme" class="form-select form-select-sm" @bind="_lookTheme">
+                <option value="">Plain</option>
+                @foreach (var theme in _themes)
+                {
+                    <option value="@theme.Key">@theme.Name</option>
+                }
+            </select>
+            @if (_themes.FirstOrDefault(t => t.Key == _lookTheme)?.Description is { } about)
+            {
+                <div class="form-text">@about</div>
+            }
+            else if (_themes.Count == 0)
+            {
+                <div class="form-text">No themes for this layout yet: it uses the plain look.</div>
+            }
+        </div>
+
+        <div class="row g-2 mb-3" style="max-width: 48rem;">
+            @foreach (var option in LayoutOptions.For(_lookLayout))
+            {
+                <div class="col-sm-6">
+                    <label class="form-label small fw-semibold" for="look-@option.Key">@option.Name</label>
+                    <select id="look-@option.Key" class="form-select form-select-sm"
+                            value="@(_lookOptions.GetValueOrDefault(option.Key) ?? "")"
+                            @onchange="e => SetOption(option.Key, e.Value?.ToString())">
+                        <option value="">@(_lookTheme == "" ? "Default" : "The theme's choice")</option>
+                        @foreach (var choice in option.Choices)
+                        {
+                            <option value="@choice.Value">@choice.Label</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-primary" id="look-save" @onclick="SaveLookAsync">Save look</button>
+            @if (_lookSaved)
+            {
+                <span class="small text-success">Saved. <a href="/" target="_blank">See your site</a></span>
+            }
+            @if (_layoutError is not null)
+            {
+                <span class="small text-danger">@_layoutError</span>
+            }
+        </div>
+    </div>
+</div>
 
 <div class="card shadow-sm mb-4">
     <div class="card-body">
@@ -93,6 +167,7 @@
             The masthead logo generated for this site from the National PTA template
             (site name + "everychild. onevoice." tagline, in PTA blue). Regenerating
             replaces the current one — it's never generated automatically after that.
+            Only for PTAs: other groups upload their own logo below.
         </p>
         @if (!string.IsNullOrWhiteSpace(Site.LogoUrl))
         {
@@ -126,7 +201,7 @@
             Shown in the top band beside the group's name. A logo left empty here uses the parent group's, if its
             site has one; Remove hides that here, and Put it back shows it again.
         </p>
-        <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="@Site.PTALogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="url => SaveAsync(SiteLogoField.PTALogoVariant, url)" OnRemoved="() => SaveAsync(SiteLogoField.PTALogoVariant, null)" />
+        <ImageUploadField Label="Your own logo (uploaded, optional)" CurrentUrl="@Site.PTALogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="url => SaveAsync(SiteLogoField.PTALogoVariant, url)" OnRemoved="() => SaveAsync(SiteLogoField.PTALogoVariant, null)" />
         <ImageUploadField Label="School Crest" CurrentUrl="@Site.SchoolCrestUrl" UploadFolder="school-crests" OnUploaded="url => SaveAsync(SiteLogoField.SchoolCrest, url)" OnRemoved="() => SaveAsync(SiteLogoField.SchoolCrest, null)"
                           InheritedUrl="@Site.InheritedSchoolCrest()?.Url" InheritedFrom="@Site.InheritedSchoolCrest()?.From.SiteName" Hidden="Site.HideSchoolCrest" OnHiddenChanged="h => HideAsync(SiteLogoField.SchoolCrest, h)" />
         <ImageUploadField Label="District Logo" CurrentUrl="@Site.DistrictLogoUrl" UploadFolder="district-logos" OnUploaded="url => SaveAsync(SiteLogoField.DistrictLogo, url)" OnRemoved="() => SaveAsync(SiteLogoField.DistrictLogo, null)"
@@ -167,13 +242,68 @@
     private string? _headerName;
     private string? _headerError;
 
-    protected override void OnInitialized() => _headerName = Site.HeaderName;
+    protected override async Task OnInitializedAsync()
+    {
+        _headerName = Site.HeaderName;
+        await LoadLookAsync();
+    }
 
     // A shorter name to suggest: "Parent Teacher Association" as "PTA".
     private string ShortExample =>
         Site.SiteName.Replace("Parent Teacher Association", "PTA", StringComparison.OrdinalIgnoreCase) is var s && s != Site.SiteName
             ? s
             : "Bayside Elementary PTA";
+
+    // The Look card's choices, saved together (SiteAdminService.UpdateLookAsync).
+    private string _lookLayout = SiteLayouts.Community;
+    private string _lookTheme = "";
+    private Dictionary<string, string> _lookOptions = [];
+    private List<Theme> _themes = [];
+    private bool _lookSaved;
+    private string? _layoutError;
+
+    private async Task LoadLookAsync()
+    {
+        _lookLayout = SiteLayouts.Resolve(Site.Layout);
+        _lookOptions = SiteLook.ParseOptions(Site.LayoutOptionsJson);
+        _themes = await Themes.OfferedForSiteAsync(Site.Id, _lookLayout);
+        _lookTheme = _themes.Any(t => t.Key == Site.ThemeKey) ? Site.ThemeKey! : "";
+    }
+
+    // A theme and options belong to one layout: picking another starts plain.
+    private async Task PickLayoutAsync(string layout)
+    {
+        _lookLayout = layout;
+        _lookSaved = false;
+        _lookOptions = [];
+        _themes = await Themes.OfferedForSiteAsync(Site.Id, layout);
+        _lookTheme = _themes.Any(t => t.Key == Site.ThemeKey) ? Site.ThemeKey! : "";
+    }
+
+    private void SetOption(string key, string? value)
+    {
+        _lookSaved = false;
+        if (string.IsNullOrEmpty(value))
+            _lookOptions.Remove(key);
+        else
+            _lookOptions[key] = value;
+    }
+
+    private async Task SaveLookAsync()
+    {
+        _layoutError = null;
+        _lookSaved = false;
+        var result = await SiteAdminService.UpdateLookAsync(Site.Id, _lookLayout, _lookTheme, _lookOptions);
+        if (!result.Success)
+        {
+            _layoutError = result.Error;
+            return;
+        }
+        Site.Layout = result.Site!.Layout;
+        Site.ThemeKey = result.Site.ThemeKey;
+        Site.LayoutOptionsJson = result.Site.LayoutOptionsJson;
+        _lookSaved = true;
+    }
 
     private async Task SaveHeaderNameAsync()
     {

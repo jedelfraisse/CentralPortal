@@ -8,13 +8,15 @@ Types are data, not code: changing a word, a level or an Info field never needs 
 
 | Part | Edited on | Matched across sites by |
 |---|---|---|
-| Name, description, icon, order, organization and member ID settings | Description tab | the type's **Key** |
+| Name, description, icon, order, organization and member ID settings, and **For** (community groups or businesses) | Description tab | the type's **Key** |
+| What a member is called ("Customer" / "Customers") | Terminology tab | (part of the type) |
 | Status and Shown | Description tab | (part of the type) |
 | Levels (e.g. Council, School), their plural names and ID labels | Levels and Terminology tabs | level name |
 | Operational cycles (e.g. 2026-2027) | Operational Cycles tab | label and kind |
 | Info fields: which show, in what order, under what name | Info tab | field |
 | Premade roles | Roles tab | role key |
 | Suggested home page boxes ("School hours"): offered to a group when it adds a box, shown nowhere until the group fills one in | Home boxes tab | box key |
+| Website starter: the look a new site starts with (by kind if unset: Storefront for a business, Community for a group) and its default theme (used only when that theme is offered), the logo rule (PTA template or none) and the starter menu (none: the built-in one for its kind). Copied once when a site is made | Website tab | section key |
 
 **The Key** (for example `PTA`, `CommunityGroup`, `LaborUnion`) is letters and digits, made from the name when the type is added. It's how dev and stage find "the same type" as live, because the numbers in each database differ. It can't be changed later.
 
@@ -56,6 +58,7 @@ Hidden types are only copied when live and this site share the same `ToolSync:To
 | Statuses | `SiteEngine/Enums/ReleaseStatus.cs`, shared with tools |
 | Package, export, preview and copy | `WebApp/Services/OrganizationTypePackageService.cs` |
 | Suggested home boxes | `SiteEngine/Entities/TypeHomeBox.cs`, `WebApp/Services/TypeHomeBoxService.cs`, `GlobalAdmin/TypeHomeBoxesPanel.razor` |
+| Website starter | `OrganizationType.DefaultLayout` / `LogoRule`, `SiteEngine/Entities/TypeSiteSection.cs`, `SiteSection.StarterFor`, `WebApp/Services/TypeWebsiteService.cs`, `GlobalAdmin/TypeWebsitePanel.razor` |
 | Export endpoint | `/api/organization-types/export` (`WebApp/Program.cs`) |
 | Pages | `GlobalAdmin/OrganizationTypes.razor`, `OrganizationTypeDetail.razor`, `OrganizationTypeCopyFromLive.razor` |
 | Starting types | `SeedData` (a fresh database) and the `OrganizationTypePackages` migration (existing ones) |

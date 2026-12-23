@@ -1,0 +1,189 @@
+@* Questions this page answers (a customer on a phone, often in the parking lot):
+   - Is it open, and when?
+   - How do I check in (or book), and how do I call?
+   - Where do I park, and where is it?
+   - What do they do, and roughly what does it cost?
+   - Anything useful to read (Good to Know, e.g. car care tips)?
+   The home page of a Storefront site (SiteLayouts.Storefront). It reads the
+   same content as the Community home (General information, the home page's
+   boxes, the menu's sections, tools' visitor buttons), arranged for a shop. *@
+@using System.Security.Claims
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject SiteContext SiteContext
+@inject FastInfoService FastInfoService
+@inject SiteRoleResolver SiteRoleResolver
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject TerminologyService TerminologyService
+@inject SiteMenuService Menu
+@inject OrganizationToolService OrganizationTools
+
+@if (!_loaded)
+{
+    return;
+}
+
+<div class="cp-page sf-home first-@(Look?.Option(LayoutOptions.First) ?? "facts")">
+
+    @if (HeroMode == "none")
+    {
+        @if (HeroActions.Any() || !string.IsNullOrWhiteSpace(_info?.Phone))
+        {
+            <div class="sf-actions">@Actions</div>
+        }
+    }
+    else
+    {
+        <PageHero Title="@($"Welcome to {SiteName}")" CssClass="@HeroClass" ImageUrl="@(HeroMode.StartsWith("photo") ? Look?.Theme?.HeroImageHref : null)">
+            <Subtitle>@(_description ?? "Check in from your phone, see your status, and find everything you need.")</Subtitle>
+            <ChildContent>@Actions</ChildContent>
+        </PageHero>
+    }
+
+    @* ---------- Hours, where, how to reach us ---------- *@
+    <div class="sf-facts">
+        @if (!string.IsNullOrWhiteSpace(_info?.MeetingInfo))
+        {
+            <section class="sf-fact" aria-labelledby="sf-hours">
+                <h2 id="sf-hours"><i class="fa-regular fa-clock" aria-hidden="true"></i>@_hoursLabel</h2>
+                <p style="white-space: pre-line;">@_info.MeetingInfo</p>
+            </section>
+        }
+        @if (!string.IsNullOrWhiteSpace(_info?.Address))
+        {
+            <section class="sf-fact" aria-labelledby="sf-where">
+                <h2 id="sf-where"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Where we are</h2>
+                <p style="white-space: pre-line;">@_info.Address</p>
+                <a href="@MapUrl(_info.Address)" target="_blank" rel="noopener noreferrer">Directions &rarr;</a>
+            </section>
+        }
+        @if (!string.IsNullOrWhiteSpace(_info?.Phone) || !string.IsNullOrWhiteSpace(_info?.ContactEmail))
+        {
+            <section class="sf-fact" aria-labelledby="sf-reach">
+                <h2 id="sf-reach"><i class="fa-solid fa-phone" aria-hidden="true"></i>Reach us</h2>
+                @if (!string.IsNullOrWhiteSpace(_info?.Phone))
+                {
+                    <p><a href="tel:@_info.Phone">@_info.Phone</a></p>
+                }
+                @if (!string.IsNullOrWhiteSpace(_info?.ContactEmail))
+                {
+                    <p><a href="mailto:@_info.ContactEmail">@_info.ContactEmail</a></p>
+                }
+            </section>
+        }
+    </div>
+
+    @* ---------- The shop's own boxes: Where to park, Services and prices... ---------- *@
+    @if (_boxes.Count > 0)
+    {
+        <div class="sf-boxes">
+            @foreach (var box in _boxes)
+            {
+                <section class="sf-box" aria-label="@box.Title">
+                    <h2>@box.Title</h2>
+                    <div class="page-body page-box">@((MarkupString)PageMarkdown.ToHtml(box.Body))</div>
+                </section>
+            }
+        </div>
+    }
+
+    @* ---------- Good to Know (car care tips) and the other page sections ---------- *@
+    @foreach (var section in _articleSections)
+    {
+        <section class="sf-articles" aria-labelledby="sf-sec-@section.Section.Id">
+            <div class="sf-articles-head">
+                <h2 id="sf-sec-@section.Section.Id">@section.Section.Title</h2>
+                <a href="@section.Href">See all &rarr;</a>
+            </div>
+            <div class="sf-article-grid">
+                @foreach (var article in section.Pages.Take(4))
+                {
+                    <a class="sf-article" href="@SiteMenuService.HrefOf(section.Section, article)">
+                        <strong>@article.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(article.Summary))
+                        {
+                            <span>@article.Summary</span>
+                        }
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    @if (_canEdit && _boxes.Count == 0 && _articleSections.Count == 0 && _info?.MeetingInfo is null)
+    {
+        <p class="uh-admin-note">
+            This is what customers see now. Fill in your hours, address and phone (General information), and add
+            home page boxes like "Where to park" and "Services and prices" in <a href="/admin?tab=pages">Menu &amp; pages</a>.
+        </p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid SiteId { get; set; }
+
+    // The site's layout options and theme (OrganizationLayout).
+    [CascadingParameter] public SiteLook? Look { get; set; }
+
+    // The top of the page: plain, a photo (when the theme has one), or none.
+    private string HeroMode => Look?.Option(LayoutOptions.Hero) is { Length: > 0 } hero
+        && (!hero.StartsWith("photo") || Look.Theme?.HeroImageHref is not null) ? hero : "plain";
+
+    private string HeroClass => $"sf-hero-{HeroMode}" + (Look?.Is(LayoutOptions.HeroHeight, "tall") == true ? " sf-hero-tall" : "");
+
+    // With the main button in the header only, the page shows the others.
+    private IEnumerable<SiteEngine.Tools.ToolVisitorAction> HeroActions =>
+        Look?.Is(LayoutOptions.MainButton, "header") == true ? _actions.Where(a => !a.Primary) : _actions;
+
+    private RenderFragment Actions => __builder =>
+    {
+        foreach (var action in HeroActions)
+        {
+            <a class="cp-band-btn @(action.Primary ? "" : "cp-band-btn-outline")" href="@action.Href">@action.Label</a>
+        }
+        if (!string.IsNullOrWhiteSpace(_info?.Phone))
+        {
+            <a class="cp-band-btn cp-band-btn-outline" href="tel:@_info.Phone">Call @_info.Phone</a>
+        }
+    };
+
+    private bool _loaded, _canEdit;
+    private GeneralInfo? _info;
+    private string? _description;
+    private string _hoursLabel = "Hours";
+    private IReadOnlyList<SitePage> _boxes = [];
+    private List<MenuSection> _articleSections = [];
+    private List<SiteEngine.Tools.ToolVisitorAction> _actions = [];
+
+    private string SiteName => SiteContext.CurrentSite?.SiteName ?? "our shop";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var userId = user.Identity?.IsAuthenticated == true ? user.FindFirst(ClaimTypes.NameIdentifier)?.Value : null;
+        var role = userId is null ? (SiteRole?)null : await SiteRoleResolver.ResolveAsync(userId, SiteId);
+        var isMember = role > SiteRole.Viewer;
+        _canEdit = role >= SiteRole.Officer;
+
+        var terms = await TerminologyService.GetSiteTermsAsync(SiteId);
+        if (terms is not null)
+        {
+            _info = await FastInfoService.GetGeneralInfoAsync(terms.OrganizationId);
+            // The "Meetings" field is what a shop calls its hours (the type's Info tab names it).
+            var meetings = (await FastInfoService.GetSettingsAsync(terms.OrganizationTypeId))
+                .FirstOrDefault(s => s.Key == FastInfoFields.Meetings);
+            _hoursLabel = meetings is null || meetings.EffectiveLabel == "Meetings" ? "Hours" : meetings.EffectiveLabel;
+        }
+        _description = SiteContext.CurrentSite is null ? null : await FastInfoService.GetDescriptionForSiteAsync(SiteId);
+        _boxes = await Menu.GetHomeBoxesAsync(SiteId, isMember);
+        _articleSections = (await Menu.GetMenuAsync(SiteId, isMember))
+            .Where(s => s.Section.Kind == SectionKind.Pages && s.Pages.Count > 0 && s.Section.Key == "GoodToKnow")
+            .ToList();
+        _actions = await OrganizationTools.VisitorActionsForSiteAsync(SiteId);
+        _loaded = true;
+    }
+
+    private static string MapUrl(string address) =>
+        "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(address.Trim());
+}

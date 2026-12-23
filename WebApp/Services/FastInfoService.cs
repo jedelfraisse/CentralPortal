@@ -190,6 +190,15 @@ public class FastInfoService(IDbContextFactory<AppDbContext> dbFactory)
 		return rows.Where(l => WebUrl(l.Url) is not null).Select(l => new CommunityLink(l.Label, WebUrl(l.Url)!)).ToList();
 	}
 
+	// The group's own description (Organization.Description), for a site's
+	// welcome; null when it has none.
+	public async Task<string?> GetDescriptionForSiteAsync(Guid siteId, CancellationToken cancellationToken = default)
+	{
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var description = await db.Organizations.Where(o => o.SiteId == siteId).Select(o => o.Description).FirstOrDefaultAsync(cancellationToken);
+		return string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+	}
+
 	public async Task<Guid?> GetOrganizationIdForSiteAsync(Guid siteId, CancellationToken cancellationToken = default)
 	{
 		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);

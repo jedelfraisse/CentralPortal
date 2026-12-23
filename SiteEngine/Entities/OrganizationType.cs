@@ -33,6 +33,47 @@ public class OrganizationType
 	// can still set up a pilot group with one.
 	public bool IsVisible { get; set; } = true;
 
+	// A community group (free) or a business (paid). See OrganizationKind.
+	public OrganizationKind Kind { get; set; } = OrganizationKind.CommunityGroup;
+
+	// The type's website starter (md/GroupsAndBusinesses.md section 3), on its
+	// Website tab. The look a new site starts with (SiteLayouts); null: by
+	// kind, Storefront for a business, Community for a group. Copied to the
+	// site when it's made; the group can switch any time.
+	public string? DefaultLayout { get; set; }
+
+	public string StarterLayout => SiteLayouts.IsKnown(DefaultLayout) ? DefaultLayout!
+		: Kind == OrganizationKind.Business ? SiteLayouts.Storefront : SiteLayouts.Community;
+
+	// The theme (Theme.Key) a new site starts with; null: the plain look.
+	// Ignored when that theme is for another layout.
+	public string? DefaultThemeKey { get; set; }
+
+	// Where a new site's masthead logo comes from: the PTA template (PTA
+	// only) or none.
+	public TypeLogoRule LogoRule { get; set; } = TypeLogoRule.None;
+
+	// What one member is called, and more than one: "Customer" / "Customers"
+	// for a shop, "Player" / "Players" for a league. Null: "Member" /
+	// "Members", or the automatic plural of MemberName.
+	public string? MemberName { get; set; }
+	public string? MemberPluralName { get; set; }
+
+	public string MemberWord => string.IsNullOrWhiteSpace(MemberName) ? "Member" : MemberName.Trim();
+	public string MembersWord => !string.IsNullOrWhiteSpace(MemberPluralName) ? MemberPluralName.Trim()
+		: string.IsNullOrWhiteSpace(MemberName) ? "Members"
+		: PluralOf(MemberName.Trim());
+
+	// The same rule as the portal's level plurals (TerminologyService.Plural).
+	public static string PluralOf(string name)
+	{
+		if (name.EndsWith('y') && name.Length > 1 && !"aeiou".Contains(char.ToLowerInvariant(name[^2])))
+			return name[..^1] + "ies";
+		if (name.EndsWith('s') || name.EndsWith('x') || name.EndsWith("ch") || name.EndsWith("sh"))
+			return name + "es";
+		return name + "s";
+	}
+
 	// A Key made from a name, each word capitalized: "Community group" →
 	// "CommunityGroup".
 	public static string KeyFrom(string name) => string.Concat(

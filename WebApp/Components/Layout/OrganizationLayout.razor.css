@@ -431,3 +431,63 @@
     order: 0;
     padding-bottom: 0;
 }
+
+
+/* -------------------------------------------------------
+   Layout options (LayoutOptions), as classes on the frame (SiteLook):
+   menu styles and a Storefront's hours bar. "menuStyle-bar" is the menu
+   above, unchanged.
+------------------------------------------------------- */
+.menuStyle-underline .unit-nav {
+    background: #fff;
+    border-top: 0;
+    border-bottom: 1px solid #E1E7EF;
+    box-shadow: none;
+}
+
+.menuStyle-underline .unit-menu ::deep .unit-menu-link,
+.menuStyle-underline .unit-menu-toggle,
+.menuStyle-underline .unit-login {
+    color: var(--footer-color-1, #1F3A5F);
+}
+
+.menuStyle-underline .unit-menu ::deep .unit-menu-link:hover,
+.menuStyle-underline .unit-menu ::deep .unit-menu-link:focus-visible,
+.menuStyle-underline .unit-menu ::deep .unit-menu-link.active {
+    color: var(--footer-color-1, #1F3A5F);
+    background: transparent;
+    border-bottom-color: var(--accent-color, #2E86AB);
+}
+
+.menuStyle-underline .unit-menu-icon span {
+    background: var(--footer-color-1, #1F3A5F);
+}
+
+.menuStyle-pills .unit-nav-inner {
+    padding-top: .35rem;
+    padding-bottom: .35rem;
+}
+
+.menuStyle-pills .unit-menu {
+    gap: .25rem;
+}
+
+.menuStyle-pills .unit-menu ::deep .unit-menu-link {
+    min-height: 38px;
+    border-bottom: 0;
+    border-radius: 999px;
+}
+
+.menuStyle-pills .unit-menu ::deep .unit-menu-link.active {
+    background: var(--accent-color, #2E86AB);
+    color: #fff;
+}
+
+.storefront-status {
+    background: var(--accent-color, #2E86AB);
+    color: #fff;
+    text-align: center;
+    font-weight: 600;
+    font-size: .95rem;
+    padding: .4rem .75rem;
+}

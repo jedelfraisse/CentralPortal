@@ -134,6 +134,7 @@ h3 { margin: 0; font-weight: 800; }
 
 /* Who we serve */
 .chips { display: flex; flex-wrap: wrap; gap: 12px; }
+.chips-business { margin-top: 12px; }
 
 .group-chip {
     display: inline-flex;

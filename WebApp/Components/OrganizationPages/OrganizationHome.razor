@@ -63,7 +63,7 @@
         }
     </nav>
 
-    <div class="uh-columns">
+    <div class="uh-columns @(Look?.Is(LayoutOptions.SideColumn, "left") == true ? "uh-side-left" : null)">
         <div class="uh-main">
 
             @* ---------- This week ---------- *@
@@ -299,6 +299,9 @@
     [Parameter]
     [EditorRequired]
     public Guid SiteId { get; set; }
+
+    // The site's layout options (OrganizationLayout): which side the column is on.
+    [CascadingParameter] public SiteLook? Look { get; set; }
 
     // How many child organizations the home page previews before "See all".
     private const int ChildPreviewCount = 6;

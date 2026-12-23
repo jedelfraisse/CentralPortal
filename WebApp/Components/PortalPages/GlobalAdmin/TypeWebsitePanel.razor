@@ -1,0 +1,282 @@
+@* Questions this panel answers:
+   - What does a new website of this type start with: which look, which logo, which menu?
+   - How do I change the starter menu?
+   The "Website" tab on OrganizationTypeDetail (md/GroupsAndBusinesses.md
+   section 3). A new site copies these once; existing sites never change. *@
+@using SiteEngine.Entities
+@using SiteEngine.Enums
+@using WebApp.Services
+@inject TypeWebsiteService Website
+@inject ThemeService ThemeService
+
+<div style="max-width: 880px;">
+    <p class="text-muted small">
+        What a new website for a group of this type starts with. The group can change all of it afterwards,
+        and sites already made never change. Edit these on live; dev and stage get them with <strong>Copy from live</strong>.
+    </p>
+
+    @if (_settings is null)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+    else
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h6 card-title">Look and logo</h2>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold" for="tw-layout">Look a new site starts with</label>
+                        <select id="tw-layout" class="form-select form-select-sm" @bind="_layout" @bind:after="LoadThemesAsync">
+                            <option value="">By kind (@ByKind)</option>
+                            @foreach (var look in SiteLayouts.All)
+                            {
+                                <option value="@look.Key">@look.Name</option>
+                            }
+                        </select>
+                        <div class="form-text">@(SiteLayouts.All.FirstOrDefault(d => d.Key == (string.IsNullOrEmpty(_layout) ? ByKind : _layout))?.Description)</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold" for="tw-theme">Theme a new site starts with</label>
+                        <select id="tw-theme" class="form-select form-select-sm" @bind="_theme">
+                            <option value="">Plain</option>
+                            @foreach (var theme in _themes)
+                            {
+                                <option value="@theme.Key">@theme.Name@(theme.IsOffered ? "" : $" ({theme.Status}, {(theme.IsVisible ? "shown" : "hidden")})")</option>
+                            }
+                        </select>
+                        <div class="form-text">Themes for that look (Branding → Themes). A hidden one is used only once it's offered.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold" for="tw-logo">Logo</label>
+                        <select id="tw-logo" class="form-select form-select-sm" @bind="_logoRule">
+                            <option value="@TypeLogoRule.None">None: the group's name, or a logo it uploads</option>
+                            <option value="@TypeLogoRule.PtaTemplate">Made from the PTA logo template (PTAs only)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-primary" id="tw-save" @onclick="SaveSettingsAsync">Save</button>
+                    @if (_settingsSaved)
+                    {
+                        <span class="small text-success">Saved.</span>
+                    }
+                    @if (_settingsError is not null)
+                    {
+                        <span class="small text-danger">@_settingsError</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+                <h2 class="h6 mb-1">Starter menu</h2>
+                <p class="text-muted small mb-0" style="max-width: 640px;">
+                    The menu a new site starts with. Every site also gets a members-only section and its home page's boxes.
+                </p>
+            </div>
+            @if (_sections is { Count: > 0 })
+            {
+                <button type="button" class="btn btn-primary btn-sm" id="tw-add" @onclick="() => Open(null)">+ Add section</button>
+            }
+        </div>
+
+        @if (_sections is null)
+        {
+            <p class="text-muted">Loading...</p>
+        }
+        else if (_sections.Count == 0)
+        {
+            <p class="small mb-2">This type uses the built-in menu for @(_settings.Kind == OrganizationKind.Business ? "a business" : "a community group"):</p>
+            <ol class="small">
+                @foreach (var premade in SiteSection.StarterFor(_settings.Kind).Where(p => p.Kind != SectionKind.Home))
+                {
+                    <li>@premade.Title <span class="text-muted">/@premade.Slug</span></li>
+                }
+            </ol>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="tw-customize" @onclick="CustomizeAsync">Change this menu</button>
+            @if (_customizeError is not null)
+            {
+                <div class="small text-danger mt-1">@_customizeError</div>
+            }
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Section</th><th>Kind</th><th>Address</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var section in _sections)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@section.Title</div>
+                                <div class="small text-muted">@section.Intro</div>
+                            </td>
+                            <td class="small">@TypeWebsiteService.KindLabel(section.Kind)</td>
+                            <td class="small"><code>/@section.Slug</code></td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => Open(section)">Edit</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+</div>
+
+@if (_form is not null)
+{
+    <Dialog OnClose="() => _form = null">
+        <Title>@(_form.Id is null ? "Add a starter section" : $"Edit {_editingTitle}")</Title>
+        <ChildContent>
+            @if (_error is not null)
+            {
+                <div class="alert alert-danger py-2 small" role="alert">@_error</div>
+            }
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="ts-title">Name in the menu</label>
+                <input id="ts-title" class="form-control" maxlength="40" placeholder="Services" @bind="_form.Title" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="ts-kind">Kind</label>
+                <select id="ts-kind" class="form-select" @bind="_form.Kind">
+                    @foreach (var kind in TypeWebsiteService.SectionKinds)
+                    {
+                        <option value="@kind">@TypeWebsiteService.KindLabel(kind)</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="ts-slug">Address</label>
+                <input id="ts-slug" class="form-control" maxlength="100" placeholder="services" @bind="_form.Slug" />
+                <div class="form-text">Left empty, it's made from the name.</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="ts-intro">Introduction</label>
+                <textarea id="ts-intro" class="form-control" rows="3" maxlength="1000" placeholder="What we do, with prices where we can give them." @bind="_form.Intro"></textarea>
+            </div>
+            <div class="mb-3" style="max-width: 10rem;">
+                <label class="form-label fw-semibold" for="ts-order">Order</label>
+                <input id="ts-order" type="number" class="form-control" @bind="_form.SortOrder" />
+            </div>
+            @if (_form.Id is not null)
+            {
+                <hr />
+                @if (_confirmDelete)
+                {
+                    <p class="small mb-2">Take <strong>@_editingTitle</strong> out of the starter menu? Sites already made keep theirs.</p>
+                    <button type="button" class="btn btn-sm btn-danger" @onclick="DeleteAsync">Yes, take it out</button>
+                    <button type="button" class="btn btn-sm btn-link" @onclick="() => _confirmDelete = false">Keep it</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => _confirmDelete = true">Take it out</button>
+                }
+            }
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_saving" @onclick="SaveAsync">Save</button>
+        </Footer>
+    </Dialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public int OrganizationTypeId { get; set; }
+
+    private sealed class Form
+    {
+        public Guid? Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public SectionKind Kind { get; set; } = SectionKind.Pages;
+        public string? Slug { get; set; }
+        public string? Intro { get; set; }
+        public int SortOrder { get; set; }
+    }
+
+    private TypeWebsiteService.Settings? _settings;
+    private string _layout = string.Empty;
+    private TypeLogoRule _logoRule;
+    private string _theme = string.Empty;
+    private List<Theme> _themes = [];
+    private bool _settingsSaved;
+    private string? _settingsError, _customizeError;
+
+    private List<TypeSiteSection>? _sections;
+    private Form? _form;
+    private string? _error;
+    private string _editingTitle = string.Empty;
+    private bool _saving, _confirmDelete;
+
+    private string ByKind => _settings?.Kind == OrganizationKind.Business ? SiteLayouts.Storefront : SiteLayouts.Community;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _settings = await Website.GetSettingsAsync(OrganizationTypeId);
+        _layout = _settings?.DefaultLayout ?? string.Empty;
+        _logoRule = _settings?.LogoRule ?? TypeLogoRule.None;
+        _theme = _settings?.DefaultThemeKey ?? string.Empty;
+        await LoadThemesAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadThemesAsync()
+    {
+        _themes = await ThemeService.AllForLayoutAsync(string.IsNullOrEmpty(_layout) ? ByKind : _layout);
+        if (_themes.All(t => t.Key != _theme))
+            _theme = string.Empty;
+    }
+
+    private async Task LoadAsync() => _sections = await Website.ListSectionsAsync(OrganizationTypeId);
+
+    private async Task SaveSettingsAsync()
+    {
+        _settingsSaved = false;
+        _settingsError = await Website.SaveSettingsAsync(OrganizationTypeId, _layout, _logoRule, _theme);
+        _settingsSaved = _settingsError is null;
+    }
+
+    private async Task CustomizeAsync()
+    {
+        _customizeError = await Website.CustomizeAsync(OrganizationTypeId);
+        await LoadAsync();
+    }
+
+    // A new one goes last.
+    private void Open(TypeSiteSection? s)
+    {
+        _form = s is null
+            ? new Form { SortOrder = (_sections?.Select(x => x.SortOrder).DefaultIfEmpty(0).Max() ?? 0) + 10 }
+            : new Form { Id = s.Id, Title = s.Title, Kind = s.Kind, Slug = s.Slug, Intro = s.Intro, SortOrder = s.SortOrder };
+        _editingTitle = s?.Title ?? string.Empty;
+        _error = null;
+        _confirmDelete = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null || _saving)
+            return;
+        _saving = true;
+        _error = await Website.SaveSectionAsync(OrganizationTypeId, new TypeSiteSectionEdit
+        {
+            Id = _form.Id, Kind = _form.Kind, Title = _form.Title, Slug = _form.Slug, Intro = _form.Intro, SortOrder = _form.SortOrder,
+        });
+        _saving = false;
+        if (_error is null)
+        {
+            _form = null;
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_form?.Id is not { } id)
+            return;
+        await Website.DeleteSectionAsync(OrganizationTypeId, id);
+        _form = null;
+        await LoadAsync();
+    }
+}

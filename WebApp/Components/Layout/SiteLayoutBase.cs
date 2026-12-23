@@ -193,18 +193,30 @@ public abstract class SiteLayoutBase : LayoutComponentBase
 	// Public (not just protected) so admin pages that don't inherit this base
 	// — e.g. SiteDetail.razor's live Branding preview — can reuse the exact
 	// same variable names a real masthead consumes.
-	public static string ThemeStyle(Site? site)
+	// The site's colors as CSS variables. A theme's main and accent colors
+	// come after the site's own (the group's colors always win) and before
+	// what a parent group's site sets.
+	public static string ThemeStyle(Site? site, WebApp.Services.ThemeManifest? theme = null)
 	{
 		if (site is null)
 			return string.Empty;
 
-		return $"--primary-color:{site.ResolvedPrimaryColor()};" +
-			$"--accent-color:{site.ResolvedAccentColor()};" +
+		var primary = Own(site.PrimaryColor) ?? theme?.Colors?.Main ?? site.ResolvedPrimaryColor();
+		var accent = Own(site.AccentColor) ?? theme?.Colors?.Accent ?? site.ResolvedAccentColor();
+		// A theme's main color also colors the menu and footer, in darker
+		// shades, unless the site (or a parent's site) set footer colors.
+		var themeMain = Own(site.PrimaryColor) is null && Own(site.FooterColor1) is null ? theme?.Colors?.Main : null;
+		string Footer(string? own, Func<string> resolved, int dark) =>
+			Own(own) ?? (themeMain is null ? resolved() : dark == 0 ? themeMain : $"color-mix(in srgb, {themeMain} {100 - dark}%, #000)");
+		return $"--primary-color:{primary};" +
+			$"--accent-color:{accent};" +
 			$"--top-bar-color:{site.ResolvedTopBarColor()};" +
-			$"--footer-color-1:{site.ResolvedFooterColor1()};" +
+			$"--footer-color-1:{Footer(site.FooterColor1, site.ResolvedFooterColor1, 0)};" +
 			$"--menu-text-color:{site.ResolvedMenuTextColor()};" +
-			$"--footer-color-2:{site.ResolvedFooterColor2()};" +
-			$"--footer-color-3:{site.ResolvedFooterColor3()};" +
-			$"--footer-color-4:{site.ResolvedFooterColor4()};";
+			$"--footer-color-2:{Footer(site.FooterColor2, site.ResolvedFooterColor2, 15)};" +
+			$"--footer-color-3:{Footer(site.FooterColor3, site.ResolvedFooterColor3, 30)};" +
+			$"--footer-color-4:{Footer(site.FooterColor4, site.ResolvedFooterColor4, 45)};";
 	}
+
+	private static string? Own(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 }

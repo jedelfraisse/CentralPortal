@@ -110,6 +110,14 @@
 }
 
 .uh-main,
+.uh-columns.uh-side-left {
+    grid-template-columns: 340px minmax(0, 1fr);
+}
+
+.uh-columns.uh-side-left .uh-side {
+    order: -1;
+}
+
 .uh-side {
     display: flex;
     flex-direction: column;
@@ -346,7 +354,12 @@
 }
 
 @media (max-width: 899px) {
-    .uh-columns {
+    .uh-columns,
+    .uh-columns.uh-side-left {
         grid-template-columns: 1fr;
+    }
+
+    .uh-columns.uh-side-left .uh-side {
+        order: 0;
     }
 }

@@ -25,6 +25,23 @@ public class OrganizationToolService(IDbContextFactory<AppDbContext> dbFactory, 
 			.ToList();
 	}
 
+	// The visitor buttons of the tools on for the group whose site this is
+	// (Shop Queue's "Check in"), primary ones first. None for a site with no
+	// Organization.
+	public async Task<List<ToolVisitorAction>> VisitorActionsForSiteAsync(Guid siteId, CancellationToken ct = default)
+	{
+		await using var db = await dbFactory.CreateDbContextAsync(ct);
+		var orgId = await db.Organizations.Where(o => o.SiteId == siteId).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct);
+		if (orgId is null)
+			return [];
+		var on = await EnabledAsync(db, orgId.Value, ct);
+		return registry.Tools
+			.Where(t => on.Contains(t.Name) && t.Manifest.Scope == ToolScope.Organization)
+			.SelectMany(t => t.Manifest.VisitorActions)
+			.OrderByDescending(a => a.Primary)
+			.ToList();
+	}
+
 	// Returns why it couldn't be changed, or null when done.
 	public async Task<string?> SetEnabledAsync(Guid organizationId, string toolName, bool enabled, CancellationToken ct = default)
 	{

@@ -1,0 +1,193 @@
+@page "/shop/checkin"
+@* Questions this page answers:
+   - How do I check my car in, even before the shop opens?
+   - Which car, and what do I need done (with a price range for each)?
+   - What happens next? *@
+@inject IToolAccess ToolAccess
+@inject ShopQueueService Shop
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>Check in</PageTitle>
+
+<div class="container py-4" style="max-width: 640px;">
+    @if (_access is null)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (!_access.Enabled)
+    {
+        <h1 class="h3">Check in</h1>
+        <p class="text-muted">Online check-in isn't turned on for this shop.</p>
+    }
+    else if (!_access.SignedIn)
+    {
+        <h1 class="h3">Check in your car</h1>
+        <p>Check in from your phone, even while you wait for us to open. We'll have your details ready when you get to the counter.</p>
+        <ol class="mb-4">
+            <li>Enter your email and the code we send you.</li>
+            <li>Enter your license plate, or pick your car if you've been here before.</li>
+            <li>Choose what you'd like done.</li>
+            <li>When we open, tell us your name at the counter.</li>
+        </ol>
+        <a class="btn btn-primary btn-lg w-100" href="/login?ReturnUrl=@Uri.EscapeDataString("/shop/checkin")">Start with your email</a>
+    }
+    else if (_done is not null)
+    {
+        <div class="text-center">
+            <div class="display-1 fw-bold">#@_done.Number</div>
+            <h1 class="h3">You're checked in</h1>
+            <p class="lead">@_done.Vehicle.Describe()</p>
+            <p>When we open, tell us your name at the counter. We'll go over your list and give you a time.</p>
+            <a class="btn btn-outline-primary" href="/shop/my-cars">See your car's status</a>
+        </div>
+    }
+    else
+    {
+        <h1 class="h3">Check in your car</h1>
+        <p class="text-muted small">Signed in as @_email</p>
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-danger">@_error</div>
+        }
+
+        <div class="card mb-3"><div class="card-body">
+            <h2 class="h6">Your car</h2>
+            @if (_vehicles.Count > 0)
+            {
+                @foreach (var v in _vehicles)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="car" id="car-@v.Id" checked="@(_request.VehicleId == v.Id)" @onchange="() => _request.VehicleId = v.Id" />
+                        <label class="form-check-label" for="car-@v.Id">@v.Describe()</label>
+                    </div>
+                }
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="radio" name="car" id="car-new" checked="@(_request.VehicleId is null)" @onchange="() => _request.VehicleId = null" />
+                    <label class="form-check-label" for="car-new">A different car</label>
+                </div>
+            }
+            @if (_request.VehicleId is null)
+            {
+                <div class="mb-2">
+                    <label class="form-label" for="plate">License plate</label>
+                    <input id="plate" class="form-control text-uppercase" @bind="_request.Plate" placeholder="ABC1234" autocomplete="off" />
+                </div>
+                <div class="row g-2">
+                    <div class="col-4">
+                        <label class="form-label" for="year">Year</label>
+                        <input id="year" class="form-control" type="number" inputmode="numeric" @bind="_request.Year" placeholder="2018" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label" for="make">Make</label>
+                        <input id="make" class="form-control" @bind="_request.Make" placeholder="Honda" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label" for="model">Model</label>
+                        <input id="model" class="form-control" @bind="_request.Model" placeholder="Civic" />
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <label class="form-label" for="vin">VIN <span class="text-muted small">(optional)</span></label>
+                    <input id="vin" class="form-control text-uppercase" @bind="_request.Vin" maxlength="17" autocomplete="off" placeholder="1HGCM82633A004352" />
+                    <div class="form-text">17 characters, on the driver's side of the dashboard or the door frame. It helps us keep your car's records right if your plate changes.</div>
+                </div>
+            }
+        </div></div>
+
+        <div class="card mb-3"><div class="card-body">
+            <h2 class="h6">What you'd like done</h2>
+            @if (_services.Count == 0)
+            {
+                <p class="small text-muted">Tell us in the notes below.</p>
+            }
+            @foreach (var s in _services)
+            {
+                <div class="form-check py-1">
+                    <input class="form-check-input" type="checkbox" id="svc-@s.Id" checked="@_request.ServiceIds.Contains(s.Id)" @onchange="e => Toggle(s.Id, (bool)e.Value!)" />
+                    <label class="form-check-label d-flex justify-content-between gap-2 w-100" for="svc-@s.Id">
+                        <span>@s.Name</span>
+                        <span class="text-muted text-nowrap">@Money.Range(s.PriceLow, s.PriceHigh)</span>
+                    </label>
+                </div>
+            }
+            <p class="small text-muted mt-2 mb-2">Prices are a guide. We'll confirm with you before starting.</p>
+            <label class="form-label" for="notes">Anything else?</label>
+            <textarea id="notes" class="form-control" rows="2" @bind="_request.Notes" placeholder="Noise when braking"></textarea>
+        </div></div>
+
+        <div class="card mb-3"><div class="card-body">
+            <h2 class="h6">You</h2>
+            <div class="mb-2">
+                <label class="form-label" for="name">Your name</label>
+                <input id="name" class="form-control" @bind="_request.CustomerName" autocomplete="name" placeholder="Maria Lopez" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="phone">Phone</label>
+                <input id="phone" class="form-control" type="tel" @bind="_request.Phone" autocomplete="tel" placeholder="(757) 555-0123" />
+            </div>
+            <div class="btn-group w-100" role="group" aria-label="Waiting or dropping off">
+                <input type="radio" class="btn-check" name="wait" id="wait-yes" checked="@_request.Waiting" @onchange="() => _request.Waiting = true" />
+                <label class="btn btn-outline-secondary" for="wait-yes">I'll wait</label>
+                <input type="radio" class="btn-check" name="wait" id="wait-no" checked="@(!_request.Waiting)" @onchange="() => _request.Waiting = false" />
+                <label class="btn btn-outline-secondary" for="wait-no">Dropping it off</label>
+            </div>
+        </div></div>
+
+        <button type="button" class="btn btn-primary btn-lg w-100" disabled="@_saving" @onclick="SubmitAsync">Check in</button>
+    }
+</div>
+
+@code {
+    private ToolAccessResult? _access;
+    private string? _userId;
+    private string? _email;
+    private List<ShopService> _services = [];
+    private List<Vehicle> _vehicles = [];
+    private CheckInRequest _request = new();
+    private CheckIn? _done;
+    private string? _error;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _access = await ToolAccess.ForCurrentSiteAsync(ShopQueueManifest.Name);
+        if (!_access.Has(ShopQueueManifest.Keys.CheckIn) || _access.OrganizationId is not { } orgId)
+            return;
+
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        _userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        _email = user.Identity?.Name;
+        if (_userId is null)
+            return;
+
+        _services = await Shop.ListServicesAsync(orgId);
+        _vehicles = await Shop.MyVehiclesAsync(orgId, _userId);
+        _request.VehicleId = _vehicles.LastOrDefault()?.Id;
+
+        // A returning customer's name and phone are filled in from last time.
+        var last = (await Shop.MyCheckInsAsync(orgId, _userId, take: 1)).FirstOrDefault();
+        _request.CustomerName = last?.CustomerName ?? "";
+        _request.Phone = last?.Phone ?? "";
+    }
+
+    private void Toggle(Guid id, bool on)
+    {
+        _request.ServiceIds.Remove(id);
+        if (on)
+            _request.ServiceIds.Add(id);
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_access?.OrganizationId is not { } orgId || _userId is null)
+            return;
+        _saving = true;
+        _request.UserId = _userId;
+        _request.Email = _email;
+        var result = await Shop.CheckInAsync(orgId, _request, ShopClock.Today());
+        _saving = false;
+        _error = result.Error;
+        _done = result.CheckIn;
+    }
+}

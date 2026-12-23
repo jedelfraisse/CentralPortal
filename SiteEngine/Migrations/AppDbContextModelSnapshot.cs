@@ -553,6 +553,14 @@ namespace SiteEngine.Migrations
                     b.Property<int>("CycleStartMonth")
                         .HasColumnType("int");
 
+                    b.Property<string>("DefaultLayout")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("DefaultThemeKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -577,12 +585,26 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LogoRule")
+                        .HasColumnType("int");
+
                     b.Property<string>("MemberIdentifierLabel")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("MemberIdentifierRequirement")
                         .HasColumnType("int");
+
+                    b.Property<string>("MemberName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MemberPluralName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1089,11 +1111,6 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("HeaderText")
-                        .IsRequired()
-                        .HasMaxLength(1024)
-                        .HasColumnType("nvarchar(1024)");
-
                     b.Property<bool>("HideDistrictLogo")
                         .HasColumnType("bit");
 
@@ -1115,11 +1132,15 @@ namespace SiteEngine.Migrations
                     b.Property<string>("LastActiveYear")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("LogoUrl")
-                        .HasMaxLength(512)
-                        .HasColumnType("nvarchar(512)");
+                    b.Property<string>("Layout")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
-                    b.Property<string>("MenuBackgroundImageUrl")
+                    b.Property<string>("LayoutOptionsJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("LogoUrl")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
@@ -1138,10 +1159,6 @@ namespace SiteEngine.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("PTALogoVariantUrl")
-                        .HasMaxLength(512)
-                        .HasColumnType("nvarchar(512)");
-
-                    b.Property<string>("PageBackgroundImageUrl")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
@@ -1178,6 +1195,10 @@ namespace SiteEngine.Migrations
 
                     b.Property<int>("SiteType")
                         .HasColumnType("int");
+
+                    b.Property<string>("ThemeKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<string>("TopBarColor")
                         .HasMaxLength(32)
@@ -1451,6 +1472,124 @@ namespace SiteEngine.Migrations
                     b.ToTable("SiteSections", (string)null);
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.Theme", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CurrentVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Layout")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Suits")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("Themes", (string)null);
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.ThemeFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("ThemeVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ThemeVersionId", "Path")
+                        .IsUnique();
+
+                    b.ToTable("ThemeFiles", (string)null);
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.ThemeVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("ImportedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ManifestJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ThemeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ThemeId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("ThemeVersions", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.ToolListing", b =>
                 {
                     b.Property<string>("Key")
@@ -1690,6 +1829,51 @@ namespace SiteEngine.Migrations
                         .IsUnique();
 
                     b.ToTable("TypeRoles", (string)null);
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.TypeSiteSection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Intro")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationTypeId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("TypeSiteSections", (string)null);
                 });
 
             modelBuilder.Entity("SiteEngine.Identity.ApplicationUser", b =>
@@ -2301,6 +2485,28 @@ namespace SiteEngine.Migrations
                     b.Navigation("Site");
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.ThemeFile", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.ThemeVersion", "ThemeVersion")
+                        .WithMany("Files")
+                        .HasForeignKey("ThemeVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ThemeVersion");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.ThemeVersion", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.Theme", "Theme")
+                        .WithMany("Versions")
+                        .HasForeignKey("ThemeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Theme");
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.ToolPermission", b =>
                 {
                     b.HasOne("SiteEngine.Entities.PortalTools", "Tool")
@@ -2340,6 +2546,17 @@ namespace SiteEngine.Migrations
                         .WithMany()
                         .HasForeignKey("OrganizationTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OrganizationType");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.TypeSiteSection", b =>
+                {
+                    b.HasOne("SiteEngine.Entities.OrganizationType", "OrganizationType")
+                        .WithMany()
+                        .HasForeignKey("OrganizationTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("OrganizationType");
@@ -2465,6 +2682,16 @@ namespace SiteEngine.Migrations
             modelBuilder.Entity("SiteEngine.Entities.SiteSection", b =>
                 {
                     b.Navigation("Pages");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.Theme", b =>
+                {
+                    b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("SiteEngine.Entities.ThemeVersion", b =>
+                {
+                    b.Navigation("Files");
                 });
 #pragma warning restore 612, 618
         }

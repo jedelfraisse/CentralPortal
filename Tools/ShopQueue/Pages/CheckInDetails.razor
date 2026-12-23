@@ -1,0 +1,20 @@
+@* The services a customer picked (with price ranges) and their notes,
+   on the counter's cards. *@
+
+@if (CheckIn.Services.Count > 0)
+{
+    <ul class="small mb-0 mt-1">
+        @foreach (var s in CheckIn.Services)
+        {
+            <li>@s.Name <span class="text-muted">@Money.Range(s.PriceLow, s.PriceHigh)@(s.Minutes is { } m ? $" · {m} min" : "")</span></li>
+        }
+    </ul>
+}
+@if (CheckIn.Notes is not null)
+{
+    <div class="small mt-1"><i class="fa-regular fa-comment me-1" aria-hidden="true"></i>@CheckIn.Notes</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public CheckIn CheckIn { get; set; } = null!;
+}

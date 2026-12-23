@@ -36,7 +36,6 @@ public record SiteActivity(string? ContactAdminName, string? ContactAdminEmail, 
 public record BrandingUpdate
 {
 	public string? BannerUrl { get; init; }
-	public string? HeaderText { get; init; }
 	public string? PrimaryColor { get; init; }
 	public string? AccentColor { get; init; }
 	public string? TopBarColor { get; init; }
@@ -44,8 +43,6 @@ public record BrandingUpdate
 	public string? FooterColor2 { get; init; }
 	public string? FooterColor3 { get; init; }
 	public string? FooterColor4 { get; init; }
-	public string? MenuBackgroundImageUrl { get; init; }
-	public string? PageBackgroundImageUrl { get; init; }
 	public string? PTALogoVariantUrl { get; init; }
 	public string? DistrictLogoUrl { get; init; }
 	public string? SchoolCrestUrl { get; init; }
@@ -168,9 +165,13 @@ public class SiteAdminService(
 
 		string name;
 		string ptaId;
+		bool ptaLogo;
+		string? layout;
+		string? themeKey;
 		await using (var db = await _dbFactory.CreateDbContextAsync(cancellationToken))
 		{
 			var org = await db.Organizations
+				.Include(o => o.OrganizationType)
 				.Include(o => o.OrganizationLevel)
 				.Include(o => o.ParentOrganization)
 				.FirstOrDefaultAsync(o => o.Id == organizationId, cancellationToken);
@@ -182,6 +183,13 @@ public class SiteAdminService(
 				return new SiteAdminResult(false, $"{org.OrganizationLevel.Name} communities don't have websites (Organization Types → Levels).");
 
 			name = org.Name;
+			// The type's website starter: its logo rule and default look.
+			ptaLogo = org.OrganizationType.LogoRule == TypeLogoRule.PtaTemplate;
+			layout = org.OrganizationType.StarterLayout == SiteLayouts.Community ? null : org.OrganizationType.StarterLayout;
+			// Its default theme, when that's offered and for the starting layout.
+			var defaultTheme = org.OrganizationType.DefaultThemeKey;
+			themeKey = defaultTheme is null ? null : (await db.Themes.AsNoTracking().FirstOrDefaultAsync(t => t.Key == defaultTheme, cancellationToken)) is { } theme
+				&& theme.IsOffered && theme.Layout == org.OrganizationType.StarterLayout ? theme.Key : null;
 
 			var id = org.IdentifierValue?.Trim();
 			ptaId = !string.IsNullOrEmpty(id) && id.Length <= 8 && !await db.Sites.AnyAsync(s => s.PtaId == id, cancellationToken)
@@ -189,7 +197,7 @@ public class SiteAdminService(
 				: await UnusedPlaceholderPtaIdAsync(db, cancellationToken);
 		}
 
-		var created = await CreateSiteAsync(name, ptaId, hostname, domain: "", SiteStatus.Pending, cancellationToken);
+		var created = await CreateSiteAsync(name, ptaId, hostname, domain: "", SiteStatus.Pending, ptaLogo, cancellationToken);
 		if (!created.Success || created.Site is null)
 			return created;
 
@@ -198,6 +206,12 @@ public class SiteAdminService(
 			var org = await db.Organizations.FirstAsync(o => o.Id == organizationId, cancellationToken);
 			org.SiteId = created.Site.Id;
 			org.UpdatedAtUtc = DateTimeOffset.UtcNow;
+			if (layout is not null || themeKey is not null)
+			{
+				var site = await db.Sites.FirstAsync(s => s.Id == created.Site.Id, cancellationToken);
+				site.Layout = created.Site.Layout = layout;
+				site.ThemeKey = created.Site.ThemeKey = themeKey;
+			}
 			await db.SaveChangesAsync(cancellationToken);
 		}
 		return created;
@@ -216,7 +230,7 @@ public class SiteAdminService(
 	}
 
 	private async Task<SiteAdminResult> CreateSiteAsync(
-		string siteName, string ptaId, string hostname, string domain, SiteStatus status, CancellationToken cancellationToken)
+		string siteName, string ptaId, string hostname, string domain, SiteStatus status, bool ptaLogo, CancellationToken cancellationToken)
 	{
 		siteName = siteName.Trim();
 		ptaId = ptaId.Trim();
@@ -260,7 +274,9 @@ public class SiteAdminService(
 		// a brand-new site shows its name-stamped logo immediately in the
 		// Sites list, instead of waiting for EnsureGeneratedLogoAsync's lazy
 		// first-page-visit fallback.
-		site.LogoUrl = await GenerateLogoAsync(db, site, cancellationToken);
+		// Only PTAs: the template and the fallback badge are both PTA logos.
+		if (ptaLogo)
+			site.LogoUrl = await GenerateLogoAsync(db, site, cancellationToken);
 
 		db.Sites.Add(site);
 
@@ -484,7 +500,6 @@ public class SiteAdminService(
 			return new SiteAdminResult(false, "Site not found.");
 
 		site.BannerUrl = branding.BannerUrl?.Trim() ?? string.Empty;
-		site.HeaderText = branding.HeaderText?.Trim() ?? string.Empty;
 		site.PrimaryColor = NullIfBlank(branding.PrimaryColor);
 		site.AccentColor = NullIfBlank(branding.AccentColor);
 		site.TopBarColor = NullIfBlank(branding.TopBarColor);
@@ -492,8 +507,6 @@ public class SiteAdminService(
 		site.FooterColor2 = NullIfBlank(branding.FooterColor2);
 		site.FooterColor3 = NullIfBlank(branding.FooterColor3);
 		site.FooterColor4 = NullIfBlank(branding.FooterColor4);
-		site.MenuBackgroundImageUrl = NullIfBlank(branding.MenuBackgroundImageUrl);
-		site.PageBackgroundImageUrl = NullIfBlank(branding.PageBackgroundImageUrl);
 		site.PTALogoVariantUrl = NullIfBlank(branding.PTALogoVariantUrl);
 		site.DistrictLogoUrl = NullIfBlank(branding.DistrictLogoUrl);
 		site.SchoolCrestUrl = NullIfBlank(branding.SchoolCrestUrl);
@@ -542,6 +555,57 @@ public class SiteAdminService(
 		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
 		await db.SaveChangesAsync(cancellationToken);
 
+		return new SiteAdminResult(true, null, site);
+	}
+
+	// The site's layout (SiteLayouts): Site admin → Branding → Look.
+	public async Task<SiteAdminResult> UpdateLayoutAsync(Guid siteId, string layout, CancellationToken cancellationToken = default)
+	{
+		if (!SiteLayouts.IsKnown(layout))
+			return new SiteAdminResult(false, "That layout isn't one Central Portal offers.");
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
+		if (site is null)
+			return new SiteAdminResult(false, "Site not found.");
+		site.Layout = layout == SiteLayouts.Community ? null : layout;
+		// A theme is for one layout: switching away leaves the plain look.
+		if (site.ThemeKey is not null && !await db.Themes.AnyAsync(t => t.Key == site.ThemeKey && t.Layout == layout, cancellationToken))
+			site.ThemeKey = null;
+		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(cancellationToken);
+		return new SiteAdminResult(true, null, site);
+	}
+
+	// Site admin → Branding → Look: the layout, its theme (null: plain) and the
+	// group's own choices for the layout's options (none: the theme's). The
+	// theme must be one offered to this group's type for that layout, or the
+	// one the site already has (a theme no longer offered stays until changed).
+	public async Task<SiteAdminResult> UpdateLookAsync(Guid siteId, string layout, string? themeKey,
+		IReadOnlyDictionary<string, string>? options, CancellationToken cancellationToken = default)
+	{
+		if (!SiteLayouts.IsKnown(layout))
+			return new SiteAdminResult(false, "That layout isn't one Central Portal offers.");
+		if (LayoutOptions.Check(layout, options) is { } problem)
+			return new SiteAdminResult(false, problem);
+		await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
+		if (site is null)
+			return new SiteAdminResult(false, "Site not found.");
+		themeKey = string.IsNullOrWhiteSpace(themeKey) ? null : themeKey;
+		if (themeKey is not null)
+		{
+			var theme = await db.Themes.AsNoTracking().FirstOrDefaultAsync(t => t.Key == themeKey, cancellationToken);
+			var typeKey = await db.Organizations.Where(o => o.SiteId == siteId).Select(o => o.OrganizationType.Key).FirstOrDefaultAsync(cancellationToken);
+			var allowed = theme is not null && theme.Layout == layout &&
+				((theme.IsOffered && theme.IsFor(typeKey)) || (site.ThemeKey == themeKey && theme.Status != ReleaseStatus.Retired));
+			if (!allowed)
+				return new SiteAdminResult(false, "That theme isn't offered for this layout.");
+		}
+		site.Layout = layout == SiteLayouts.Community ? null : layout;
+		site.ThemeKey = themeKey;
+		site.LayoutOptionsJson = options is null || options.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(options);
+		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(cancellationToken);
 		return new SiteAdminResult(true, null, site);
 	}
 
@@ -664,6 +728,8 @@ public class SiteAdminService(
 		var site = await db.Sites.FirstOrDefaultAsync(s => s.Id == siteId, cancellationToken);
 		if (site is null)
 			return new SiteAdminResult(false, "Site not found.");
+		if (!await UsesPtaLogoAsync(db, siteId, cancellationToken))
+			return new SiteAdminResult(false, "Generated logos are PTA logos, so they're only for PTAs. Upload this group's own logo instead.");
 
 		var previousUrl = site.LogoUrl;
 		site.LogoUrl = await GenerateLogoAsync(db, site, cancellationToken);
@@ -690,6 +756,8 @@ public class SiteAdminService(
 
 		if (!string.IsNullOrWhiteSpace(site.LogoUrl))
 			return site.LogoUrl;
+		if (!await UsesPtaLogoAsync(db, siteId, cancellationToken))
+			return null;
 
 		site.LogoUrl = await GenerateLogoAsync(db, site, cancellationToken);
 		site.UpdatedAtUtc = DateTimeOffset.UtcNow;
@@ -710,11 +778,17 @@ public class SiteAdminService(
 
 		var config = await db.PortalConfigs.FirstOrDefaultAsync(c => c.Id == SeedData.DefaultGlobalConfigId, cancellationToken);
 		var sites = await db.Sites.Where(s => s.SiteType != SiteType.Portal).ToListAsync(cancellationToken);
+		var ptaSiteIds = (await db.Organizations
+			.Where(o => o.SiteId != null && o.OrganizationType.LogoRule == TypeLogoRule.PtaTemplate)
+			.Select(o => o.SiteId!.Value)
+			.ToListAsync(cancellationToken)).ToHashSet();
 
 		foreach (var site in sites)
 		{
 			var previousUrl = site.LogoUrl;
-			site.LogoUrl = await GenerateLogoAsync(site, config, cancellationToken);
+			// A PTA gets a fresh PTA logo; any other group loses one it was
+			// given by mistake (it shows its name, or the logo it uploads).
+			site.LogoUrl = ptaSiteIds.Contains(site.Id) ? await GenerateLogoAsync(site, config, cancellationToken) : null;
 			site.UpdatedAtUtc = DateTimeOffset.UtcNow;
 			_logoGenerator.DeleteIfGenerated(previousUrl);
 		}
@@ -723,6 +797,11 @@ public class SiteAdminService(
 
 		return sites.Count;
 	}
+
+	// The generated logo (template or badge) is a PTA logo, so only sites
+	// whose type's logo rule says so (the PTA type) get one.
+	private static async Task<bool> UsesPtaLogoAsync(AppDbContext db, Guid siteId, CancellationToken cancellationToken) =>
+		await db.Organizations.Where(o => o.SiteId == siteId).Select(o => o.OrganizationType.LogoRule).FirstOrDefaultAsync(cancellationToken) == TypeLogoRule.PtaTemplate;
 
 	// Single-site callers (GeneratePtaLogoAsync, EnsureGeneratedLogoAsync,
 	// CreateSiteAsync) fetch PortalConfig fresh each time; RegenerateAllLogosAsync

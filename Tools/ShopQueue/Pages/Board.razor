@@ -1,0 +1,112 @@
+@page "/shop/board"
+@layout BoardLayout
+@* Purpose: the lobby TV, like an order board: every car in the shop today,
+   its status and estimated time. Shows a first name and the plate's last 3
+   characters only, never full names or phone numbers. Runs full screen on a
+   Raspberry Pi; later it becomes a SignalHub screen kind (md/SpecialToolsTasks.md). *@
+@implements IDisposable
+@inject IToolAccess ToolAccess
+@inject ShopQueueService Shop
+
+<PageTitle>Lobby board</PageTitle>
+
+<div class="sq-board">
+    <header class="sq-head">
+        <div class="sq-title">@(_access?.OrganizationName ?? "")</div>
+        <div class="sq-clock">@_now.ToString("h:mm tt")</div>
+    </header>
+
+    @if (_access is not null && !_access.Enabled)
+    {
+        <p class="sq-empty">Shop Queue isn't turned on for this shop.</p>
+    }
+    else if (_cars.Count == 0)
+    {
+        <p class="sq-empty">No cars yet today. Scan the code at the counter to check in.</p>
+    }
+    else
+    {
+        <div class="sq-columns">
+            @foreach (var column in Columns)
+            {
+                var cars = _cars.Where(c => column.Statuses.Contains(c.Status)).ToList();
+                <section class="sq-col">
+                    <h2 class="sq-col-head" style="border-color: @column.Color">@column.Title <span>@cars.Count</span></h2>
+                    @foreach (var c in cars)
+                    {
+                        <div class="sq-card" style="border-left-color: @column.Color">
+                            <div class="sq-name">@ShopQueueService.BoardName(c)</div>
+                            <div class="sq-meta">
+                                @(c.Vehicle.Make is { } make ? $"{make} {c.Vehicle.Model}" : "")
+                                @if (c.Status == CheckInStatus.WaitingOnParts || c.Status == CheckInStatus.WaitingOnCustomer)
+                                {
+                                    <span class="sq-tag">@c.Status.Label()</span>
+                                }
+                            </div>
+                            @if (c.Status is CheckInStatus.Scheduled && c.EstimatedStart is { } start)
+                            {
+                                <div class="sq-time">Starts about @start.ToString("h:mm")</div>
+                            }
+                            else if (c.Status is CheckInStatus.InBay or CheckInStatus.WaitingOnParts or CheckInStatus.WaitingOnCustomer && c.EstimatedFinish is { } end)
+                            {
+                                <div class="sq-time">Done about @end.ToString("h:mm")</div>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .sq-board { padding: 2.5vh 2.5vw; }
+    .sq-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2.5vh; }
+    .sq-title { font-size: 4vh; font-weight: 700; }
+    .sq-clock { font-size: 4vh; opacity: .8; }
+    .sq-empty { font-size: 3.5vh; opacity: .8; margin-top: 20vh; text-align: center; }
+    .sq-columns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5vw; }
+    .sq-col-head { font-size: 3vh; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; border-bottom: .6vh solid; padding-bottom: 1vh; margin-bottom: 1.5vh; display: flex; justify-content: space-between; }
+    .sq-col-head span { opacity: .6; }
+    .sq-card { background: #16233a; border-left: 1vh solid; border-radius: .8vh; padding: 1.4vh 1.2vw; margin-bottom: 1.4vh; }
+    .sq-name { font-size: 3.6vh; font-weight: 700; }
+    .sq-meta { font-size: 2.2vh; opacity: .8; }
+    .sq-tag { display: inline-block; margin-left: .5vw; padding: .2vh .6vw; border-radius: .5vh; background: #f0b429; color: #111; font-weight: 600; }
+    .sq-time { font-size: 2.6vh; margin-top: .5vh; }
+</style>
+
+@code {
+    private sealed record Column(string Title, string Color, CheckInStatus[] Statuses);
+
+    private static readonly Column[] Columns =
+    [
+        new("Checked in", "#8a94a6", [CheckInStatus.Arrived]),
+        new("In line", "#3b82f6", [CheckInStatus.Scheduled]),
+        new("Being worked on", "#22b8cf", [CheckInStatus.InBay, CheckInStatus.WaitingOnParts, CheckInStatus.WaitingOnCustomer]),
+        new("Ready for pickup", "#2fb344", [CheckInStatus.Ready]),
+    ];
+
+    private ToolAccessResult? _access;
+    private List<CheckIn> _cars = [];
+    private DateTime _now = ShopClock.Now();
+    private Timer? _timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _access = await ToolAccess.ForCurrentSiteAsync(ShopQueueManifest.Name);
+        await LoadAsync();
+        _timer = new Timer(_ => InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); }), null, 10_000, 10_000);
+    }
+
+    // Anyone can open the board (the TV doesn't sign in), so it reads only
+    // what's safe to show in a waiting room.
+    private async Task LoadAsync()
+    {
+        _now = ShopClock.Now();
+        if (_access is not { Enabled: true, OrganizationId: { } orgId })
+            return;
+        _cars = (await Shop.DayAsync(orgId, ShopClock.Today())).Where(c => c.IsOpen).ToList();
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

@@ -413,9 +413,6 @@
                             <dt class="col-sm-3">Banner</dt>
                             <dd class="col-sm-9">@BrandingThumb(_site.BannerUrl)</dd>
 
-                            <dt class="col-sm-3">Header Text</dt>
-                            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(_site.HeaderText) ? "—" : _site.HeaderText)</dd>
-
                             <dt class="col-sm-3">Top Bar Color</dt>
                             <dd class="col-sm-9">@ColorSwatch(_site.TopBarColor) <span class="text-muted small">— the thin strip along the very top of the page</span></dd>
 
@@ -449,21 +446,12 @@
                             <dt class="col-sm-3">Partner Logo</dt>
                             <dd class="col-sm-9">@BrandingThumb(_site.PartnerLogoUrl)</dd>
 
-                            <dt class="col-sm-3">Menu Background</dt>
-                            <dd class="col-sm-9">@BrandingThumb(_site.MenuBackgroundImageUrl)</dd>
-
-                            <dt class="col-sm-3">Page Background</dt>
-                            <dd class="col-sm-9">@BrandingThumb(_site.PageBackgroundImageUrl)</dd>
                         </dl>
                     }
                     else
                     {
                         <ImageUploadField Label="Banner" CurrentUrl="@_editBannerUrl" UploadFolder="site-banners" OnUploaded="@(url => _editBannerUrl = url)" />
 
-                        <div class="row mb-3">
-                            <label class="col-sm-3 col-form-label">Header Text</label>
-                            <div class="col-sm-9"><input class="form-control" @bind="_editHeaderText" /></div>
-                        </div>
                         <div class="row mb-1 align-items-center">
                             <label class="col-sm-3 col-form-label">Top Bar Color</label>
                             <div class="col-sm-9"><input type="color" class="form-control form-control-color" @bind="_editTopBarColor" /></div>
@@ -500,13 +488,10 @@
                         </div>
 
                         <p class="text-muted small mb-1">Every logo that's set shows in the masthead, centred, at one size.</p>
-                        <ImageUploadField Label="PTA Logo (uploaded variant, optional)" CurrentUrl="@_editPtaLogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="@(url => _editPtaLogoVariantUrl = url)" />
+                        <ImageUploadField Label="Your own logo (uploaded, optional)" CurrentUrl="@_editPtaLogoVariantUrl" UploadFolder="pta-variant-logos" OnUploaded="@(url => _editPtaLogoVariantUrl = url)" />
                         <ImageUploadField Label="District Logo" CurrentUrl="@_editDistrictLogoUrl" UploadFolder="district-logos" OnUploaded="@(url => _editDistrictLogoUrl = url)" />
                         <ImageUploadField Label="School Crest" CurrentUrl="@_editSchoolCrestUrl" UploadFolder="school-crests" OnUploaded="@(url => _editSchoolCrestUrl = url)" />
                         <ImageUploadField Label="Partner Logo" CurrentUrl="@_editPartnerLogoUrl" UploadFolder="partner-logos" OnUploaded="@(url => _editPartnerLogoUrl = url)" />
-
-                        <ImageUploadField Label="Menu Background" CurrentUrl="@_editMenuBackgroundImageUrl" UploadFolder="menu-backgrounds" OnUploaded="@(url => _editMenuBackgroundImageUrl = url)" />
-                        <ImageUploadField Label="Page Background" CurrentUrl="@_editPageBackgroundImageUrl" UploadFolder="page-backgrounds" OnUploaded="@(url => _editPageBackgroundImageUrl = url)" />
 
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-sm btn-primary" disabled="@_savingBranding" @onclick="SaveBrandingAsync">Save</button>
@@ -629,7 +614,6 @@
     // ---- Branding ----
     private bool _editingBranding;
     private string _editBannerUrl = string.Empty;
-    private string _editHeaderText = string.Empty;
     private string _editPrimaryColor = SiteThemeDefaults.PrimaryColor;
     private string _editAccentColor = SiteThemeDefaults.AccentColor;
     private string _editTopBarColor = SiteThemeDefaults.TopBarColor;
@@ -641,8 +625,6 @@
     private string _editDistrictLogoUrl = string.Empty;
     private string _editSchoolCrestUrl = string.Empty;
     private string _editPartnerLogoUrl = string.Empty;
-    private string _editMenuBackgroundImageUrl = string.Empty;
-    private string _editPageBackgroundImageUrl = string.Empty;
     private bool _savingBranding;
     private string? _brandingError;
 
@@ -839,7 +821,6 @@
     private void EnterEditBranding()
     {
         _editBannerUrl = _site!.BannerUrl;
-        _editHeaderText = _site.HeaderText;
         _editPrimaryColor = NormalizeColor(_site.PrimaryColor ?? _site.ResolvedPrimaryColor());
         _editAccentColor = NormalizeColor(_site.AccentColor ?? _site.ResolvedAccentColor());
         _editTopBarColor = NormalizeColor(_site.TopBarColor ?? _site.ResolvedTopBarColor());
@@ -851,8 +832,6 @@
         _editDistrictLogoUrl = _site.DistrictLogoUrl ?? string.Empty;
         _editSchoolCrestUrl = _site.SchoolCrestUrl ?? string.Empty;
         _editPartnerLogoUrl = _site.PartnerLogoUrl ?? string.Empty;
-        _editMenuBackgroundImageUrl = _site.MenuBackgroundImageUrl ?? string.Empty;
-        _editPageBackgroundImageUrl = _site.PageBackgroundImageUrl ?? string.Empty;
         _brandingError = null;
         _editingBranding = true;
     }
@@ -868,7 +847,6 @@
         var branding = new BrandingUpdate
         {
             BannerUrl = _editBannerUrl,
-            HeaderText = _editHeaderText,
             PrimaryColor = _editPrimaryColor,
             AccentColor = _editAccentColor,
             TopBarColor = _editTopBarColor,
@@ -876,8 +854,6 @@
             FooterColor2 = _editFooterColor2,
             FooterColor3 = _editFooterColor3,
             FooterColor4 = _editFooterColor4,
-            MenuBackgroundImageUrl = _editMenuBackgroundImageUrl,
-            PageBackgroundImageUrl = _editPageBackgroundImageUrl,
             PTALogoVariantUrl = _editPtaLogoVariantUrl,
             DistrictLogoUrl = _editDistrictLogoUrl,
             SchoolCrestUrl = _editSchoolCrestUrl,
@@ -950,7 +926,6 @@
             SchoolCrestUrl = _editSchoolCrestUrl,
             PartnerLogoUrl = _editPartnerLogoUrl,
             BannerUrl = _editBannerUrl,
-            HeaderText = _editHeaderText,
             PrimaryColor = _editPrimaryColor,
             AccentColor = _editAccentColor,
             TopBarColor = _editTopBarColor,

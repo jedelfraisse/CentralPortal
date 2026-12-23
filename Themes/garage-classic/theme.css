@@ -1,0 +1,41 @@
+/* Garage classic: a Storefront theme. Every rule starts with the theme's
+   class (theme-garage-classic) so it never reaches another site. Colors come
+   from CSS variables, so a shop's own colors (Branding → Colors) still win. */
+
+.theme-garage-classic h1,
+.theme-garage-classic h2,
+.theme-garage-classic .storefront-name {
+    font-family: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 800;
+    letter-spacing: .01em;
+    text-transform: uppercase;
+}
+
+.theme-garage-classic .storefront-cta,
+.theme-garage-classic .cp-band-btn:not(.cp-band-btn-outline) {
+    background: var(--accent-color);
+    color: #14263d;
+    border-radius: 2px;
+    font-weight: 800;
+}
+
+.theme-garage-classic .cp-band {
+    background: var(--primary-color);
+    border-top-color: var(--accent-color);
+}
+
+.theme-garage-classic .cp-band h1,
+.theme-garage-classic .cp-band .cp-band-sub {
+    color: #fff;
+}
+
+.theme-garage-classic .sf-fact,
+.theme-garage-classic .sf-box,
+.theme-garage-classic .sf-article {
+    border-radius: 2px;
+    border-top: 4px solid var(--accent-color);
+}
+
+.theme-garage-classic .storefront-status {
+    color: #14263d;
+}

@@ -38,7 +38,6 @@ public static class SeedData
 		BannerUrl = "/images/banner.png",
 		PrimaryColor = "#003366",
 		AccentColor = "#FFCC00",
-		HeaderText = "Welcome to Central Portal.",
 		ShowInSearchEngines = true,
 		CreatedAtUtc = DateTimeOffset.UtcNow,
 		UpdatedAtUtc = DateTimeOffset.UtcNow
@@ -109,7 +108,6 @@ public static class SeedData
 				BannerUrl = siteJson?["BannerUrl"]?.ToString() ?? DefaultPortalSite.BannerUrl,
 				PrimaryColor = siteJson?["PrimaryColor"]?.ToString() ?? DefaultPortalSite.PrimaryColor,
 				AccentColor = siteJson?["AccentColor"]?.ToString() ?? DefaultPortalSite.AccentColor,
-				HeaderText = siteJson?["HeaderText"]?.ToString() ?? DefaultPortalSite.HeaderText,
 				ShowInSearchEngines = true,
 				CreatedAtUtc = DateTimeOffset.UtcNow,
 				UpdatedAtUtc = DateTimeOffset.UtcNow
@@ -134,6 +132,7 @@ public static class SeedData
 					"can have its own site on this portal.",
 				IconClass = "fa-solid fa-people-roof",
 				SortOrder = 1,
+				LogoRule = TypeLogoRule.PtaTemplate,
 				// School years, July 1 to June 30, made ahead each year (CycleService).
 				CycleRepeatsYearly = true, CycleName = "School Year", CycleStartMonth = 7, CycleStartDay = 1,
 			};
@@ -207,11 +206,6 @@ public static class SeedData
 		if (portal.SiteName == "PTA Portal")
 		{
 			portal.SiteName = DefaultPortalSite.SiteName;
-			changed = true;
-		}
-		if (portal.HeaderText == "Welcome to the PTA Portal.")
-		{
-			portal.HeaderText = DefaultPortalSite.HeaderText;
 			changed = true;
 		}
 		if (changed)

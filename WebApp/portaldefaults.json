@@ -17,7 +17,6 @@
         "LogoUrl": "/images/logo.png",
         "BannerUrl": "/images/banner.png",
         "PrimaryColor": "#003366",
-        "AccentColor": "#FFCC00",
-        "HeaderText": "Welcome to Central Portal."
+        "AccentColor": "#FFCC00"
     }
 }

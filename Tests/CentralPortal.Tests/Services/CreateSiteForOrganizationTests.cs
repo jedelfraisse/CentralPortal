@@ -70,6 +70,43 @@ public class CreateSiteForOrganizationTests : IDisposable
 	}
 
 	[Fact]
+	public async Task Only_a_PTA_gets_the_generated_PTA_logo()
+	{
+		var pta = _db.AddOrganizationType("PTA");
+		var shop = _db.AddOrganizationType("Auto repair shop", "Shop");
+		using (var db = _db.CreateContext())
+		{
+			// The PTA type's website starter makes its logo from the template.
+			db.OrganizationTypes.Find(pta.TypeId)!.LogoRule = TypeLogoRule.PtaTemplate;
+			db.SaveChanges();
+		}
+		var school = _db.AddOrganization("Luxford Elementary PTA", pta);
+		var carShop = _db.AddOrganization("National Car Care", shop);
+
+		Assert.True((await _service.CreateSiteForOrganizationAsync(school.Id, "luxfordespta")).Success);
+		Assert.True((await _service.CreateSiteForOrganizationAsync(carShop.Id, "nationalcarcare")).Success);
+
+		Site Site(string host) { using var db = _db.CreateContext(); return db.Sites.Single(s => s.Hostname == host); }
+		Assert.False(string.IsNullOrWhiteSpace(Site("luxfordespta").LogoUrl));
+		var shopSite = Site("nationalcarcare");
+		Assert.Null(shopSite.LogoUrl);
+
+		// Not on first visit, and not on request either.
+		Assert.Null(await _service.EnsureGeneratedLogoAsync(shopSite.Id));
+		Assert.False((await _service.GeneratePtaLogoAsync(shopSite.Id)).Success);
+
+		// A logo given by mistake before this fix goes when logos are recreated.
+		using (var db = _db.CreateContext())
+		{
+			db.Sites.Find(shopSite.Id)!.LogoUrl = "/generated-logos/old.png";
+			db.SaveChanges();
+		}
+		await _service.RegenerateAllLogosAsync();
+		Assert.Null(Site("nationalcarcare").LogoUrl);
+		Assert.False(string.IsNullOrWhiteSpace(Site("luxfordespta").LogoUrl));
+	}
+
+	[Fact]
 	public async Task Refuses_a_second_site_a_bad_address_or_a_level_without_sites()
 	{
 		var pta = _db.AddOrganizationType("PTA");
@@ -184,5 +221,27 @@ public class CreateSiteForOrganizationTests : IDisposable
 
 		await _service.UpdateSiteStatusAsync(site.Id, SiteStatus.Active);
 		Assert.Equal(PresenceType.Hosted, (await orgs.GetOrganizationAsync(org.Id))!.PresenceType);
+	}
+
+	// Site admin → Branding → Look. Community is the default, so it's stored
+	// as null; an unknown look is refused.
+	[Fact]
+	public async Task A_site_picks_its_look_and_Community_is_stored_as_the_default()
+	{
+		var site = _db.AddSite("National Car Care");
+
+		var storefront = await _service.UpdateLayoutAsync(site.Id, SiteLayouts.Storefront);
+		Assert.True(storefront.Success, storefront.Error);
+		using (var check = _db.CreateContext())
+			Assert.Equal(SiteLayouts.Storefront, check.Sites.Find(site.Id)!.Layout);
+
+		Assert.False((await _service.UpdateLayoutAsync(site.Id, "Magazine")).Success);
+		Assert.False((await _service.UpdateLayoutAsync(Guid.NewGuid(), SiteLayouts.Community)).Success);
+
+		Assert.True((await _service.UpdateLayoutAsync(site.Id, SiteLayouts.Community)).Success);
+		using var after = _db.CreateContext();
+		Assert.Null(after.Sites.Find(site.Id)!.Layout);
+		Assert.Equal(SiteLayouts.Community, SiteLayouts.Resolve(null));
+		Assert.Equal(SiteLayouts.Community, SiteLayouts.Resolve("Magazine"));
 	}
 }

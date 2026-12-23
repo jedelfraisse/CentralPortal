@@ -4,6 +4,7 @@
    Purpose: picks the Portal home or the organization-site home for the current site (no content of its own). *@
 @using WebApp.Services
 @using SiteEngine.Enums
+@using SiteEngine.Entities
 @inject SiteContext SiteContext
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
@@ -29,6 +30,10 @@ else
     @if (SiteContext.CurrentSite.SiteType == SiteType.Portal)
     {
         <PortalHome />
+    }
+    else if (SiteLayouts.Resolve(SiteContext.CurrentSite.Layout) == SiteLayouts.Storefront)
+    {
+        <StorefrontHome SiteId="@SiteContext.CurrentSite.Id" />
     }
     else
     {

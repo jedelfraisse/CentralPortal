@@ -74,8 +74,9 @@ public class SiteSection
 
 	public sealed record Premade(string Key, string Title, string Slug, SectionKind Kind, string? Intro);
 
-	// The menu a new site starts with. Later each Organization Type will
-	// choose its own (md/LaunchLog.md, "Website pages and menus").
+	// The menu a new community group's site starts with when its type sets no
+	// starter menu of its own (TypeSiteSection): today's menu, so PTAs and
+	// other existing types keep it.
 	public static readonly IReadOnlyList<Premade> Defaults =
 	[
 		new("News", "News", "news", SectionKind.News, null),
@@ -87,4 +88,18 @@ public class SiteSection
 		new("Members", "Members", "members", SectionKind.Members, "For members: what the group is working on, and the records behind it."),
 		new(HomeKey, "Home page", "home", SectionKind.Home, null),
 	];
+
+	// A business's built-in starter menu: what a customer looks for first.
+	public static readonly IReadOnlyList<Premade> BusinessDefaults =
+	[
+		new("Services", "Services", "services", SectionKind.Pages, "What we do, with prices where we can give them."),
+		new("About", "About Us", "about", SectionKind.Pages, "Who we are and how long we've been doing this."),
+		new("Contact", "Contact", "contact", SectionKind.Contact, null),
+		new("Members", "Customers", "members", SectionKind.Members, "For our customers."),
+		new(HomeKey, "Home page", "home", SectionKind.Home, null),
+	];
+
+	// The built-in starter menu for a type that sets none of its own.
+	public static IReadOnlyList<Premade> StarterFor(OrganizationKind kind) =>
+		kind == OrganizationKind.Business ? BusinessDefaults : Defaults;
 }

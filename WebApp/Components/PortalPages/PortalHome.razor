@@ -1,5 +1,6 @@
 @* Questions this page answers:
-   - What is Central Portal?
+   - What is Central Portal, and is it for a group like mine, or a business like mine?
+   - What does it cost? (Free for community groups; businesses pay a monthly price.)
    - Who does it serve?
    - How does it help groups and their units share information and stay on track with their mission?
    - How does a group fit in: its kind (with shared rules), the group itself, and a website if it wants one?
@@ -8,6 +9,7 @@
    - What does it offer organizers (good standing, tools, community partners)? *@
 
 @inject WebApp.Services.ToolListingService ToolListings
+@inject WebApp.Services.DashboardService Dashboard
 
 @* Loaded by SharedPages/Home.razor when SiteContext.CurrentSite.SiteType == SiteType.Portal.
    Layout follows the approved mockup (Central Portal Home Mockup). PortalLayout
@@ -24,23 +26,71 @@
         </svg>
         <div class="wrap hero-layout">
             <div class="hero-text">
-                <p class="hero-pill">For PTAs, booster clubs, councils &amp; community groups</p>
-                <h1>Where your community <span class="accent">comes together.</span></h1>
-                <p class="hero-lead">
-                    One friendly home for every school and community group: what's happening this week,
-                    what families need to do, and how to pitch in. Plus the checklists and tools that keep
-                    volunteer groups running smoothly.
-                </p>
-                <div class="btn-row">
-                    <a class="btn-cp btn-accent" href="#communities">Find your school or group</a>
-                    <a class="btn-cp btn-ghost" href="#organizers">I run a group</a>
-                </div>
+                @if (_businessReady)
+                {
+                    <p class="hero-pill">For PTAs, leagues, community groups &amp; local businesses</p>
+                    <h1>Websites and tools for community groups <span class="accent">and local businesses.</span></h1>
+                    <p class="hero-lead">
+                        One friendly home for schools, community groups and the businesses around them: what's
+                        happening this week, what people need to do, and the tools that keep things running,
+                        from volunteer checklists to customers checking in from their phones.
+                    </p>
+                    <div class="btn-row">
+                        <a class="btn-cp btn-accent" href="#communities">Find a group or business</a>
+                        <a class="btn-cp btn-ghost" href="#audiences">Get a site for yours</a>
+                    </div>
+                }
+                else
+                {
+                    <p class="hero-pill">For PTAs, booster clubs, councils &amp; community groups</p>
+                    <h1>Where your community <span class="accent">comes together.</span></h1>
+                    <p class="hero-lead">
+                        One friendly home for every school and community group: what's happening this week,
+                        what families need to do, and how to pitch in. Plus the checklists and tools that keep
+                        volunteer groups running smoothly.
+                    </p>
+                    <div class="btn-row">
+                        <a class="btn-cp btn-accent" href="#communities">Find your school or group</a>
+                        <a class="btn-cp btn-ghost" href="#organizers">I run a group</a>
+                    </div>
+                }
             </div>
             <div class="hero-tour">
                 <FeatureTour />
             </div>
         </div>
     </section>
+
+    @if (_businessReady)
+    {
+        <!-- TWO AUDIENCES: shown once a Business type is ready (md/GroupsAndBusinesses.md section 4) -->
+        <section id="audiences" class="band band-white">
+            <div class="wrap">
+                <div class="card-grid two can-do">
+                    <div class="soft-card">
+                        <h3>Community groups</h3>
+                        <p>
+                            Free. Your website, calendar and members, in your group's own words, plus the
+                            checklists that keep you on track when officers change.
+                        </p>
+                        <p class="step-links"><a href="/organizations">Find your kind of group &rarr;</a></p>
+                    </div>
+                    <div class="soft-card">
+                        <h3>Local businesses</h3>
+                        <p>
+                            Your website, plus tools your customers use: check-in from their phone, a status
+                            board for the waiting area, and quotes they can agree to online.
+                        </p>
+                        <p class="step-links">
+                            <a href="/pricing">Pricing</a>
+                            <span aria-hidden="true"> &middot; </span>
+                            <a href="/organizations#talk-to-us">Talk to us</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
 
     <!-- HOW IT WORKS -->
     <section id="how-it-works" class="band band-white">
@@ -76,6 +126,7 @@
                 @for (var i = 0; i < FitParts.Length; i++)
                 {
                     var part = FitParts[i];
+                    var example = _businessReady ? part.Example + " · " + part.BusinessExample : part.Example;
                     @if (i > 0)
                     {
                         <span class="fit-arrow" aria-hidden="true">&rarr;</span>
@@ -89,7 +140,7 @@
                         </div>
                         <h3>@part.Title</h3>
                         <p>@part.Body</p>
-                        <p class="fit-example">@part.Example</p>
+                        <p class="fit-example">@example</p>
                     </div>
                 }
             </div>
@@ -130,9 +181,9 @@
     <section id="communities" class="band">
         <div class="wrap">
             <p class="eyebrow">Community directory</p>
-            <h2>Find your community</h2>
+            <h2>@(_businessReady ? "Find a group or business" : "Find your community")</h2>
             <p class="section-lead">
-                Each group has its own page with its own news and events, so you only see what matters to you.
+                Each @(_businessReady ? "group and business" : "group") has its own page with its own news and events, so you only see what matters to you.
             </p>
             <CommunityFinder />
         </div>
@@ -142,18 +193,31 @@
     <section id="who-we-serve" class="band band-white">
         <div class="wrap">
             <p class="eyebrow">Who we serve</p>
-            <h2>Built for groups that run on volunteers</h2>
+            <h2>@(_businessReady ? "Built for community groups and local businesses" : "Built for groups that run on volunteers")</h2>
             <p class="section-lead">
                 Every group gets its own space, in its own colors, inside a larger network: a city
                 council and its school PTAs, a league and its teams. Organizations can link up to the
                 groups above them and share what they choose.
+                @if (_businessReady)
+                {
+                    <text>Local businesses get their own website and tools for their customers.</text>
+                }
             </p>
             <div class="chips">
-                @foreach (var (name, dot) in Groups)
+                @foreach (var (name, dot) in _groupChips)
                 {
                     <span class="group-chip"><span class="chip-dot" style="background: @dot"></span>@name</span>
                 }
             </div>
+            @if (_businessChips.Count > 0)
+            {
+                <div class="chips chips-business" aria-label="Businesses">
+                    @foreach (var (name, dot) in _businessChips)
+                    {
+                        <span class="group-chip"><span class="chip-dot" style="background: @dot"></span>@name</span>
+                    }
+                </div>
+            }
             <p class="more-link"><a href="/organizations">See all organization types &rarr;</a></p>
 
             <div class="card-grid two can-do">
@@ -283,8 +347,31 @@
     // "For organizers" tools: Global Admin → Tools, visible and marked for the home page.
     private List<WebApp.Services.ToolListingService.ToolCard> _homeTools = [];
 
-    protected override async Task OnInitializedAsync() =>
+    // The business parts of the page show only once a Business type is shown
+    // and ready (Preview or Available), so the page never promises what isn't
+    // there yet (md/GroupsAndBusinesses.md section 1).
+    private bool _businessReady;
+    private List<(string Name, string Dot)> _groupChips = [];
+    private List<(string Name, string Dot)> _businessChips = [];
+
+    protected override async Task OnInitializedAsync()
+    {
         _homeTools = (await ToolListings.CatalogAsync(includeHidden: false)).Where(t => t.Listing.ShowOnHomePage).ToList();
+
+        // The kinds of group are the shown types; the fixed list only until there are any.
+        var types = await Dashboard.GetOrganizationTypesAsync();
+        _businessReady = types.Any(IsReadyBusiness);
+        var groups = types.Where(t => t.Kind == SiteEngine.Enums.OrganizationKind.CommunityGroup).ToList();
+        _groupChips = groups.Count == 0 ? [.. Groups] : groups.Select((t, i) => (t.Name, Dots[i % Dots.Length])).ToList();
+        _businessChips = _businessReady
+            ? types.Where(t => t.Kind == SiteEngine.Enums.OrganizationKind.Business).Select((t, i) => (t.Name, Dots[(i + 3) % Dots.Length])).ToList()
+            : [];
+    }
+
+    public static bool IsReadyBusiness(SiteEngine.Entities.OrganizationType t) =>
+        t.Kind == SiteEngine.Enums.OrganizationKind.Business && t.IsVisible && SiteEngine.Enums.ReleaseStatus.NeedsCode(t.Status);
+
+    private static readonly string[] Dots = ["#FFCC00", "#2F6DB5", "#003366", "#2F7D4F", "#B7501A", "#6B46C1"];
 
     // Green when groups can use it, yellow while it's being built, plain otherwise.
     private static string HomeTagClass(string status) => status switch
@@ -296,7 +383,7 @@
 
     private record Step(int Number, string Title, string Body, string Icon, (string Text, string Href)[] Links);
     private record Pillar(string Title, string Body, string Icon);
-    private record FitPart(string Label, string Title, string Body, string Example, string Icon);
+    private record FitPart(string Label, string Title, string Body, string Example, string Icon, string BusinessExample);
 
     // The model (CLAUDE.md §1a "How it fits together"): Type → Organization →
     // Website (optional). Keep in step with it.
@@ -305,15 +392,15 @@
         new("The kind", "A kind of group",
             "PTAs, civic leagues, bowling leagues, scout troops: each kind has its own words, rules and yearly processes, set up once and shared by every group of that kind.",
             "e.g. Civic League",
-            "M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"),
+            "M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5", "Auto repair shop"),
         new("The group", "Your group",
             "Listed in the community directory with its details, members and tools, and kept on track by the processes for its kind.",
             "e.g. Oak Street Civic League",
-            "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"),
+            "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", "Main Street Auto and its customers"),
         new("If you want one", "Its own website",
             "Any group can add a website here, with its own colors and an address of ours or its own domain. Groups without one still have their listing, and can point to a site they already use.",
             "e.g. oakstreetcivic.centralportal.org or oakstreetcivic.org",
-            "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"),
+            "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20", "mainstreetauto.com, with check-in"),
     ];
 
     // What Central Portal does for a group (CLAUDE.md §0, §0b): holds its
@@ -341,7 +428,7 @@
         new(2, "Find your group", "Search the community directory by name. No account needed.",
             "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3",
             [("Search the directory", "#communities")]),
-        new(3, "Join in, or talk to us", "If your group has a website here, go there and join. If not, we can talk about listing your group and hosting its website. Both are free.",
+        new(3, "Join in, or talk to us", "If your group has a website here, go there and join. If not, we can talk about listing your group and hosting its website. Both are free for community groups.",
             "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z",
             [("Talk to us", "/organizations#talk-to-us"), ("Pricing", "/pricing")]),
     ];

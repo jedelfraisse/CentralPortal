@@ -91,6 +91,16 @@ public class OrganizationTypePackageTests : IDisposable
 		Assert.Equal(("UnionHall", "Union hall", "Open Mon-Fri, 9 to 5"), await db.TypeHomeBoxes.Select(b => ValueTuple.Create(b.Key, b.Title, b.Example)).SingleAsync());
 		Assert.Equal("UnionHall", (await _packages.ExportAsync(includeHidden: true)).Single().HomeBoxes.Single().Key);
 
+		Assert.Equal((OrganizationKind.CommunityGroup, null), (type.Kind, type.MemberName));
+
+		// A business type and its words come across too.
+		var shop = Union() with { Key = "AutoRepairShop", Name = "Auto repair shop", Kind = OrganizationKind.Business, MemberName = "Customer" };
+		var shopChange = Assert.Single((await _packages.PreviewAsync([shop])).Changes, c => c.Key == "AutoRepairShop");
+		Assert.True(shopChange.IsNew);
+		await _packages.ApplyAsync([shop]);
+		var copied = await db.OrganizationTypes.AsNoTracking().SingleAsync(t => t.Key == "AutoRepairShop");
+		Assert.Equal((OrganizationKind.Business, "Customer", "Customers"), (copied.Kind, copied.MemberName, copied.MembersWord));
+
 		// Copying again changes nothing.
 		Assert.Empty((await _packages.PreviewAsync(live)).Changes);
 		Assert.Equal(0, await _packages.ApplyAsync(live));

@@ -10,7 +10,8 @@ public record OrgOpResult(bool Success, string? Error);
 public record OrganizationTypeSummary(
 	int Id, string Name, string Description, string? IconClass, int SortOrder, int LevelCount, int OrganizationCount,
 	IdentifierRequirement IdentifierRequirement, string? IdentifierLabel,
-	string Key = "", string Status = ReleaseStatus.Available, bool IsVisible = true)
+	string Key = "", string Status = ReleaseStatus.Available, bool IsVisible = true,
+	OrganizationKind Kind = OrganizationKind.CommunityGroup)
 {
 	// Shown on public pages (/organizations, the directory's filters). Global
 	// Admin sees every type.
@@ -76,7 +77,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				t.Id, t.Name, t.Description, t.IconClass, t.SortOrder,
 				db.OrganizationLevels.Count(l => l.OrganizationTypeId == t.Id),
 				db.Organizations.Count(o => o.OrganizationTypeId == t.Id),
-				t.IdentifierRequirement, t.IdentifierLabel, t.Key, t.Status, t.IsVisible))
+				t.IdentifierRequirement, t.IdentifierLabel, t.Key, t.Status, t.IsVisible, t.Kind))
 			.ToListAsync(cancellationToken);
 	}
 
@@ -90,7 +91,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				t.Id, t.Name, t.Description, t.IconClass, t.SortOrder,
 				db.OrganizationLevels.Count(l => l.OrganizationTypeId == t.Id),
 				db.Organizations.Count(o => o.OrganizationTypeId == t.Id),
-				t.IdentifierRequirement, t.IdentifierLabel, t.Key, t.Status, t.IsVisible))
+				t.IdentifierRequirement, t.IdentifierLabel, t.Key, t.Status, t.IsVisible, t.Kind))
 			.FirstOrDefaultAsync(cancellationToken);
 	}
 
@@ -137,7 +138,7 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 	public async Task<OrgOpResult> UpdateOrganizationTypeAsync(
 		int id, string name, string description, string? iconClass, int sortOrder,
 		IdentifierRequirement identifierRequirement, string? identifierLabel,
-		string? status = null, bool? isVisible = null,
+		string? status = null, bool? isVisible = null, OrganizationKind? kind = null,
 		CancellationToken cancellationToken = default)
 	{
 		name = name.Trim();
@@ -153,6 +154,8 @@ public class OrganizationService(IDbContextFactory<AppDbContext> dbFactory)
 				type.Status = ReleaseStatus.Normalize(status);
 			if (isVisible is not null)
 				type.IsVisible = isVisible.Value;
+			if (kind is not null)
+				type.Kind = kind.Value;
 		}
 		if (type is null)
 			return new OrgOpResult(false, "Organization Type not found.");

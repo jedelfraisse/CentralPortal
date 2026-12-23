@@ -1,0 +1,16 @@
+{
+  "key": "garage-classic",
+  "name": "Garage classic",
+  "description": "Deep navy with an amber main button, square corners and bold headings. For shops.",
+  "layout": "Storefront",
+  "suits": [],
+  "colors": { "main": "#14263d", "accent": "#e8a33d" },
+  "options": {
+    "hero": "plain",
+    "heroHeight": "tall",
+    "statusBar": "hours",
+    "mainButton": "both",
+    "first": "facts",
+    "menuStyle": "bar"
+  }
+}

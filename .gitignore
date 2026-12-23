@@ -450,3 +450,6 @@ FodyWeavers.xsd
 *.msm
 *.msp
 WebApp/update-notice.token
+
+# Proposals to groups and businesses: private prices, never in the public repo
+md/proposals/

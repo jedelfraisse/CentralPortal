@@ -37,13 +37,15 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 		var cycles = await db.OperationalCycles.AsNoTracking().Where(c => ids.Contains(c.OrganizationTypeId)).ToListAsync(ct);
 		var roles = await db.TypeRoles.AsNoTracking().Where(r => ids.Contains(r.OrganizationTypeId)).ToListAsync(ct);
 		var boxes = await db.TypeHomeBoxes.AsNoTracking().Where(b => ids.Contains(b.OrganizationTypeId)).ToListAsync(ct);
+		var menu = await db.TypeSiteSections.AsNoTracking().Where(m => ids.Contains(m.OrganizationTypeId)).ToListAsync(ct);
 
 		return types.Select(t => OrganizationTypePackage.From(t,
 			levels.Where(l => l.OrganizationTypeId == t.Id),
 			fields.Where(f => f.OrganizationTypeId == t.Id),
 			cycles.Where(c => c.OrganizationTypeId == t.Id),
 			roles.Where(r => r.OrganizationTypeId == t.Id),
-			boxes.Where(b => b.OrganizationTypeId == t.Id))).ToList();
+			boxes.Where(b => b.OrganizationTypeId == t.Id),
+			menu.Where(m => m.OrganizationTypeId == t.Id))).ToList();
 	}
 
 	// ------------------------------------------------------------------
@@ -75,6 +77,7 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 		var cycles = await db.OperationalCycles.ToListAsync(ct);
 		var roles = await db.TypeRoles.ToListAsync(ct);
 		var boxes = await db.TypeHomeBoxes.ToListAsync(ct);
+		var menu = await db.TypeSiteSections.ToListAsync(ct);
 
 		var changes = new List<TypeChange>();
 		var conflicts = new List<string>();
@@ -108,6 +111,13 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 			Set(details, "ID label", type.IdentifierLabel, Clean(package.IdentifierLabel), v => type.IdentifierLabel = v);
 			Set(details, "member ID", type.MemberIdentifierRequirement, package.MemberIdentifierRequirement, v => type.MemberIdentifierRequirement = v);
 			Set(details, "member ID label", type.MemberIdentifierLabel, Clean(package.MemberIdentifierLabel), v => type.MemberIdentifierLabel = v);
+			Set(details, "for", type.Kind, package.Kind, v => type.Kind = v);
+			Set(details, "member name", type.MemberName, Clean(package.MemberName), v => type.MemberName = v);
+			Set(details, "members name", type.MemberPluralName, Clean(package.MemberPluralName), v => type.MemberPluralName = v);
+			Set(details, "default theme", type.DefaultThemeKey, Clean(package.DefaultThemeKey), v => type.DefaultThemeKey = v);
+			Set(details, "default look", type.DefaultLayout, SiteLayouts.IsKnown(package.DefaultLayout) ? package.DefaultLayout : null, v => type.DefaultLayout = v);
+			if (package.LogoRule is { } logoRule)
+				Set(details, "logo", type.LogoRule, logoRule, v => type.LogoRule = v);
 			Set(details, "cycles repeat", type.CycleRepeatsYearly, package.CycleRepeatsYearly, v => type.CycleRepeatsYearly = v);
 			Set(details, "cycle name", type.CycleName, Clean(package.CycleName), v => type.CycleName = v);
 			Set(details, "cycle start", (type.CycleStartMonth, type.CycleStartDay), (package.CycleStartMonth, package.CycleStartDay),
@@ -229,6 +239,31 @@ public class OrganizationTypePackageService(IDbContextFactory<AppDbContext> dbFa
 				}
 			}
 
+			// Starter menu sections, by key. One only here stays.
+			foreach (var m in package.MenuSections.Where(m => OrganizationType.IsValidKey(m.Key) && !string.IsNullOrWhiteSpace(m.Title) && !string.IsNullOrWhiteSpace(m.Slug)))
+			{
+				var section = menu.FirstOrDefault(x => x.OrganizationType == type && x.Key == m.Key);
+				var sectionDetails = new List<string>();
+				if (section is null)
+				{
+					section = new TypeSiteSection { OrganizationType = type, Key = m.Key };
+					db.TypeSiteSections.Add(section);
+					menu.Add(section);
+				}
+				Set(sectionDetails, "", section.Kind, m.Kind, v => section.Kind = v);
+				Set(sectionDetails, "", section.Title, m.Title.Trim(), v => section.Title = v);
+				Set(sectionDetails, "", section.Slug, m.Slug.Trim().ToLowerInvariant(), v => section.Slug = v);
+				Set(sectionDetails, "", section.Intro, Clean(m.Intro), v => section.Intro = v);
+				Set(sectionDetails, "", section.SortOrder, m.SortOrder, v => section.SortOrder = v);
+				if (db.Entry(section).State == EntityState.Added)
+					details.Add($"menu section {section.Title} added");
+				else if (sectionDetails.Count > 0)
+				{
+					details.Add($"menu section {section.Title} changed");
+					section.UpdatedAtUtc = DateTimeOffset.UtcNow;
+				}
+			}
+
 			if (isNew)
 				changes.Add(new TypeChange(type.Key, type.Name, true, details.Where(d => d.EndsWith(" added")).ToList()));
 			else if (details.Count > 0)
@@ -285,6 +320,13 @@ public sealed record OrganizationTypePackage
 	public string? IdentifierLabel { get; init; }
 	public IdentifierRequirement MemberIdentifierRequirement { get; init; }
 	public string? MemberIdentifierLabel { get; init; }
+
+	// Community group or business, and what members are called. Missing
+	// from an older live: community group, "Member" / "Members".
+	public OrganizationKind Kind { get; init; }
+	public string? MemberName { get; init; }
+	public string? MemberPluralName { get; init; }
+
 	public List<Level> Levels { get; init; } = [];
 	public List<InfoField> InfoFields { get; init; } = [];
 	public List<Cycle> Cycles { get; init; } = [];
@@ -292,6 +334,15 @@ public sealed record OrganizationTypePackage
 
 	// Suggested home page boxes. Missing from an older live: none.
 	public List<HomeBox> HomeBoxes { get; init; } = [];
+
+	// The website starter: default look (null: by kind), logo rule and the
+	// menu a new site starts with (none: the built-in one for its kind).
+	// Missing from an older live: by kind, logo unchanged, built-in menu.
+	public string? DefaultLayout { get; init; }
+	public string? DefaultThemeKey { get; init; }
+	// Null (an older live): left as it is here, so a PTA keeps its logo.
+	public TypeLogoRule? LogoRule { get; init; }
+	public List<MenuSection> MenuSections { get; init; } = [];
 
 	// How its cycles repeat (CycleSchedule). Missing from an older live: off.
 	public bool CycleRepeatsYearly { get; init; }
@@ -305,15 +356,20 @@ public sealed record OrganizationTypePackage
 	public sealed record Cycle(string CycleTypeName, string DisplayLabel, DateTimeOffset StartDate, DateTimeOffset EndDate);
 	public sealed record Role(string Key, string Name, string? Description, SiteRole AccessLevel, List<string> Actions, int SortOrder, bool IsOngoing = false);
 	public sealed record HomeBox(string Key, string Title, string? Hint, string? Example, int SortOrder);
+	public sealed record MenuSection(string Key, SectionKind Kind, string Title, string Slug, string? Intro, int SortOrder);
 
 	public static OrganizationTypePackage From(OrganizationType t, IEnumerable<OrganizationLevel> levels,
 		IEnumerable<OrganizationTypeInfoField> fields, IEnumerable<OperationalCycle> cycles, IEnumerable<TypeRole> roles,
-		IEnumerable<TypeHomeBox>? boxes = null) => new()
+		IEnumerable<TypeHomeBox>? boxes = null, IEnumerable<TypeSiteSection>? menu = null) => new()
 	{
 		Key = t.Key, Name = t.Name, Description = t.Description, IconClass = t.IconClass, SortOrder = t.SortOrder,
 		Status = t.Status, IsVisible = t.IsVisible,
 		IdentifierRequirement = t.IdentifierRequirement, IdentifierLabel = t.IdentifierLabel,
 		MemberIdentifierRequirement = t.MemberIdentifierRequirement, MemberIdentifierLabel = t.MemberIdentifierLabel,
+		Kind = t.Kind, MemberName = t.MemberName, MemberPluralName = t.MemberPluralName,
+		DefaultLayout = t.DefaultLayout, DefaultThemeKey = t.DefaultThemeKey, LogoRule = t.LogoRule,
+		MenuSections = (menu ?? []).OrderBy(m => m.SortOrder).ThenBy(m => m.Key)
+			.Select(m => new MenuSection(m.Key, m.Kind, m.Title, m.Slug, m.Intro, m.SortOrder)).ToList(),
 		Levels = levels.OrderBy(l => l.Rank).Select(l => new Level(l.Name, l.PluralName, l.IdentifierLabel, l.Rank, l.IsSiteEligible)).ToList(),
 		InfoFields = fields.OrderBy(f => f.SortOrder).Select(f => new InfoField(f.FieldKey, f.Label, f.ShowOnProfile, f.ShowOnCard, f.SortOrder)).ToList(),
 		Cycles = cycles.OrderBy(c => c.StartDate).Select(c => new Cycle(c.CycleTypeName, c.DisplayLabel, c.StartDate, c.EndDate)).ToList(),

@@ -51,13 +51,6 @@ public static class SiteThemeExtensions
 	public static string ResolvedFooterColor4(this Site site) =>
 		Resolve(site, s => s.FooterColor4) ?? SiteThemeDefaults.FooterColor4;
 
-	// No global default for images: unset everywhere means no image.
-	public static string? ResolvedMenuBackgroundImageUrl(this Site site) =>
-		Resolve(site, s => s.MenuBackgroundImageUrl);
-
-	public static string? ResolvedPageBackgroundImageUrl(this Site site) =>
-		Resolve(site, s => s.PageBackgroundImageUrl);
-
 	// Each logo: the site's own, else what a parent group's site provides,
 	// unless this site hid that (Hide*).
 	public static string? ResolvedDistrictLogoUrl(this Site site) =>

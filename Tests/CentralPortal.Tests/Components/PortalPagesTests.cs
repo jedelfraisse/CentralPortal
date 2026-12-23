@@ -103,21 +103,23 @@ public class PortalPagesTests : Bunit.TestContext, IDisposable
 		var cut = RenderPage<Privacy>();
 
 		Assert.Contains("Jonathan Delfraisse", cut.Markup);
+		Assert.DoesNotContain("nonprofit organization", cut.Markup);
 		Assert.Contains("MochaHost", cut.Markup);
 		Assert.NotNull(cut.Find("a[href^='mailto:support@centralportal.org']"));
 		Assert.Contains("Sell or rent your information", cut.Markup);
 	}
 
 	[Fact]
-	public void Pricing_page_says_listing_and_websites_are_free()
+	public void Pricing_page_says_free_for_nonprofits_and_businesses_pay_later()
 	{
 		var cut = RenderPage<Pricing>();
 
 		var cards = cut.FindAll(".cp-card h3").Select(h => h.TextContent).ToList();
 		Assert.Contains("Directory listing: free", cards);
-		Assert.Contains("Website: free", cards);
+		Assert.Contains("Nonprofits and volunteer groups: free", cards);
+		Assert.Contains("Businesses: monthly price, to be set", cards);
 		Assert.Contains("Your own domain: no extra charge", cards);
-		Assert.Contains("Tools: free, unless the service costs", cards);
+		Assert.Contains("Outside costs, passed on at cost", cards);
 	}
 
 	[Fact]

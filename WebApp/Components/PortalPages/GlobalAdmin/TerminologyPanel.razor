@@ -94,6 +94,22 @@ else
     <div class="card mb-3">
         <div class="card-body">
             <h6 class="card-title">Individual members</h6>
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="term-member-name">One member is called</label>
+                    <input id="term-member-name" class="form-control" maxlength="@TerminologyService.MaxLabelLength"
+                           placeholder="Member" @bind="_memberName" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="term-member-plural">More than one</label>
+                    <input id="term-member-plural" class="form-control" maxlength="@TerminologyService.MaxLabelLength"
+                           placeholder="@TerminologyService.MembersWord(_memberName, null)" @bind="_memberPluralName" />
+                </div>
+                <div class="col-12 form-text mt-0">
+                    "Customer" for a shop, "Player" for a league, "Client" for a professional. Used for a new site's
+                    members-only section and wherever people read "Members". Blank: Member, Members.
+                </div>
+            </div>
             <div class="row g-2">
                 <div class="col-md-4">
                     <label class="form-label" for="term-member-id">Member ID</label>
@@ -138,6 +154,8 @@ else
     private List<LevelRow> _levels = new();
     private IdentifierRequirement _memberIdRequirement;
     private string? _memberIdLabel;
+    private string? _memberName;
+    private string? _memberPluralName;
     private bool _loaded, _saving, _saved;
     private string? _error;
 
@@ -152,6 +170,8 @@ else
             }).ToList();
             _memberIdRequirement = _terms.MemberIdentifierRequirement;
             _memberIdLabel = _terms.MemberIdentifierLabel;
+            _memberName = _terms.MemberName;
+            _memberPluralName = _terms.MemberPluralName;
         }
         _loaded = true;
     }
@@ -167,6 +187,8 @@ else
         {
             MemberIdentifierRequirement = _memberIdRequirement,
             MemberIdentifierLabel = _memberIdRequirement == IdentifierRequirement.NotUsed ? null : _memberIdLabel,
+            MemberName = _memberName,
+            MemberPluralName = _memberPluralName,
             Levels = _levels.Select(l => new LevelTerms(l.LevelId, l.Name, l.Rank, l.PluralName, l.IdentifierLabel)).ToList(),
         });
         _saving = false;

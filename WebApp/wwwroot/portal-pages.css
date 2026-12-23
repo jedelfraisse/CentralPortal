@@ -655,3 +655,56 @@ body:has(> .site-notice-banner) > .layout-shell {
 }
 .cp-tool-doc ul { padding-left: 1.25rem; }
 .cp-tool-doc li { margin-bottom: .35rem; }
+
+
+/* -------------------------------------------------------
+   Storefront hero options (LayoutOptions: hero, heroHeight), set by a
+   theme or the group on Site admin → Branding → Look. The picture is the
+   theme's heroImage (--band-image).
+------------------------------------------------------- */
+.cp-band.sf-hero-tall .cp-band-inner {
+    padding-top: 3.5rem;
+    padding-bottom: 3.5rem;
+}
+
+.cp-band.sf-hero-photo-behind {
+    background: linear-gradient(rgba(0, 0, 0, .58), rgba(0, 0, 0, .38)), var(--band-image) center / cover no-repeat;
+    color: #fff;
+}
+
+.cp-band.sf-hero-photo-behind h1,
+.cp-band.sf-hero-photo-behind .cp-band-sub,
+.cp-band.sf-hero-photo-behind .cp-band-eyebrow {
+    color: #fff;
+}
+
+.cp-band.sf-hero-photo-beside {
+    position: relative;
+    overflow: hidden;
+}
+
+.cp-band.sf-hero-photo-beside::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 38%;
+    background: var(--band-image) center / cover no-repeat;
+}
+
+.cp-band.sf-hero-photo-beside .cp-band-inner {
+    position: relative;
+    z-index: 1;
+    padding-right: 40%;
+}
+
+@media (max-width: 768px) {
+    .cp-band.sf-hero-photo-beside::after {
+        display: none;
+    }
+
+    .cp-band.sf-hero-photo-beside .cp-band-inner {
+        padding-right: var(--bs-gutter-x, .75rem);
+    }
+}

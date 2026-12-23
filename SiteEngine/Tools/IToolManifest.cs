@@ -44,6 +44,11 @@ public interface IToolManifest
 	// {eventId} is replaced with the event's id, e.g. "/events/manage/{eventId}/bingo".
 	string? EventLinkTemplate => null;
 
+	// Buttons for visitors to the group's site, e.g. Shop Queue's "Check in".
+	// A Storefront site shows them in its header and on its home page when
+	// the tool is on.
+	IReadOnlyList<ToolVisitorAction> VisitorActions => [];
+
 	// Part of Central Portal itself (the Website): on for every group with a
 	// hosted site, never turned on or off, its pages in WebApp.
 	bool IsCore => false;
@@ -51,6 +56,10 @@ public interface IToolManifest
 	// The tool's own services. Called once at startup.
 	void RegisterServices(IServiceCollection services);
 }
+
+// A button a tool offers visitors: "Check in" → /shop/checkin. Primary: the
+// one main button (a Storefront header shows only the first primary one).
+public sealed record ToolVisitorAction(string Label, string Href, string? IconClass = null, bool Primary = false);
 
 // One permission a tool checks, e.g. "EventHub.Manage". MinimumRole is who
 // has it by default: a group's admins (SiteAdmin), officers, or members.

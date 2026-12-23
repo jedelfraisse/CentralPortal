@@ -1,0 +1,239 @@
+@page "/shop/counter"
+@* Questions this page answers:
+   - Who has checked in (maybe before we opened), and what do they want done?
+   - What's today's line-up, and when should each car start and finish?
+   - Where is each car now (bay, parts, waiting on the customer, ready)?
+   Works on the register computer and on a phone, for the mechanics. *@
+@implements IDisposable
+@inject IToolAccess ToolAccess
+@inject ShopQueueService Shop
+@inject NavigationManager Nav
+
+<PageTitle>Shop counter</PageTitle>
+
+<div class="container py-4" style="max-width: 1000px;">
+    @if (_access is null)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (!_access.Enabled)
+    {
+        <h1 class="h3">Shop counter</h1>
+        <p class="text-muted">Shop Queue isn't turned on for this group.</p>
+    }
+    else if (!_access.Has(ShopQueueManifest.Keys.Work))
+    {
+        <h1 class="h3">Shop counter</h1>
+        <p class="text-muted">Only the shop's staff can use the counter. @(_access.SignedIn ? "" : "Please log in.")</p>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h1 class="h3 mb-0">Today · @_day.ToString("dddd, MMM d")</h1>
+                <div class="text-muted small">@_access.OrganizationName</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-secondary btn-sm" href="/shop/board" target="_blank"><i class="fa-solid fa-tv me-1"></i>Lobby board</a>
+                @if (_canManage)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" href="/shop/services"><i class="fa-solid fa-list me-1"></i>Services</a>
+                }
+            </div>
+        </div>
+
+        <div class="alert alert-light border small">
+            Customers check in at <strong>@_checkInUrl</strong>. Print it as a QR code for the door and the counter.
+        </div>
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-danger">@_error</div>
+        }
+
+        <h2 class="h5 mt-4">Checked in <span class="badge text-bg-secondary">@_arrived.Count</span></h2>
+        @if (_arrived.Count == 0)
+        {
+            <p class="text-muted small">No one is waiting for the counter.</p>
+        }
+        @foreach (var c in _arrived)
+        {
+            var form = FormFor(c);
+            <div class="card mb-2">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <div>
+                            <strong>#@c.Number · @c.CustomerName</strong>
+                            <span class="text-muted">· <a href="tel:@c.Phone">@c.Phone</a> · @(c.Waiting ? "Waiting" : "Drop-off")</span>
+                            <div>@c.Vehicle.Describe()@(c.Vehicle.Vin is { } vin ? $" · VIN {vin}" : "")</div>
+                        </div>
+                        <div class="small text-muted">Checked in @ShopClock.ToShopTime(c.CreatedAtUtc).ToString("h:mm tt")</div>
+                    </div>
+                    <CheckInDetails CheckIn="c" />
+                    <div class="d-flex flex-wrap align-items-end gap-2 mt-2">
+                        <div>
+                            <label class="form-label small mb-0" for="start-@c.Id">Start</label>
+                            <input id="start-@c.Id" type="time" class="form-control form-control-sm" @bind="form.Start" />
+                        </div>
+                        <div>
+                            <label class="form-label small mb-0" for="min-@c.Id">Minutes</label>
+                            <input id="min-@c.Id" type="number" min="5" step="5" class="form-control form-control-sm" style="width: 6rem;" @bind="form.Minutes" />
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" @onclick="() => ScheduleAsync(c)">Approve and schedule</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" @onclick="() => StatusAsync(c, CheckInStatus.Cancelled)">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <h2 class="h5 mt-4">Line-up <span class="badge text-bg-primary">@_line.Count</span></h2>
+        @if (_line.Count == 0)
+        {
+            <p class="text-muted small">No cars scheduled yet.</p>
+        }
+        @foreach (var c in _line)
+        {
+            <div class="card mb-2">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <div>
+                            <strong>@(c.EstimatedStart?.ToString("h:mm tt") ?? "–")@(c.EstimatedFinish is { } end ? $"–{end:h:mm tt}" : "") · @c.CustomerName</strong>
+                            <span class="text-muted">· <a href="tel:@c.Phone">@c.Phone</a> · @(c.Waiting ? "Waiting" : "Drop-off")</span>
+                            <div>@c.Vehicle.Describe()</div>
+                        </div>
+                        <div class="d-flex align-items-start gap-1">
+                            <span class="badge @c.Status.BadgeClass() me-2">@c.Status.Label()</span>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" title="Move up" aria-label="Move up" @onclick="() => MoveAsync(c, true)"><i class="fa-solid fa-arrow-up"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" title="Move down" aria-label="Move down" @onclick="() => MoveAsync(c, false)"><i class="fa-solid fa-arrow-down"></i></button>
+                        </div>
+                    </div>
+                    <CheckInDetails CheckIn="c" />
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        @foreach (var next in Steps)
+                        {
+                            <button type="button" class="btn btn-sm @(c.Status == next ? "btn-dark" : "btn-outline-dark")" disabled="@(c.Status == next)"
+                                    @onclick="() => StatusAsync(c, next)">@next.Label()</button>
+                        }
+                        <button type="button" class="btn btn-sm btn-success ms-auto" @onclick="() => StatusAsync(c, CheckInStatus.PickedUp)">Picked up</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (_done.Count > 0)
+        {
+            <h2 class="h6 text-uppercase text-muted mt-4">Done today</h2>
+            <ul class="list-group small">
+                @foreach (var c in _done)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@c.CustomerName · @c.Vehicle.Describe()</span>
+                        <span class="text-muted">@c.Status.Label()</span>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (_canManage)
+        {
+            <div class="card mt-5 border-warning">
+                <div class="card-body">
+                    <h2 class="h6">Made-up cars (for showing the shop)</h2>
+                    <p class="small text-muted mb-2">Fill today with made-up customers and cars at every stage, and a starter service list if there isn't one. Clear removes only the made-up ones, never real check-ins.</p>
+                    <button type="button" class="btn btn-outline-warning btn-sm" @onclick="FillDemoAsync">Fill with made-up cars</button>
+                    @if (_hasDemo)
+                    {
+                        <button type="button" class="btn btn-outline-danger btn-sm ms-2" @onclick="ClearDemoAsync">Clear made-up cars</button>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private static readonly CheckInStatus[] Steps =
+    [
+        CheckInStatus.Scheduled, CheckInStatus.InBay, CheckInStatus.WaitingOnParts, CheckInStatus.WaitingOnCustomer, CheckInStatus.Ready,
+    ];
+
+    private sealed class ScheduleForm
+    {
+        public TimeOnly Start { get; set; }
+        public int? Minutes { get; set; }
+    }
+
+    private ToolAccessResult? _access;
+    private bool _canManage;
+    private bool _hasDemo;
+    private DateOnly _day;
+    private string _checkInUrl = "";
+    private List<CheckIn> _all = [];
+    private List<CheckIn> _arrived = [];
+    private List<CheckIn> _line = [];
+    private List<CheckIn> _done = [];
+    private readonly Dictionary<Guid, ScheduleForm> _forms = [];
+    private string? _error;
+    private Timer? _timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _access = await ToolAccess.ForCurrentSiteAsync(ShopQueueManifest.Name);
+        if (!_access.Has(ShopQueueManifest.Keys.Work))
+            return;
+        _canManage = _access.Has(ShopQueueManifest.Keys.Manage);
+        _checkInUrl = Nav.ToAbsoluteUri("/shop/checkin").ToString();
+        await LoadAsync();
+        // New check-ins arrive from customers' phones: refresh every 15 seconds.
+        _timer = new Timer(_ => InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); }), null, 15_000, 15_000);
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_access?.OrganizationId is not { } orgId)
+            return;
+        _day = ShopClock.Today();
+        _all = await Shop.DayAsync(orgId, _day);
+        _arrived = _all.Where(c => c.Status == CheckInStatus.Arrived).ToList();
+        _line = _all.Where(c => c.IsOpen && c.Status != CheckInStatus.Arrived).ToList();
+        _done = _all.Where(c => !c.IsOpen).ToList();
+        if (_canManage)
+            _hasDemo = await Shop.HasDemoDataAsync(orgId);
+    }
+
+    // The schedule boxes keep what was typed across refreshes.
+    private ScheduleForm FormFor(CheckIn c)
+    {
+        if (!_forms.TryGetValue(c.Id, out var form))
+        {
+            var (start, minutes) = ShopQueueService.Suggest(c, _all, ShopClock.TimeNow());
+            form = _forms[c.Id] = new ScheduleForm { Start = start, Minutes = minutes };
+        }
+        return form;
+    }
+
+    private async Task ScheduleAsync(CheckIn c)
+    {
+        var form = FormFor(c);
+        await RunAsync(orgId => Shop.ScheduleAsync(orgId, c.Id, form.Start, form.Minutes));
+        _forms.Remove(c.Id);
+    }
+
+    private Task StatusAsync(CheckIn c, CheckInStatus status) => RunAsync(orgId => Shop.SetStatusAsync(orgId, c.Id, status));
+
+    private Task MoveAsync(CheckIn c, bool up) => RunAsync(async orgId => { await Shop.MoveAsync(orgId, c.Id, up); return null; });
+
+    private Task FillDemoAsync() => RunAsync(async orgId => { await Shop.FillDemoAsync(orgId, ShopClock.Today(), ShopClock.TimeNow()); return null; });
+
+    private Task ClearDemoAsync() => RunAsync(async orgId => { await Shop.ClearDemoAsync(orgId); _forms.Clear(); return null; });
+
+    private async Task RunAsync(Func<Guid, Task<string?>> action)
+    {
+        if (_access?.OrganizationId is not { } orgId)
+            return;
+        _error = await action(orgId);
+        await LoadAsync();
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

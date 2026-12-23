@@ -115,6 +115,9 @@ builder.Services.AddScoped<SiteAdminService>();
 builder.Services.AddScoped<SiteContentService>();
 builder.Services.AddScoped<SiteMenuService>();
 builder.Services.AddScoped<TypeHomeBoxService>();
+builder.Services.AddScoped<TypeWebsiteService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<ThemeService>();
 builder.Services.AddScoped<WebsiteRightsService>();
 builder.Services.AddScoped<ScheduleService>();
 builder.Services.AddScoped<CalendarService>();
@@ -419,6 +422,31 @@ app.MapGet("/api/tools/export", async (HttpContext context, ToolListingService l
 	var includeHidden = ToolListingService.TokenMatches(
 		config["ToolSync:Token"], context.Request.Headers[ToolListingService.ExportTokenHeader]);
 	return Results.Json(await listings.ExportAsync(includeHidden), ToolListingService.Json);
+}).AllowAnonymous();
+
+// A theme's files (md/GroupsAndBusinesses.md section 3), from the database:
+// its current version. The stylesheet is linked with ?v={version}, so that
+// can be cached a long time; fonts and pictures it names, an hour. Nothing
+// here is HTML or script (ThemeService.Check), and nosniff keeps it that way.
+app.MapGet("/themes/{key}/{**path}", async (string key, string path, HttpContext context, ThemeService themes) =>
+{
+	var file = await themes.GetFileAsync(key, path, context.RequestAborted);
+	if (file is null)
+		return Results.NotFound();
+	context.Response.Headers.XContentTypeOptions = "nosniff";
+	var versioned = context.Request.Query["v"] == file.Value.Version.ToString();
+	context.Response.Headers.CacheControl = versioned ? "public, max-age=31536000, immutable" : "public, max-age=3600";
+	context.Response.Headers.ETag = $"\"{key}-{file.Value.Version}\"";
+	return Results.File(file.Value.Bytes, file.Value.ContentType);
+}).AllowAnonymous();
+
+// Themes as packages, for Copy from live. Hidden ones need ToolSync:Token.
+app.MapGet("/api/themes/export", async (HttpContext context, ThemeService themes, IConfiguration config) =>
+{
+	context.Response.Headers.CacheControl = "no-store";
+	var includeHidden = ToolListingService.TokenMatches(
+		config["ToolSync:Token"], context.Request.Headers[ToolListingService.ExportTokenHeader]);
+	return Results.Json(await themes.ExportPackagesAsync(includeHidden), ThemeService.Json);
 }).AllowAnonymous();
 
 // Organization Types as packages, for Copy from live on dev and stage

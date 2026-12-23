@@ -115,6 +115,50 @@ public class TerminologyServiceTests : IDisposable
 	}
 
 	[Fact]
+	public async Task A_shop_calls_its_members_customers_and_its_new_site_says_so()
+	{
+		var shop = _db.AddOrganizationType("Auto repair shop", "Shop");
+		var terms = (await _service.GetAsync(shop.TypeId))!;
+		Assert.Equal((null, null), (terms.MemberName, terms.MemberPluralName));
+
+		Assert.True((await _service.SaveAsync(terms with { MemberName = " Customer ", MemberPluralName = "Customers" })).Success);
+		using (var db = _db.CreateContext())
+		{
+			var type = db.OrganizationTypes.Find(shop.TypeId)!;
+			// The automatic plural isn't stored, but the words come back.
+			Assert.Equal(("Customer", null), (type.MemberName, type.MemberPluralName));
+			Assert.Equal(("Customer", "Customers"), (type.MemberWord, type.MembersWord));
+			type.Kind = OrganizationKind.Business;
+			db.SaveChanges();
+		}
+
+		var site = _db.AddSite("National Car Care");
+		var org = _db.AddOrganization("National Car Care", shop);
+		using (var db = _db.CreateContext())
+		{
+			db.Organizations.Find(org.Id)!.SiteId = site.Id;
+			db.SaveChanges();
+		}
+		var siteTerms = (await _service.GetSiteTermsAsync(site.Id))!;
+		Assert.Equal(("Customer", "Customers", OrganizationKind.Business), (siteTerms.MemberName, siteTerms.MembersName, siteTerms.Kind));
+
+		// Its new site's members-only section is "Customers".
+		using (var db = _db.CreateContext())
+			await SiteMenuService.EnsureAsync(db, site.Id);
+		using (var db = _db.CreateContext())
+			Assert.Equal("Customers", db.SiteSections.Single(s => s.SiteId == site.Id && s.Kind == SectionKind.Members).Title);
+	}
+
+	[Fact]
+	public void Members_words_default_and_follow_the_singular()
+	{
+		Assert.Equal(("Member", "Members"), (TerminologyService.MemberWord(null), TerminologyService.MembersWord(null, null)));
+		Assert.Equal("Players", TerminologyService.MembersWord("Player", null));
+		Assert.Equal("Families", TerminologyService.MembersWord("Family", null));
+		Assert.Equal("Folks", TerminologyService.MembersWord("Neighbor", "Folks"));
+	}
+
+	[Fact]
 	public async Task A_site_without_an_organization_has_no_terms() =>
 		Assert.Null(await _service.GetSiteTermsAsync(_db.AddSite().Id));
 

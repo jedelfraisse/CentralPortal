@@ -1,0 +1,106 @@
+@page "/globaladmin/branding/themes/copy-from-live"
+@* Questions this page answers:
+   - What would change here if I copy the themes from live?
+   - Copy them now.
+   Only ever copies live → here (dev or stage); nothing is sent to live. Adds
+   themes and new versions and copies status and Shown; never deletes. *@
+@layout BrandingLayout
+@using WebApp.Services
+@inject ThemeService ThemeService
+@inject IHttpClientFactory HttpFactory
+@inject IConfiguration Config
+@inject NavigationManager Nav
+
+<PageTitle>Copy themes from live — Global Admin</PageTitle>
+
+<AdminPageHeader Title="Copy themes from live" BackHref="/globaladmin/branding/themes" BackText="Themes"
+                 Description="Brings this site's themes in line with live. Nothing is sent to live." />
+
+@if (_isLive)
+{
+    <div class="alert alert-info">This is live, the site others copy from. There's nothing to copy here.</div>
+}
+else
+{
+    <p class="small text-muted">
+        From <strong>@_sourceUrl</strong>.
+        @(_hasToken ? "Hidden themes are included (ToolSync:Token is set)." : "Only themes shown on live are included. To include hidden ones, set the same ToolSync:Token here and on live.")
+    </p>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (_done is not null)
+    {
+        <div class="alert alert-success">@_done <a href="/globaladmin/branding/themes">Back to Themes</a></div>
+    }
+
+    @if (_changes is null && _error is null)
+    {
+        <p class="text-muted">Checking live...</p>
+    }
+    else if (_changes is not null && _done is null)
+    {
+        @if (_changes.Count == 0)
+        {
+            <div class="alert alert-success">Already the same as live (@_remote.Count themes).</div>
+        }
+        else
+        {
+            <ul class="list-group mb-3" style="max-width: 760px;">
+                @foreach (var change in _changes)
+                {
+                    <li class="list-group-item">
+                        <span class="badge @(change.IsNew ? "text-bg-success" : "text-bg-warning") me-2">@(change.IsNew ? "New" : "Changed")</span>
+                        @change.Name <span class="small text-muted">@change.Key · @change.Detail</span>
+                    </li>
+                }
+            </ul>
+            <button type="button" class="btn btn-primary" disabled="@_applying" @onclick="ApplyAsync">Copy @_changes.Count from live</button>
+        }
+    }
+}
+
+@code {
+    private bool _isLive, _hasToken, _applying;
+    private string _sourceUrl = "";
+    private List<ThemePackage> _remote = [];
+    private List<ThemeService.SyncChange>? _changes;
+    private string? _error, _done;
+
+    protected override async Task OnInitializedAsync()
+    {
+        (_isLive, _) = LiveSource.Check(Config, Nav);
+        _sourceUrl = LiveSource.Url(Config);
+        _hasToken = !string.IsNullOrWhiteSpace(Config["ToolSync:Token"]);
+        if (_isLive)
+            return;
+        try
+        {
+            var http = HttpFactory.CreateClient();
+            http.Timeout = TimeSpan.FromSeconds(60);
+            _remote = await ThemeService.FetchAsync(http, _sourceUrl, Config["ToolSync:Token"]);
+            _changes = await ThemeService.PreviewAsync(_remote);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            _error = $"{_sourceUrl} doesn't offer its themes for copying yet. Publish this version of Central Portal there first.";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Couldn't read themes from {_sourceUrl}: {ex.Message}";
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        _applying = true;
+        var keys = _changes!.Select(c => c.Key).ToHashSet();
+        var problems = await ThemeService.ApplyAsync(_remote.Where(p => keys.Contains(p.Key)).ToList());
+        _applying = false;
+        _done = problems.Count == 0
+            ? $"Copied {keys.Count} theme{(keys.Count == 1 ? "" : "s")} from live."
+            : $"Copied what could be copied. Not copied: {string.Join(" ", problems)}";
+    }
+}

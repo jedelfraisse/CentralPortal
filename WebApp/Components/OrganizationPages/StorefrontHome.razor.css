@@ -1,0 +1,106 @@
+.sf-home {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem 0.75rem 2.5rem;
+}
+
+.sf-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.sf-fact,
+.sf-box {
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, .08);
+    border-top: 4px solid var(--accent-color, #2E86AB);
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+}
+
+.sf-fact h2,
+.sf-box h2 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--primary-color, #1F3A5F);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sf-fact p {
+    margin-bottom: 0.35rem;
+}
+
+.sf-boxes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.sf-articles {
+    margin-bottom: 2rem;
+}
+
+.sf-articles-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.75rem;
+}
+
+.sf-articles-head h2 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--primary-color, #1F3A5F);
+    margin: 0;
+}
+
+.sf-article-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+}
+
+.sf-article {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent-color, #2E86AB) 8%, #fff);
+    color: inherit;
+    text-decoration: none;
+}
+
+.sf-article strong {
+    color: var(--primary-color, #1F3A5F);
+}
+
+.sf-article span {
+    font-size: 0.92rem;
+    color: #555;
+}
+
+.sf-article:hover,
+.sf-article:focus-visible {
+    background: color-mix(in srgb, var(--accent-color, #2E86AB) 16%, #fff);
+}
+
+/* What comes first (LayoutOptions.First): facts by default. */
+.sf-home.first-boxes .sf-boxes,
+.sf-home.first-articles .sf-articles {
+    order: -1;
+}
+
+/* The buttons, when the theme or group turned the hero off. */
+.sf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}

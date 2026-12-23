@@ -15,6 +15,9 @@ forward._
 - On-Prem profile, CueConnect, other org types' special features
 - Content flowing down from parent groups to their child groups (any depth); its first case, a council's school calendar, is a launch task (LaunchFocus.md, "The Calendar")
 - **Community Partners directory** (see below)
+- **Tools for businesses and their customers** (auto repair Shop Queue,
+  professionals' Appointments, Customer Portal, texting): see
+  [SpecialToolsTasks.md](SpecialToolsTasks.md)
 - **New Central Portal logo.** The current mark (`gateway-logo` in the top nav)
   needs replacing. The home page redesign kept it as is.
 - **Milestones and organizational memory** (the home page's "good standing"
@@ -438,6 +441,12 @@ built:
 
 ## Future idea: Business websites with client logins (decided 2026-12-15)
 
+> **Superseded 2026-12-22:** all business work (clients, schedules, check-in,
+> customer logins and money owed) for auto repair shops and professionals now
+> lives in Central Portal as Organization Types with tools. MoneyWeb stays
+> personal money; moneyweb#121 moved to CentralPortal#4. See
+> [SpecialToolsTasks.md](SpecialToolsTasks.md).
+
 _From a talk about a house cleaner's clients:_ a one-person service business
 (house cleaner, tutor, dog walker) keeps its **clients, schedule, visit timers
 and money owed in MoneyWeb** ("Clients & Work", jedelfraisse/moneyweb#121,
@@ -507,6 +516,17 @@ deletion (md/DataRights.md).
 
 - **Contacts:** the people we talk to (name, role, email, phone), separate from
   the group's public contact in its Info.
+- **Proposals** (asked 2026-12-22): one or more per Organization on its
+  Outreach tab, replacing the private files in `md/proposals/` (kept out of
+  git, since prices like a founding rate are never advertised). Each has the
+  offer (what's included, monthly price, how long the price holds, domain
+  option), the proposal text (Markdown, like pages), a **status** (Draft,
+  Sent, Accepted, Declined) with dates, and earlier versions kept. A
+  **private link** lets the recipient read it on their phone, print it, and
+  press **Accept**; accepting moves the stage to Setting up. Prices and terms
+  live only in the database, seen only by Global Admin and that link.
+  A **template per Organization Type** (PTA: free website; Auto repair shop:
+  website plus Shop Queue) starts each one filled in.
 - **A notes log** of dated entries recording who wrote each, instead of one text
   box; later, logging emails sent from Central Portal automatically.
 - **Owner** per group, when more than one person does outreach.

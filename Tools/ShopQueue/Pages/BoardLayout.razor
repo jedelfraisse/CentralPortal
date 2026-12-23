@@ -1,0 +1,12 @@
+@inherits LayoutComponentBase
+@* A bare full-screen layout for the lobby TV: no site menu, no notice strip
+   (Tools/SignalHub/README.md, "Display pages get no site layout"). *@
+
+<div class="sq-board-shell">
+    @Body
+</div>
+
+<style>
+    html, body { margin: 0; background: #0b1320; }
+    .sq-board-shell { min-height: 100vh; background: #0b1320; color: #f5f7fa; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+</style>

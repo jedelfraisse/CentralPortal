@@ -14,7 +14,7 @@ lawyer review this before launch, especially the parts on which laws apply.
   understand it, it applies to businesses handling the data of 100,000+ Virginia
   residents a year, or 25,000+ when over half their revenue comes from selling
   data. Nonprofits are exempt. Central Portal may well be outside it today
-  (small, no data sales, possibly a nonprofit later), but we'll follow its rules
+  (small, no data sales), but we'll follow its rules
   anyway: they're reasonable, and growth or a change in setup could bring us in.
   Rights: **access, correct, delete, get a portable copy, and opt out** of
   targeted advertising, data sales and profiling. Answer within **45 days**.
@@ -123,14 +123,16 @@ here**, and gets included in export and delete (see "Rules for new features").
 
 - ~~Privacy notice page~~: done, `/privacy` (Privacy/Index.razor). Keep it in
   step with the table above. It names the operator (Jonathan Delfraisse, as an
-  individual until Central Portal becomes a nonprofit), the contact
+  individual; it hosts community groups, nonprofits and small businesses, so it
+  no longer says it will become a nonprofit, 2026-12-22), the contact
   (support@centralportal.org) and who handles data for us (MochaHost: hosting,
   database, email). Pages load nothing from other companies (the font is
   served from wwwroot/fonts); keep it that way, or add the service there.
 - **Database backup plan**: how often, where (not only on MochaHost), how long
   kept, and a tested restore. Then state the period on `/privacy`.
 - Terms of use page (`/terms`): what groups may post, who owns content, removal
-  of abuse, "free today, with notice before any change". Lawyer review.
+  of abuse, "free for nonprofits and volunteer groups, with notice before any change;
+  businesses pay a monthly price" (/pricing). Lawyer review.
 - Organization export and the guarded delete flow (above).
 - Person export and delete.
 - Retention clean-up job (sign-in history).

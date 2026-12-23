@@ -47,6 +47,21 @@ public class ToolsTests : IDisposable
 		public void RegisterServices(IServiceCollection services) { }
 	}
 
+	// A tool with buttons for visitors, like Shop Queue's Check in.
+	private sealed class CounterManifest : IToolManifest
+	{
+		public string ToolName => "Counter";
+		public string DisplayName => "Counter";
+		public string Version => "1.0";
+		public ToolScope Scope => ToolScope.Organization;
+		public string Category => "Shop";
+		public string? IconClass => null;
+		public IReadOnlyList<ToolPermissionKey> Permissions => [];
+		public IReadOnlyList<ToolVisitorAction> VisitorActions =>
+			[new("Status", "/counter/status"), new("Check in", "/counter/checkin", Primary: true)];
+		public void RegisterServices(IServiceCollection services) { }
+	}
+
 	private static ToolRegistry Registry(params IToolManifest[] extra) =>
 		new(extra.Prepend(new EventHubManifest()));
 
@@ -123,6 +138,26 @@ public class ToolsTests : IDisposable
 		// Turning off keeps the rows.
 		using var db = _db.CreateContext();
 		Assert.Equal(2, db.OrganizationTools.Count(t => t.OrganizationId == hosted));
+	}
+
+	// A storefront's buttons come only from the tools the group has on,
+	// the main one first.
+	[Fact]
+	public async Task Visitor_buttons_come_from_the_tools_that_are_on()
+	{
+		var service = new OrganizationToolService(_db.Factory, Registry(new CounterManifest()));
+		var site = _db.AddSite("Car Shop");
+		var shop = _db.OrganizationFor(site.Id);
+
+		Assert.Empty(await service.VisitorActionsForSiteAsync(site.Id));
+		Assert.Empty(await service.VisitorActionsForSiteAsync(Guid.NewGuid()));
+
+		Assert.Null(await service.SetEnabledAsync(shop, "Counter", true));
+		var actions = await service.VisitorActionsForSiteAsync(site.Id);
+		Assert.Equal(["Check in", "Status"], actions.Select(a => a.Label));
+
+		Assert.Null(await service.SetEnabledAsync(shop, "Counter", false));
+		Assert.Empty(await service.VisitorActionsForSiteAsync(site.Id));
 	}
 
 	// The Website is part of Central Portal: in every registry, never a

@@ -21,6 +21,7 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 		Services.AddSingleton(_db.Factory);
 		Services.AddSingleton<OrganizationService>();
 		Services.AddSingleton<ProfileService>();
+		Services.AddSingleton<DashboardService>();
 		var registry = SiteEngine.Tools.ToolRegistry.FromHostAssembly(typeof(ToolAccess).Assembly);
 		Services.AddSingleton(registry);
 		_toolListings = new ToolListingService(_db.Factory, registry);
@@ -240,5 +241,51 @@ public class PortalHomeTests : Bunit.TestContext, IDisposable
 
 		Assert.True(cut.FindAll(".soon").Count >= 6);
 		Assert.Contains("Examples only", cut.Markup);
+	}
+
+	// ---- Businesses (md/GroupsAndBusinesses.md section 4) --------------------
+
+	private void BusinessType(string status, bool shown = true)
+	{
+		var shop = _db.AddOrganizationType("Auto repair shop", "Shop");
+		using var db = _db.CreateContext();
+		var type = db.OrganizationTypes.Find(shop.TypeId)!;
+		type.Kind = OrganizationKind.Business;
+		type.Status = status;
+		type.IsVisible = shown;
+		db.SaveChanges();
+	}
+
+	[Theory]
+	[InlineData(ReleaseStatus.Concept, true)]
+	[InlineData(ReleaseStatus.InDevelopment, true)]
+	[InlineData(ReleaseStatus.Available, false)]
+	public void Businesses_stay_off_the_front_page_until_one_is_ready(string status, bool shown)
+	{
+		_db.AddOrganizationType("PTA");
+		BusinessType(status, shown);
+
+		var cut = RenderComponent<PortalHome>();
+
+		Assert.Contains("Where your community", cut.Markup);
+		Assert.DoesNotContain("Local businesses", cut.Markup);
+		Assert.Empty(cut.FindAll(".chips-business"));
+	}
+
+	[Fact]
+	public void A_ready_business_type_brings_the_business_wording()
+	{
+		_db.AddOrganizationType("PTA");
+		BusinessType(ReleaseStatus.Preview);
+
+		var cut = RenderComponent<PortalHome>();
+
+		Assert.Contains("and local businesses.", cut.Markup);
+		Assert.Contains("Find a group or business", cut.Markup);
+		Assert.Contains("Local businesses", cut.Markup);
+		Assert.Contains("Free.", cut.Markup);
+		// The kinds of group come from the shown types, businesses in their own row.
+		Assert.Contains("PTA", cut.Find(".chips:not(.chips-business)").TextContent);
+		Assert.Contains("Auto repair shop", cut.Find(".chips-business").TextContent);
 	}
 }

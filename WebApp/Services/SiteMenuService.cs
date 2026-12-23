@@ -170,23 +170,35 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 			.FirstOrDefaultAsync(p => p.Id == id && p.SiteId == siteId, ct);
 	}
 
-	// A site with no menu yet gets the default one. One made before the home
-	// page's boxes gets that section.
+	// A site with no menu yet gets its type's starter menu (TypeSiteSection),
+	// or the built-in one for its kind. One made before the home page's boxes
+	// gets that section.
 	public static async Task EnsureAsync(AppDbContext db, Guid siteId, CancellationToken ct = default)
 	{
 		var kinds = await db.SiteSections.Where(s => s.SiteId == siteId).Select(s => s.Kind).ToListAsync(ct);
 		if (kinds.Contains(SectionKind.Home))
 			return;
 		var slugs = await db.SiteSections.Where(s => s.SiteId == siteId).Select(s => s.Slug).ToListAsync(ct);
+		var type = await db.Organizations.Where(o => o.SiteId == siteId)
+			.Select(o => new { o.OrganizationTypeId, o.OrganizationType.Kind, o.OrganizationType.MemberName, o.OrganizationType.MemberPluralName })
+			.FirstOrDefaultAsync(ct);
+		// The members-only section is called what this type calls its members
+		// ("Customers"); a type that names none keeps its starter's title.
+		var membersTitle = type is null || (string.IsNullOrWhiteSpace(type.MemberName) && string.IsNullOrWhiteSpace(type.MemberPluralName))
+			? null
+			: TerminologyService.MembersWord(type.MemberName, type.MemberPluralName);
+		var starter = await StarterAsync(db, type?.OrganizationTypeId, type?.Kind ?? OrganizationKind.CommunityGroup, ct);
 		var order = 10;
-		foreach (var premade in SiteSection.Defaults.Where(p => kinds.Count == 0 || p.Kind == SectionKind.Home))
+		foreach (var premade in starter.Where(p => kinds.Count == 0 || p.Kind == SectionKind.Home))
 		{
 			db.SiteSections.Add(new SiteSection
 			{
-				SiteId = siteId, Kind = premade.Kind, Key = premade.Key, Title = premade.Title,
+				SiteId = siteId, Kind = premade.Kind, Key = premade.Key,
+				Title = premade.Kind == SectionKind.Members ? membersTitle ?? premade.Title : premade.Title,
 				Slug = Unique(premade.Slug, slugs.Contains), Intro = premade.Intro, SortOrder = order,
 				ShowInMenu = premade.Kind != SectionKind.Home,
 			});
+			slugs.Add(premade.Slug);
 			order += 10;
 		}
 		try
@@ -198,6 +210,27 @@ public class SiteMenuService(IDbContextFactory<AppDbContext> dbFactory, SiteAddr
 			// Two first visits at once: the other one made it.
 			db.ChangeTracker.Clear();
 		}
+	}
+
+	// The menu a new site of this type starts with: the type's own starter
+	// sections in order, or the built-in one for its kind. Every site always
+	// gets a Members section and the home page's boxes, even when a type's
+	// starter leaves them out.
+	public static async Task<IReadOnlyList<SiteSection.Premade>> StarterAsync(
+		AppDbContext db, int? typeId, OrganizationKind kind, CancellationToken ct = default)
+	{
+		var own = typeId is null ? [] : await db.TypeSiteSections.AsNoTracking()
+			.Where(s => s.OrganizationTypeId == typeId)
+			.OrderBy(s => s.SortOrder).ThenBy(s => s.Title)
+			.ToListAsync(ct);
+		if (own.Count == 0)
+			return SiteSection.StarterFor(kind);
+		var menu = own.Select(s => new SiteSection.Premade(s.Key, s.Title, s.Slug, s.Kind, s.Intro)).ToList();
+		var builtIn = SiteSection.StarterFor(kind);
+		foreach (var required in new[] { SectionKind.Members, SectionKind.Home })
+			if (!menu.Any(p => p.Kind == required))
+				menu.Add(builtIn.First(p => p.Kind == required));
+		return menu;
 	}
 
 	// ------------------------------------------------------------------

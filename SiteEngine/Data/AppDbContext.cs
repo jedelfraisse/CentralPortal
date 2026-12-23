@@ -47,6 +47,10 @@ public DbSet<SitePage> SitePages => Set<SitePage>();
 	public DbSet<Picture> Pictures => Set<Picture>();
 	public DbSet<PictureLimit> PictureLimits => Set<PictureLimit>();
 	public DbSet<TypeHomeBox> TypeHomeBoxes => Set<TypeHomeBox>();
+	public DbSet<TypeSiteSection> TypeSiteSections => Set<TypeSiteSection>();
+	public DbSet<Theme> Themes => Set<Theme>();
+	public DbSet<ThemeVersion> ThemeVersions => Set<ThemeVersion>();
+	public DbSet<ThemeFile> ThemeFiles => Set<ThemeFile>();
 public DbSet<SignInHandoff> SignInHandoffs => Set<SignInHandoff>();
 public DbSet<OrganizationTool> OrganizationTools => Set<OrganizationTool>();
 public DbSet<ToolListing> ToolListings => Set<ToolListing>();
@@ -153,6 +157,10 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 		modelBuilder.Entity<OrganizationType>(entity =>
 		{
 			entity.Property(x => x.MemberIdentifierLabel).HasMaxLength(100);
+			entity.Property(x => x.MemberName).HasMaxLength(100);
+			entity.Property(x => x.DefaultLayout).HasMaxLength(40);
+			entity.Property(x => x.DefaultThemeKey).HasMaxLength(60);
+			entity.Property(x => x.MemberPluralName).HasMaxLength(100);
 			entity.ToTable("OrganizationTypes");
 			entity.HasKey(x => x.Id);
 
@@ -185,10 +193,12 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.PartnerLogoUrl).HasMaxLength(512);
 			entity.Property(x => x.DistrictLogoUrl).HasMaxLength(512);
 			entity.Property(x => x.SchoolCrestUrl).HasMaxLength(512);
-			entity.Property(x => x.HeaderText).HasMaxLength(1024).IsRequired();
 			entity.Property(x => x.HeaderName).HasMaxLength(100);
 			entity.Property(x => x.MenuTextColor).HasMaxLength(7);
 
+			entity.Property(x => x.Layout).HasMaxLength(40);
+			entity.Property(x => x.ThemeKey).HasMaxLength(60);
+			entity.Property(x => x.LayoutOptionsJson).HasMaxLength(2000);
 			entity.Property(x => x.PrimaryColor).HasMaxLength(32);
 			entity.Property(x => x.AccentColor).HasMaxLength(32);
 			entity.Property(x => x.TopBarColor).HasMaxLength(32);
@@ -197,8 +207,6 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.FooterColor3).HasMaxLength(32);
 			entity.Property(x => x.FooterColor4).HasMaxLength(32);
 
-			entity.Property(x => x.MenuBackgroundImageUrl).HasMaxLength(512);
-			entity.Property(x => x.PageBackgroundImageUrl).HasMaxLength(512);
 
 			entity.Property(x => x.ExternalUrl).HasMaxLength(512);
 
@@ -571,6 +579,57 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.HasOne(x => x.Site)
 				.WithMany()
 				.HasForeignKey(x => x.SiteId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
+
+		// Themes (md/GroupsAndBusinesses.md section 3): imported zips, each
+		// import a version with its files.
+		modelBuilder.Entity<Theme>(entity =>
+		{
+			entity.ToTable("Themes");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Key).HasMaxLength(60).IsRequired();
+			entity.HasIndex(x => x.Key).IsUnique();
+			entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Description).HasMaxLength(500);
+			entity.Property(x => x.Layout).HasMaxLength(40).IsRequired();
+			entity.Property(x => x.Suits).HasMaxLength(500).IsRequired();
+			entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
+		});
+		modelBuilder.Entity<ThemeVersion>(entity =>
+		{
+			entity.ToTable("ThemeVersions");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.ContentHash).HasMaxLength(64).IsRequired();
+			entity.HasIndex(x => new { x.ThemeId, x.Number }).IsUnique();
+			entity.HasOne(x => x.Theme).WithMany(t => t.Versions).HasForeignKey(x => x.ThemeId).OnDelete(DeleteBehavior.Cascade);
+		});
+		modelBuilder.Entity<ThemeFile>(entity =>
+		{
+			entity.ToTable("ThemeFiles");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Path).HasMaxLength(200).IsRequired();
+			entity.Property(x => x.ContentType).HasMaxLength(60).IsRequired();
+			entity.HasIndex(x => new { x.ThemeVersionId, x.Path }).IsUnique();
+			entity.HasOne(x => x.ThemeVersion).WithMany(v => v.Files).HasForeignKey(x => x.ThemeVersionId).OnDelete(DeleteBehavior.Cascade);
+		});
+
+		modelBuilder.Entity<TypeSiteSection>(entity =>
+		{
+			entity.ToTable("TypeSiteSections");
+			entity.HasKey(x => x.Id);
+
+			entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Title).HasMaxLength(40).IsRequired();
+			entity.Property(x => x.Slug).HasMaxLength(100).IsRequired();
+			entity.Property(x => x.Intro).HasMaxLength(1000);
+			entity.Property(x => x.Kind).HasConversion<int>();
+			entity.HasIndex(x => new { x.OrganizationTypeId, x.Key }).IsUnique();
+
+			// Only a starter: it goes with its type.
+			entity.HasOne(x => x.OrganizationType)
+				.WithMany()
+				.HasForeignKey(x => x.OrganizationTypeId)
 				.OnDelete(DeleteBehavior.Cascade);
 		});
 

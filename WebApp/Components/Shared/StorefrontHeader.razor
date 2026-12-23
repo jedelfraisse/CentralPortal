@@ -1,0 +1,49 @@
+@* Purpose: the top of a Storefront site (SiteLayouts.Storefront), answering
+   "whose shop is this, and how do I check in or call?" in one glance: the
+   shop's logo and name on the left, its phone and main button (a tool's
+   primary visitor action, like Shop Queue's "Check in") on the right.
+   The menu follows underneath, as on every site. *@
+@using SiteEngine.Entities
+@using SiteEngine.Tools
+
+<header class="storefront-head" role="banner">
+    <div class="storefront-inner">
+        <a class="storefront-brand" href="/">
+            @if (LogoUrl is { } logo)
+            {
+                <img class="storefront-logo" src="@logo" alt="" />
+            }
+            <span class="storefront-name">@(Site.HeaderName ?? Site.SiteName)</span>
+        </a>
+        <div class="storefront-actions">
+            @if (!string.IsNullOrWhiteSpace(Phone))
+            {
+                <a class="storefront-phone" href="tel:@Phone"><i class="fa-solid fa-phone me-1" aria-hidden="true"></i>@Phone</a>
+            }
+            @if (Action is { } action)
+            {
+                <a class="storefront-cta" href="@action.Href">
+                    @if (action.IconClass is { } icon)
+                    {
+                        <i class="@icon me-2" aria-hidden="true"></i>
+                    }
+                    @action.Label
+                </a>
+            }
+        </div>
+    </div>
+</header>
+
+@code {
+    [Parameter, EditorRequired] public Site Site { get; set; } = null!;
+    [Parameter] public string? Phone { get; set; }
+
+    // The first primary visitor action of a tool that's on; null shows none.
+    [Parameter] public ToolVisitorAction? Action { get; set; }
+
+    // The group's own logo: the uploaded one, else a generated one (PTAs only).
+    private string? LogoUrl =>
+        !string.IsNullOrWhiteSpace(Site.PTALogoVariantUrl) ? Site.PTALogoVariantUrl
+        : !string.IsNullOrWhiteSpace(Site.LogoUrl) ? Site.LogoUrl
+        : null;
+}

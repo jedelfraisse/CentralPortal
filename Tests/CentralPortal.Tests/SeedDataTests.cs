@@ -11,7 +11,7 @@ public class SeedDataTests : IDisposable
 
 	public void Dispose() => _db.Dispose();
 
-	private void AddPortal(string name, string headerText)
+	private void AddPortal(string name)
 	{
 		using var db = _db.CreateContext();
 		db.Sites.Add(new Site
@@ -19,7 +19,6 @@ public class SeedDataTests : IDisposable
 			Id = SeedData.DefaultPortalSiteId,
 			SiteType = SiteType.Portal,
 			SiteName = name,
-			HeaderText = headerText,
 		});
 		db.SaveChanges();
 	}
@@ -40,23 +39,21 @@ public class SeedDataTests : IDisposable
 	[Fact]
 	public void Old_PTA_Portal_defaults_are_renamed_to_Central_Portal()
 	{
-		AddPortal("PTA Portal", "Welcome to the PTA Portal.");
+		AddPortal("PTA Portal");
 
 		RunRename();
 
 		Assert.Equal("Central Portal", Portal().SiteName);
-		Assert.Equal("Welcome to Central Portal.", Portal().HeaderText);
 	}
 
 	[Fact]
 	public void A_name_chosen_by_an_admin_is_never_overwritten()
 	{
-		AddPortal("Hampton Roads Community Hub", "Hello neighbors!");
+		AddPortal("Hampton Roads Community Hub");
 
 		RunRename();
 
 		Assert.Equal("Hampton Roads Community Hub", Portal().SiteName);
-		Assert.Equal("Hello neighbors!", Portal().HeaderText);
 	}
 
 	[Fact]

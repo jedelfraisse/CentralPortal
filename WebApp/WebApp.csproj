@@ -14,6 +14,7 @@
        assembly for each, so ToolRegistry knows which assemblies to load. -->
   <ItemGroup>
     <ProjectReference Include="..\Tools\EventHub\EventHub.csproj" Tool="true" />
+    <ProjectReference Include="..\Tools\ShopQueue\ShopQueue.csproj" Tool="true" />
   </ItemGroup>
 
   <!-- Starting text for Global Admin → Tools, used once when the table is empty. -->

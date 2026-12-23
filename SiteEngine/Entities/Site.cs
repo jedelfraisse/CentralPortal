@@ -81,7 +81,16 @@ public class Site
 	// the nearest ancestor site's DistrictLogoUrl when unset.
 	public string? SchoolCrestUrl { get; set; }
 
-	public string HeaderText { get; set; } = string.Empty;
+	// The page structure (SiteLayouts): "Community" or "Storefront". Null
+	// uses Community.
+	public string? Layout { get; set; }
+
+	// The theme (Theme.Key) styling that layout; null or a theme for another
+	// layout: the plain look. And the group's own layout options
+	// (LayoutOptions), as a JSON object of option key to value; null: the
+	// theme's. Site admin → Branding → Look.
+	public string? ThemeKey { get; set; }
+	public string? LayoutOptionsJson { get; set; }
 
 	// Color theme. Nullable — an unset value falls through to the nearest
 	// ancestor site that sets it, then to a global default. See
@@ -98,11 +107,6 @@ public class Site
 	// "#FFFFFF", or "#000000" for a bright main color white doesn't read
 	// well on (SiteColors). Inherited with the colors; unset is white.
 	public string? MenuTextColor { get; set; }
-
-	// Background images. Nullable, same inheritance chain as the theme
-	// colors above but with no global default — unset means no image.
-	public string? MenuBackgroundImageUrl { get; set; }
-	public string? PageBackgroundImageUrl { get; set; }
 
 	public string GiveBacksURL { get; set; } = string.Empty;
 	public string FaceBookURL { get; set; } = string.Empty;

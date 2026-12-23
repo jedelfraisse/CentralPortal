@@ -5,13 +5,14 @@
    SectionOutlet), not where the page puts it, so nothing sits between the
    two. Optional back link, eyebrow, Leading (a badge beside the title),
    ChildContent for buttons on the right, beside the
+   (CssClass and ImageUrl: a layout option's hero, e.g. a photo behind it)
    signed-in box the layout puts there, and a Subtitle on its own
    full-width row under them. Styles:
    wwwroot/portal-pages.css, "Title band". *@
 @using Microsoft.AspNetCore.Components.Sections
 
 <SectionContent SectionName="@SectionName">
-    <section class="cp-band">
+    <section class="cp-band @CssClass" style="@(ImageUrl is null ? null : $"--band-image:url('{ImageUrl}')")">
         <div class="cp-band-inner container">
             <div class="cp-band-text @(Leading is null ? null : "cp-band-identity")">
                 @Leading
@@ -63,4 +64,9 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string? BackHref { get; set; }
     [Parameter] public string BackText { get; set; } = "Back";
+
+    // A layout option's extra classes (a Storefront's "sf-hero-photo-behind
+    // sf-hero-tall") and the picture those heroes show (a theme's heroImage).
+    [Parameter] public string? CssClass { get; set; }
+    [Parameter] public string? ImageUrl { get; set; }
 }

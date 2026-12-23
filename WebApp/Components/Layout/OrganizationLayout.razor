@@ -14,10 +14,21 @@
 @inject SiteContext SiteContext
 @inject SiteAdminService SiteAdminService
 @inject SiteMenuService Menu
+@inject OrganizationToolService OrganizationTools
+@inject FastInfoService FastInfo
+@inject ThemeService Themes
 @implements IDisposable
 
 @code {
     private Site? Site => SiteContext.CurrentSite;
+
+    private bool IsStorefront => SiteLayouts.Resolve(Site?.Layout) == SiteLayouts.Storefront;
+    private List<SiteEngine.Tools.ToolVisitorAction> _visitorActions = [];
+    private string? _phone;
+    private string? _hours;
+
+    // The site's layout, theme and options (Site admin → Branding → Look).
+    private SiteLook? _look;
 
     // One menu entry, with its pages as a sub-menu.
     public sealed record MenuItem(string Href, string Text, IReadOnlyList<(string Href, string Text)> Children);
@@ -122,6 +133,19 @@
         await RefreshQuickLinksAsync(Site);
         _sections = Site is null || Site.SiteType == SiteType.Portal ? [] : await Menu.GetMenuAsync(Site.Id, IsMember);
 
+        _look = Site is null || Site.SiteType == SiteType.Portal ? null
+            : SiteLook.For(Site, await Themes.GetActiveAsync(Site.ThemeKey, Site.Layout));
+
+        // A Storefront site's header shows the phone and the main button, and
+        // can show the hours in a bar under it.
+        if (Site is not null && IsStorefront)
+        {
+            _visitorActions = await OrganizationTools.VisitorActionsForSiteAsync(Site.Id);
+            var info = Terms is null ? null : await FastInfo.GetGeneralInfoAsync(Terms.OrganizationId);
+            _phone = info?.Phone;
+            _hours = info?.MeetingInfo?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+        }
+
         // One-time lazy fallback for a site that has never had its PTA-style
         // logo generated — see SiteAdminService.EnsureGeneratedLogoAsync.
         if (Site is not null && string.IsNullOrWhiteSpace(Site.LogoUrl))
@@ -141,7 +165,11 @@ else
 {
 @* The banner sits inside the shell so the whole page, banner included,
    fits the window and the footer reaches its bottom edge on short pages. *@
-<div class="layout-shell local-shell" style="@ThemeStyle(Site)">
+@if (_look?.Theme is { HasCss: true } theme)
+{
+    <HeadContent><link rel="stylesheet" href="@theme.CssHref" /></HeadContent>
+}
+<div class="layout-shell local-shell @_look?.CssClasses" style="@ThemeStyle(Site, _look?.Theme?.Manifest)">
     <a class="unit-skip-link" href="#main-content">Skip to content</a>
     @if (IsPreview && Site is not null)
     {
@@ -150,7 +178,12 @@ else
     <div class="theme-topbar"></div>
 
 
-    @if (Site is not null)
+    @if (Site is not null && IsStorefront)
+    {
+        <StorefrontHeader Site="Site" Phone="@_phone"
+                          Action="@(_look?.Is(LayoutOptions.MainButton, "hero") == true ? null : _visitorActions.FirstOrDefault(a => a.Primary))" />
+    }
+    else if (Site is not null)
     {
         <Masthead Site="Site" />
     }
@@ -187,6 +220,11 @@ else
         </div>
     </nav>
 
+    @if (IsStorefront && _look?.Is(LayoutOptions.StatusBar, "hours") == true && !string.IsNullOrWhiteSpace(_hours))
+    {
+        <div class="storefront-status"><i class="fa-regular fa-clock me-2" aria-hidden="true"></i>@_hours</div>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Site?.BannerUrl))
     {
         <img class="banner-image" src="@Site.BannerUrl" alt="" />
@@ -212,7 +250,9 @@ else
         }
         else
         {
-            @Body
+            <CascadingValue Value="_look" IsFixed="false">
+                @Body
+            </CascadingValue>
         }
     </main>
 
@@ -252,7 +292,7 @@ else
             <div class="unit-footer-small">
                 <a href="/privacy">Central Portal privacy</a> &middot;
                 <a href="/young-members">How Central Portal protects young members</a> &middot;
-                <span>Hosted free by Central Portal</span>
+                <span>@(Terms?.Kind == OrganizationKind.Business ? "Hosted by Central Portal" : "Hosted free by Central Portal")</span>
             </div>
         </footer>
 

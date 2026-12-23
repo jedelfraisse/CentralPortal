@@ -13,7 +13,8 @@ public record TypeTerminology(
 	int OrganizationTypeId,
 	IdentifierRequirement IdentifierRequirement, string? TypeIdentifierLabel,
 	IdentifierRequirement MemberIdentifierRequirement, string? MemberIdentifierLabel,
-	IReadOnlyList<LevelTerms> Levels)
+	IReadOnlyList<LevelTerms> Levels,
+	string? MemberName = null, string? MemberPluralName = null)
 {
 	// What an organization's ID is called at a given level ("PTA ID", "Troop Number").
 	public string IdentifierLabelFor(Guid levelId) =>
@@ -26,7 +27,9 @@ public record TypeTerminology(
 // and on its home page, at any level.
 public record SiteTerms(
 	string LevelName, string? IdentifierLabel, string? IdentifierValue, string? ChildLevelPlural,
-	Guid OrganizationId = default, int ChildCount = 0, string? TypeName = null)
+	Guid OrganizationId = default, int ChildCount = 0, string? TypeName = null,
+	string MemberName = "Member", string MembersName = "Members",
+	OrganizationKind Kind = OrganizationKind.CommunityGroup, int OrganizationTypeId = 0)
 {
 	public bool HasChildren => ChildCount > 0;
 
@@ -51,12 +54,15 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 			return plural.Trim();
 		if (string.IsNullOrEmpty(name))
 			return name;
-		if (name.EndsWith('y') && name.Length > 1 && !"aeiou".Contains(char.ToLowerInvariant(name[^2])))
-			return name[..^1] + "ies";
-		if (name.EndsWith('s') || name.EndsWith('x') || name.EndsWith("ch") || name.EndsWith("sh"))
-			return name + "es";
-		return name + "s";
+		return SiteEngine.Entities.OrganizationType.PluralOf(name);
 	}
+
+	// What a member is called, singular and plural ("Customer", "Customers").
+	public static string MemberWord(string? memberName) =>
+		new SiteEngine.Entities.OrganizationType { MemberName = memberName }.MemberWord;
+
+	public static string MembersWord(string? memberName, string? memberPluralName) =>
+		new SiteEngine.Entities.OrganizationType { MemberName = memberName, MemberPluralName = memberPluralName }.MembersWord;
 
 	public static string IdentifierLabel(string? levelLabel, string? typeLabel) =>
 		!string.IsNullOrWhiteSpace(levelLabel) ? levelLabel.Trim()
@@ -77,14 +83,16 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 			.ToListAsync(cancellationToken);
 
 		return new TypeTerminology(type.Id, type.IdentifierRequirement, type.IdentifierLabel,
-			type.MemberIdentifierRequirement, type.MemberIdentifierLabel, levels);
+			type.MemberIdentifierRequirement, type.MemberIdentifierLabel, levels,
+			type.MemberName, type.MemberPluralName);
 	}
 
 	// Saves the plural names and ID labels per level, and the member ID setting.
 	// Level names themselves are edited on the Levels tab.
 	public async Task<OrgOpResult> SaveAsync(TypeTerminology terms, CancellationToken cancellationToken = default)
 	{
-		var labels = terms.Levels.SelectMany(l => new[] { l.PluralName, l.IdentifierLabel }).Append(terms.MemberIdentifierLabel);
+		var labels = terms.Levels.SelectMany(l => new[] { l.PluralName, l.IdentifierLabel })
+			.Append(terms.MemberIdentifierLabel).Append(terms.MemberName).Append(terms.MemberPluralName);
 		if (labels.Any(l => (l?.Trim().Length ?? 0) > MaxLabelLength))
 			return new(false, $"Names can be at most {MaxLabelLength} characters.");
 
@@ -95,6 +103,11 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 
 		type.MemberIdentifierRequirement = terms.MemberIdentifierRequirement;
 		type.MemberIdentifierLabel = Clean(terms.MemberIdentifierLabel);
+		// "Member" and its automatic plural are the defaults: don't store them.
+		var memberName = Clean(terms.MemberName);
+		type.MemberName = memberName == "Member" ? null : memberName;
+		var memberPlural = Clean(terms.MemberPluralName);
+		type.MemberPluralName = memberPlural is not null && memberPlural == Plural(memberName ?? "Member", null) ? null : memberPlural;
 
 		var levels = await db.OrganizationLevels
 			.Where(l => l.OrganizationTypeId == terms.OrganizationTypeId)
@@ -134,6 +147,9 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 				TypeIdLabel = o.OrganizationType.IdentifierLabel,
 				o.OrganizationType.IdentifierRequirement,
 				TypeName = o.OrganizationType.Name,
+				o.OrganizationType.MemberName,
+				o.OrganizationType.MemberPluralName,
+				o.OrganizationType.Kind,
 			})
 			.FirstOrDefaultAsync(cancellationToken);
 		if (org is null)
@@ -160,7 +176,8 @@ public class TerminologyService(IDbContextFactory<AppDbContext> dbFactory)
 			usesId ? IdentifierLabel(org.LevelIdLabel, org.TypeIdLabel) : null,
 			usesId ? org.IdentifierValue : null,
 			child is null ? null : Plural(child.Name, child.PluralName),
-			org.Id, childCount, org.TypeName);
+			org.Id, childCount, org.TypeName,
+			MemberWord(org.MemberName), MembersWord(org.MemberName, org.MemberPluralName), org.Kind, org.OrganizationTypeId);
 	}
 
 	// The level name each site's community uses ("School", "Troop"), for
