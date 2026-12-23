@@ -48,6 +48,12 @@ public static class SmtpMailSender
 		string subject, string body, CancellationToken cancellationToken = default,
 		string? htmlBody = null)
 	{
+		// Always log in to the mail server before sending (same rule in
+		// delfraisseapp and MoneyWeb). Unauthenticated sends get rejected or
+		// flagged by the host, so a missing account is an error, not a skip.
+		if (string.IsNullOrWhiteSpace(username))
+			throw new InvalidOperationException("No SMTP account is set, and email is never sent without logging in. Set it in Global Admin → System → Email Server.");
+
 		var message = BuildMessage(fromAddress, replyToAddress, toAddresses, subject, body, htmlBody);
 
 		using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
@@ -58,8 +64,7 @@ public static class SmtpMailSender
 		var socketOptions = useSsl ? SecureSocketOptions.Auto : SecureSocketOptions.None;
 		await client.ConnectAsync(host, port, socketOptions, cancellationToken);
 
-		if (!string.IsNullOrEmpty(username))
-			await client.AuthenticateAsync(username, password, cancellationToken);
+		await client.AuthenticateAsync(username, password, cancellationToken);
 
 		await client.SendAsync(message, cancellationToken);
 		await client.DisconnectAsync(true, cancellationToken);
