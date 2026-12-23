@@ -23,7 +23,10 @@ public class PortalConfig
 	public const string DefaultSiteNoticeText =
 		"Central Portal is in early development. Anything entered here may be reset, so please don't add real member information yet.";
 
-	// Legacy SMTP fields (still used)
+	// Retired mail settings: the mail account now lives in MailSettings (the
+	// shared Delfraisse.Mail package). WebApp's PortalConfigMailImport copies
+	// these over once, then nothing reads them (the setup status falls back to
+	// them only before that first copy). Drop them in a later migration.
 	public string SmtpHost { get; set; } = string.Empty;
 	public int SmtpPort { get; set; } = 587;
 	public string SmtpFromAddress { get; set; } = string.Empty;
@@ -31,15 +34,9 @@ public class PortalConfig
 	public string SmtpPassword { get; set; } = string.Empty;
 	public bool UseSsl { get; set; } = true;
 
-	// Reply-To for outbound mail (login codes, admin test emails, etc). Optional —
-	// when blank, senders fall back to SmtpFromAddress.
 	public string SmtpReplyToAddress { get; set; } = string.Empty;
 
-	// Hidden /email-repair page (see md/EmailRepair.md): someone who knows the
-	// SMTP account's own password can re-save it when the stored one is wrong.
-	// Every failed attempt counts here; at EmailRepairMaxAttempts the page locks
-	// until someone resets EmailRepairFailedAttempts to 0 in SQL. There is
-	// deliberately no automatic unlock.
+	// Retired too (copied to MailSettings' Mail.Repair* values; md/EmailRepair.md).
 	public int EmailRepairFailedAttempts { get; set; }
 	public int EmailRepairMaxAttempts { get; set; } = 5;
 

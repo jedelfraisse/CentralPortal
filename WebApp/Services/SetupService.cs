@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.DataProtection;
+﻿using Delfraisse.Mail;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -22,8 +22,8 @@ public class SetupService
 	private readonly SetupConnectionStringProvider _connectionProvider;
 	private readonly ILogger<SetupService> _logger;
 	private readonly SetupStateService _setupState;
-	private readonly IDataProtector _protector;
-	private readonly SystemDiagnosticsState _diagnostics;
+	private readonly MailAccountStore _mailStore;
+	private readonly MailService _mail;
 
 
 	private static readonly Dictionary<string, string> _adminCodes = new();
@@ -36,8 +36,8 @@ public class SetupService
 		SetupConnectionStringProvider connectionProvider,
 		ILogger<SetupService> logger,
 		SetupStateService setupState,
-		IDataProtectionProvider provider,
-		SystemDiagnosticsState diagnostics)
+		MailAccountStore mailStore,
+		MailService mail)
 	{
 		_env = env;
 		_lifetime = lifetime;
@@ -46,9 +46,8 @@ public class SetupService
 		_connectionProvider = connectionProvider;
 		_logger = logger;
 		_setupState = setupState;
-		_diagnostics = diagnostics;
-
-		_protector = provider.CreateProtector("PortalConfig.SmtpPassword");
+		_mailStore = mailStore;
+		_mail = mail;
 	}
 
 
@@ -96,49 +95,39 @@ public class SetupService
 	// ------------------------------------------------------------
 	// 2. SMTP TEST
 	// ------------------------------------------------------------
+	// Logs in to the mail server with the settings typed in, without sending
+	// anything (the shared mail package never sends from Development, and a
+	// login is what has to work).
 	public async Task TestSmtpAsync(SetupSetupModel model)
 	{
-		await SmtpMailSender.SendAsync(
-			model.SmtpHost, model.SmtpPort, model.SmtpUseSsl, model.SmtpUsername, model.SmtpPassword,
-			model.SmtpFrom, replyToAddress: null, toAddresses: [model.SmtpFrom],
-			"PTA Setup: SMTP Test", "SMTP configuration is working.");
+		await MailSender.VerifyLoginAsync(new MailServer(
+			model.SmtpHost, model.SmtpPort, model.SmtpUseSsl, model.SmtpUsername, model.SmtpPassword));
 	}
 
 	// ------------------------------------------------------------
 	// 3. SEND ADMIN VERIFICATION CODE
 	// ------------------------------------------------------------
-	public async Task SendAdminVerificationCodeAsync(string adminEmail)
+	// Returns the code only in Development, where no email is sent, so the
+	// wizard can show it; otherwise null once it's sent. Throws when it isn't.
+	public async Task<string?> SendAdminVerificationCodeAsync(string adminEmail)
 	{
 		var code = new Random().Next(100000, 999999).ToString();
 		_adminCodes[adminEmail] = code;
 
-		var smtp = await LoadSmtpSettingsAsync();
+		var result = await _mail.SendAsync(new MailRequest(adminEmail,
+			"Central Portal setup: admin verification code", $"Your verification code is: {code}")
+		{
+			Purpose = MailPurpose.Notice,
+		});
 
-		await SmtpMailSender.SendAsync(
-			smtp.Host, smtp.Port, smtp.UseSsl, smtp.User, smtp.Password,
-			smtp.From, replyToAddress: null, toAddresses: [adminEmail],
-			"PTA Setup: Admin Verification Code", $"Your verification code is: {code}");
-	}
-
-	private async Task<(string Host, int Port, string User, string Password, string From, bool UseSsl)> LoadSmtpSettingsAsync()
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync();
-
-		var cfg = await db.PortalConfigs.FirstOrDefaultAsync(c => c.Id == SeedData.DefaultGlobalConfigId);
-
-		if (cfg == null)
-			throw new InvalidOperationException("PortalConfig not found. SMTP settings are not available.");
-
-		var password = _protector.Unprotect(cfg.SmtpPassword);
-
-		return (
-			Host: cfg.SmtpHost,
-			Port: cfg.SmtpPort,
-			User: cfg.SmtpUsername,
-			Password: password,
-			From: cfg.SmtpFromAddress,
-			UseSsl: cfg.UseSsl
-		);
+		return result.Outcome switch
+		{
+			MailSendOutcome.Sent => null,
+			MailSendOutcome.NotSentInDevelopment => code,
+			MailSendOutcome.InvalidAddress => throw new InvalidOperationException("That email address can't receive mail."),
+			MailSendOutcome.Paused => throw new InvalidOperationException($"Sending is paused until {result.Pause?.Until.ToLocalTime():t}: {result.Pause?.Reason}"),
+			_ => throw new InvalidOperationException(result.Error ?? $"The email wasn't sent ({result.Outcome})."),
+		};
 	}
 
 
@@ -269,23 +258,25 @@ public class SetupService
 				if (!string.IsNullOrWhiteSpace(model.PortalDomain))
 					cfg.PortalDomain = model.PortalDomain;
 
-				if (!string.IsNullOrWhiteSpace(model.SmtpHost))
-				{
-					cfg.SmtpHost = model.SmtpHost;
-					cfg.SmtpPort = model.SmtpPort;
-					cfg.SmtpFromAddress = model.SmtpFrom;
-					cfg.SmtpUsername = model.SmtpUsername;
-					cfg.UseSsl = model.SmtpUseSsl;
-
-					// Only overwrite the stored (encrypted) password when this
-					// step actually carried one — an empty password here means
-					// "not part of this step's model", not "clear it".
-					if (!string.IsNullOrEmpty(model.SmtpPassword))
-						cfg.SmtpPassword = _protector.Protect(model.SmtpPassword);
-				}
-
 				await db.SaveChangesAsync();
 			}
+		}
+
+		// The mail account goes to the shared mail package's MailSettings.
+		// The wizard has just logged in with it (TestSmtpAsync). An empty
+		// password means "not part of this step's model", not "clear it".
+		if (_connectionProvider.IsConfigured && !string.IsNullOrWhiteSpace(model.SmtpHost))
+		{
+			await _mailStore.ImportAsync(new MailAccount
+			{
+				Host = model.SmtpHost,
+				Port = model.SmtpPort,
+				UseSsl = model.SmtpUseSsl,
+				Username = model.SmtpUsername,
+				FromAddress = string.IsNullOrWhiteSpace(model.SmtpFrom) ? model.SmtpUsername : model.SmtpFrom,
+				FromName = PortalConfigMailImport.FromName,
+				ReplyTo = string.IsNullOrWhiteSpace(model.SmtpReplyTo) ? null : model.SmtpReplyTo,
+			}, string.IsNullOrEmpty(model.SmtpPassword) ? null : model.SmtpPassword);
 		}
 
 		// Refresh SetupStateService so SetupSetup.razor sees updated values
@@ -293,7 +284,8 @@ public class SetupService
 	}
 
 	// ------------------------------------------------------------
-	// 7. GLOBAL ADMIN — SYSTEM SETTINGS (Database Connection / Email Server)
+	// 7. GLOBAL ADMIN — SYSTEM SETTINGS (Database Connection)
+	// (The Email Server page uses the shared mail package's MailAccountEditor.)
 	// ------------------------------------------------------------
 	// Back the SuperAdmin-only pages under /globaladmin/system/database and
 	// /globaladmin/system/email. Deliberately NOT built on top of SaveStepAsync:
@@ -343,75 +335,6 @@ public class SetupService
 		root["ConnectionStrings"]!.AsObject()["DefaultConnection"] = cs;
 
 		File.WriteAllText(settingsPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-	}
-
-	public async Task<(bool Success, string? Error)> TestSmtpSettingsAsync(SetupSetupModel model)
-	{
-		try
-		{
-			await TestSmtpAsync(model);
-			return (true, null);
-		}
-		catch (Exception ex)
-		{
-			return (false, ex.Message);
-		}
-	}
-
-	// Updates only the SMTP fields on PortalConfig — PortalName/PortalDomain are
-	// left untouched, unlike SaveStepAsync's all-in-one write.
-	public async Task SaveSmtpSettingsAsync(SetupSetupModel model, bool passwordChanged)
-	{
-		await using var db = await _dbFactory.CreateDbContextAsync();
-
-		var cfg = await db.PortalConfigs.FirstOrDefaultAsync(c => c.Id == SeedData.DefaultGlobalConfigId)
-			?? throw new InvalidOperationException("PortalConfig not found.");
-
-		cfg.SmtpHost = model.SmtpHost;
-		cfg.SmtpPort = model.SmtpPort;
-		cfg.SmtpUsername = model.SmtpUsername;
-		cfg.SmtpFromAddress = model.SmtpFrom;
-		cfg.SmtpReplyToAddress = model.SmtpReplyTo;
-		cfg.UseSsl = model.SmtpUseSsl;
-
-		// The field is shown masked and left blank when unchanged — only overwrite
-		// the stored (encrypted) password when the admin actually typed a new one,
-		// so leaving it blank doesn't wipe out the working secret.
-		if (passwordChanged)
-			cfg.SmtpPassword = _protector.Protect(model.SmtpPassword);
-
-		await db.SaveChangesAsync();
-	}
-
-	// Sends a one-off test message using whatever SMTP settings are currently
-	// saved on PortalConfig (i.e. the last-saved settings, not unsaved form
-	// edits) to the logged-in admin's own address, and records the outcome on
-	// SystemDiagnosticsState for the "Last successful send" field.
-	public async Task<(bool Success, string? Error)> SendSystemTestEmailAsync(string toEmail)
-	{
-		try
-		{
-			await using var db = await _dbFactory.CreateDbContextAsync();
-			var cfg = await db.PortalConfigs.FirstOrDefaultAsync(c => c.Id == SeedData.DefaultGlobalConfigId)
-				?? throw new InvalidOperationException("PortalConfig not found.");
-
-			var password = _protector.Unprotect(cfg.SmtpPassword);
-
-			await SmtpMailSender.SendAsync(
-				cfg.SmtpHost, cfg.SmtpPort, cfg.UseSsl, cfg.SmtpUsername, password,
-				cfg.SmtpFromAddress, cfg.SmtpReplyToAddress, toAddresses: [toEmail],
-				"Global Admin: SMTP test email",
-				"This is a test message sent from Global Admin → System & Developer → System Settings → Email Server. " +
-					"If you received this, the saved SMTP configuration is working.");
-
-			_diagnostics.RecordEmailTest(succeeded: true);
-			return (true, null);
-		}
-		catch (Exception ex)
-		{
-			_diagnostics.RecordEmailTest(succeeded: false);
-			return (false, ex.Message);
-		}
 	}
 
 	// Backs the Global Settings page's own edit form — independent of

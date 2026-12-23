@@ -11,17 +11,11 @@ public sealed class SignInEmailLog(IDbContextFactory<AppDbContext> dbFactory, IL
 {
 	public const int Keep = 100;
 
-	public async Task RecordAsync(SignInEmailAttempt attempt, bool sendTried, CancellationToken cancellationToken = default)
+	public async Task RecordAsync(SignInEmailAttempt attempt, CancellationToken cancellationToken = default)
 	{
 		try
 		{
 			await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
-
-			if (sendTried && attempt.SmtpAccount is null)
-				attempt.SmtpAccount = await db.PortalConfigs
-					.Where(c => c.Id == SeedData.DefaultGlobalConfigId)
-					.Select(c => c.SmtpUsername)
-					.FirstOrDefaultAsync(cancellationToken);
 
 			attempt.Email = Truncate(attempt.Email, 256) ?? string.Empty;
 			attempt.IpAddress = Truncate(attempt.IpAddress, 64);
@@ -29,6 +23,7 @@ public sealed class SignInEmailLog(IDbContextFactory<AppDbContext> dbFactory, IL
 			attempt.Host = Truncate(attempt.Host, 255);
 			attempt.SmtpAccount = Truncate(attempt.SmtpAccount, 256);
 			attempt.Error = Truncate(attempt.Error, 2000);
+			attempt.MessageId = Truncate(attempt.MessageId, 255);
 
 			db.SignInEmailAttempts.Add(attempt);
 			await db.SaveChangesAsync(cancellationToken);
@@ -47,18 +42,9 @@ public sealed class SignInEmailLog(IDbContextFactory<AppDbContext> dbFactory, IL
 		}
 	}
 
-	// "Type: message" for the exception and its causes, which is where MailKit
-	// puts the server's reply (e.g. "535: Invalid Username or Password").
-	public static string Describe(Exception ex)
-	{
-		var parts = new List<string>();
-		for (var e = ex; e is not null && parts.Count < 4; e = e.InnerException)
-		{
-			var status = e is MailKit.Net.Smtp.SmtpCommandException sce ? $" [{(int)sce.StatusCode} {sce.ErrorCode}]" : "";
-			parts.Add($"{e.GetType().Name}{status}: {e.Message}");
-		}
-		return string.Join(" <- ", parts);
-	}
+	// "Type: message" for the exception and its causes, with the mail server's
+	// reply (e.g. "535: Invalid Username or Password").
+	public static string Describe(Exception ex) => Delfraisse.Mail.MailFailure.Describe(ex);
 
 	private static string? Truncate(string? s, int max) =>
 		s is null ? null : s.Length <= max ? s : s[..max];

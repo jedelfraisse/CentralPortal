@@ -8,6 +8,9 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     env:
       SITE_URL: https://centralportal.org
 
@@ -19,6 +22,11 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
+
+      # Delfraisse.* packages (SharedCode) are on the private GitHub Packages
+      # feed named in nuget.config; this job's token can read them.
+      - name: Log in to the Delfraisse package feed
+        run: dotnet nuget update source delfraisse --username ${{ github.actor }} --password ${{ secrets.GITHUB_TOKEN }} --store-password-in-clear-text --configfile nuget.config
 
       - name: Restore
         run: dotnet restore centralportal.slnx

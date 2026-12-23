@@ -10,6 +10,7 @@
 @using SiteEngine.Entities
 @using SiteEngine.Enums
 @using WebApp.Services
+@inject Delfraisse.Mail.MailAccountStore MailStore
 @inject DashboardService DashboardService
 @inject SetupService SetupService
 @inject SiteRoleResolver SiteRoleResolver
@@ -36,8 +37,8 @@ else
             <div class="config-grid">
                 <ConfigItem Label="Portal Name" Value="@Display(_config?.PortalName)" />
                 <ConfigItem Label="Portal Domain" Value="@Display(_config?.PortalDomain)" />
-                <ConfigItem Label="SMTP Host" Value="@Display(_config is null ? null : $"{_config.SmtpHost}:{_config.SmtpPort}")" />
-                <ConfigItem Label="SMTP From" Value="@Display(_config?.SmtpFromAddress)" />
+                <ConfigItem Label="SMTP Host" Value="@Display(_mail is null ? null : $"{_mail.Host}:{_mail.Port}")" />
+                <ConfigItem Label="SMTP From" Value="@Display(_mail?.FromAddress)" />
             </div>
             <p class="text-muted small mt-3 mb-0">SMTP settings are edited on the <a href="/globaladmin/system/email">Email Server</a> page.</p>
         </div>
@@ -124,6 +125,7 @@ else
     private string? _saveError;
 
     private PortalConfig? _config;
+    private Delfraisse.Mail.MailAccount? _mail;
     private string _portalName = "";
     private string _portalDomain = "";
     private bool _hideAll;
@@ -169,6 +171,7 @@ else
     private async Task LoadCurrentAsync()
     {
         _config = await DashboardService.GetPortalConfigAsync();
+        _mail = (await MailStore.GetSetupAsync()).Account;
 
         if (_config is not null)
         {

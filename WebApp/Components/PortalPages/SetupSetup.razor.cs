@@ -93,15 +93,17 @@ public partial class SetupSetup : ComponentBase
 				SetupService.InvalidateAdminCode(_lastCodeSentToEmail);
 			}
 
-			await SetupService.SendAdminVerificationCodeAsync(_model.AdminEmail);
+			var developmentCode = await SetupService.SendAdminVerificationCodeAsync(_model.AdminEmail);
 
 			_adminCodeSent = true;
 			_lastCodeSentToEmail = _model.AdminEmail;
 			_adminCodeInput = "";
 
-			Success(isResend
-				? $"New verification code sent to {_model.AdminEmail}."
-				: "Verification code sent.");
+			Success(developmentCode is not null
+				? $"Development never sends email. The code is {developmentCode}."
+				: isResend
+					? $"New verification code sent to {_model.AdminEmail}."
+					: "Verification code sent.");
 		}
 		catch (Exception ex)
 		{

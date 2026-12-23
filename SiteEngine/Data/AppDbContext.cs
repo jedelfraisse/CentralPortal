@@ -29,6 +29,7 @@ public DbSet<ToolPermission> ToolPermissions { get; set; }
 public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
 public DbSet<LoginHistorySummary> LoginHistorySummaries => Set<LoginHistorySummary>();
 public DbSet<SignInEmailAttempt> SignInEmailAttempts => Set<SignInEmailAttempt>();
+public DbSet<MailSetting> MailSettings => Set<MailSetting>();
 public DbSet<BannedEmail> BannedEmails => Set<BannedEmail>();
 public DbSet<OrganizationType> OrganizationTypes => Set<OrganizationType>();
 public DbSet<OrganizationLevel> OrganizationLevels => Set<OrganizationLevel>();
@@ -85,6 +86,20 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 			entity.Property(x => x.Outcome).HasMaxLength(30).IsRequired();
 			entity.Property(x => x.SmtpAccount).HasMaxLength(256);
 			entity.Property(x => x.Error).HasMaxLength(2000);
+			entity.Property(x => x.MessageId).HasMaxLength(255);
+			entity.Property(x => x.BounceReason).HasMaxLength(1000);
+			entity.HasIndex(x => x.MessageId);
+		});
+
+		// ---------------------------
+		// MailSettings: the shared mail package's values (MailSetting)
+		// ---------------------------
+		modelBuilder.Entity<MailSetting>(entity =>
+		{
+			entity.ToTable("MailSettings");
+			entity.HasKey(x => x.Key);
+			entity.Property(x => x.Key).HasMaxLength(100);
+			entity.Property(x => x.Value).IsRequired();
 		});
 
 		// ---------------------------

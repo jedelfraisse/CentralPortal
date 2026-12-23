@@ -297,6 +297,24 @@ namespace SiteEngine.Migrations
                     b.ToTable("LoginHistorySummaries", (string)null);
                 });
 
+            modelBuilder.Entity("SiteEngine.Entities.MailSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("MailSettings", (string)null);
+                });
+
             modelBuilder.Entity("SiteEngine.Entities.OperationalCycle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1021,6 +1039,13 @@ namespace SiteEngine.Migrations
                     b.Property<DateTimeOffset>("AttemptedUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("BounceReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("BouncedUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<int?>("DurationMs")
                         .HasColumnType("int");
 
@@ -1041,6 +1066,10 @@ namespace SiteEngine.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<string>("MessageId")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1055,6 +1084,8 @@ namespace SiteEngine.Migrations
                         .HasColumnType("nvarchar(512)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MessageId");
 
                     b.ToTable("SignInEmailAttempts", (string)null);
                 });

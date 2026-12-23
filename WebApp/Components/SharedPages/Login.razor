@@ -22,6 +22,10 @@
             <p>Enter your email and we'll send you a one‑time code. No password to remember.</p>
         </div>
         <div class="cp-auth-body">
+        @* While sending is paused after a hard mail failure, say so up front
+           (the shared mail package's notice) instead of letting people ask for
+           codes that won't arrive. The form stays for codes already sent. *@
+        <MailPausedNotice />
         @* A form so Enter works: it sends the code on the first step and signs
            in on the second. oninput binding so a pasted code is there before Enter. *@
         <form @onsubmit="SubmitAsync">
@@ -115,9 +119,8 @@
     {
         // Without this, the button gives no feedback at all while the SMTP
         // send is in flight — on a slow/misconfigured mail server that can
-        // be tens of seconds of apparent nothing happening. See
-        // EmailLoginSender's SmtpClient.Timeout for why that wait is now
-        // capped much lower than it used to be.
+        // be tens of seconds of apparent nothing happening (the shared mail
+        // package caps the wait at 30 seconds).
         _sending = true;
         _statusMessage = string.Empty;
         StateHasChanged();

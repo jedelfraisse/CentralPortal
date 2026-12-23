@@ -1,3 +1,4 @@
+using Delfraisse.Mail;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SiteEngine;
@@ -21,8 +22,7 @@ public class PasswordlessSignInService(
 	LoginTrackingService loginTracking,
 	UserModerationService userModeration,
 	EmailFailureLog emailFailureLog,
-	SignInEmailLog signInEmailLog,
-	SignInSendLimiter sendLimiter
+	SignInEmailLog signInEmailLog
 )
 {
 	private readonly UserManager<ApplicationUser> _userManager = userManager;
@@ -37,14 +37,13 @@ public class PasswordlessSignInService(
 	private readonly UserModerationService _userModeration = userModeration;
 	private readonly EmailFailureLog _emailFailureLog = emailFailureLog;
 	private readonly SignInEmailLog _signInEmailLog = signInEmailLog;
-	private readonly SignInSendLimiter _sendLimiter = sendLimiter;
 
 	// -----------------------------
 	// SEND CODE
 	// -----------------------------
 	// Any email may request a code — existence is decided here, not at
-	// verification. An unknown email gets an account right now (no elevated
-	// permissions, EmailConfirmed = false) so "does this user exist" always
+	// verification. An unknown email gets an account as soon as its code is
+	// sent (no elevated permissions, EmailConfirmed = false) so "does this user exist" always
 	// has a single, consistent answer from this point forward. Either way a
 	// code is generated and sent, and the caller-facing behavior is identical
 	// for new vs. existing emails, so the response never reveals which one it was.
@@ -61,10 +60,9 @@ public class PasswordlessSignInService(
 			UserAgent = SignInClientInfo.CleanUserAgent(userAgent),
 			Host = host,
 		};
-		var sendTried = false;
 		try
 		{
-			sendTried = await RequestCodeCoreAsync(attempt);
+			await RequestCodeCoreAsync(attempt);
 		}
 		catch (UserBannedException)
 		{
@@ -76,6 +74,16 @@ public class PasswordlessSignInService(
 			attempt.Outcome = "RateLimited";
 			throw;
 		}
+		catch (SignInEmailPausedException)
+		{
+			attempt.Outcome = "Paused";
+			throw;
+		}
+		catch (SignInEmailInvalidException)
+		{
+			attempt.Outcome = "InvalidAddress";
+			throw;
+		}
 		catch (EmailSendFailedException ex) when (ex.InnerException is DevelopmentEmailSkippedException)
 		{
 			attempt.Outcome = "DevNotSent";
@@ -83,9 +91,9 @@ public class PasswordlessSignInService(
 		}
 		catch (EmailSendFailedException ex)
 		{
-			sendTried = true;
-			attempt.Outcome = "EmailFailed";
-			attempt.Error = SignInEmailLog.Describe(ex.InnerException ?? ex);
+			if (string.IsNullOrEmpty(attempt.Outcome))
+				attempt.Outcome = "EmailFailed";
+			attempt.Error ??= SignInEmailLog.Describe(ex.InnerException ?? ex);
 			throw;
 		}
 		catch (Exception ex)
@@ -97,83 +105,105 @@ public class PasswordlessSignInService(
 		finally
 		{
 			attempt.DurationMs = (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-			await _signInEmailLog.RecordAsync(attempt, sendTried);
+			await _signInEmailLog.RecordAsync(attempt);
 		}
 	}
 
-	// True when an email was sent; sets attempt.Outcome for the paths that
-	// return instead of throwing.
-	private async Task<bool> RequestCodeCoreAsync(SignInEmailAttempt attempt)
+	// Sets attempt.Outcome for the paths that return instead of throwing.
+	//
+	// The shared mail package (EmailLoginSender → MailService) decides whether
+	// the email goes: a real address, not while paused, the send limit, never
+	// in Development. Only once it went (or was tried) is the code stored and,
+	// for a new email, the account made, so a request turned away leaves
+	// nothing behind and the code already sent keeps working.
+	private async Task RequestCodeCoreAsync(SignInEmailAttempt attempt)
 	{
 		var normalizedEmail = attempt.Email;
 
 		if (await _userModeration.IsBannedAsync(normalizedEmail))
 			throw new UserBannedException();
 
-		// Checked before an account or code exists, so a refused request leaves
-		// nothing behind. Too soon looks the same as sent: the earlier code is
-		// still good.
-		switch (_sendLimiter.TryAcquire(normalizedEmail, attempt.IpAddress))
-		{
-			case SignInSendLimiter.Result.TooSoon:
-				attempt.Outcome = "TooSoon";
-				return false;
-			case SignInSendLimiter.Result.RateLimited:
-				throw new SignInRateLimitedException();
-		}
-
 		var user = await _userManager.FindByEmailAsync(normalizedEmail);
-		var isFirstLogin = user is null || user.IsFirstLogin;
+		var template = user is null || user.IsFirstLogin ? LoginEmailTemplate.Welcome : LoginEmailTemplate.WelcomeBack;
+		var code = PasswordlessCodeStore.NewCode();
 
-		if (user is null)
+		var result = await _emailLoginSender.SendLoginCodeAsync(normalizedEmail, code, template, attempt.IpAddress);
+		attempt.SmtpAccount = result.SmtpAccount;
+		attempt.MessageId = result.MessageId;
+
+		switch (result.Outcome)
 		{
-			user = new ApplicationUser
-			{
-				UserName = normalizedEmail,
-				Email = normalizedEmail,
-				EmailConfirmed = false,
-				IsFirstLogin = true
-			};
-
-			var createResult = await _userManager.CreateAsync(user);
-			if (!createResult.Succeeded)
-			{
-				attempt.Outcome = "NotCreated";
-				attempt.Error = string.Join("; ", createResult.Errors.Select(e => e.Description));
-				return false;
-			}
-
-			// Separate DbContext instance from the one behind UserManager's
-			// store (see SetupService for the same pattern) — set only the FK
-			// scalar, never the IdentityUser navigation, or the change tracker
-			// will try to re-insert the ApplicationUser row that CreateAsync
-			// just committed.
-			await using var db = await _dbFactory.CreateDbContextAsync();
-			// A group may already have added this email (a role, a membership):
-			// connect to that record instead of starting another (PersonLookup).
-			await PersonLookup.ForNewAccountAsync(db, user.Id, normalizedEmail);
-			await db.SaveChangesAsync();
+			case MailSendOutcome.TooSoon:
+				// Looks the same as sent: the earlier code is still good.
+				attempt.Outcome = "TooSoon";
+				return;
+			case MailSendOutcome.RateLimited:
+				throw new SignInRateLimitedException();
+			case MailSendOutcome.Paused:
+				attempt.Error = result.Pause?.Reason;
+				throw new SignInEmailPausedException(result.Pause?.Until ?? DateTimeOffset.UtcNow.AddHours(1));
+			case MailSendOutcome.InvalidAddress:
+				throw new SignInEmailInvalidException();
 		}
 
-		var code = _codeStore.GenerateCode(normalizedEmail);
-		var template = isFirstLogin ? LoginEmailTemplate.Welcome : LoginEmailTemplate.WelcomeBack;
+		// Sent, not sent in Development, or tried and failed: the code is kept
+		// (a localhost Login page shows it when the email didn't go).
+		_codeStore.Store(normalizedEmail, code);
+		if (user is null && !await CreateAccountAsync(normalizedEmail, attempt))
+			return;
 
-		try
+		switch (result.Outcome)
 		{
-			await _emailLoginSender.SendLoginCodeAsync(normalizedEmail, code, template);
-			attempt.Outcome = "Sent";
-			return true;
+			case MailSendOutcome.Sent:
+				attempt.Outcome = "Sent";
+				return;
+			case MailSendOutcome.NotSentInDevelopment:
+				attempt.Outcome = "DevNotSent";
+				throw new EmailSendFailedException(code, new DevelopmentEmailSkippedException());
+			default:
+				// NotSetUp or Failed. Never retried; a hard failure has paused sending.
+				attempt.Outcome = result.Outcome == MailSendOutcome.NotSetUp ? "NotSetUp" : "EmailFailed";
+				attempt.Error = result.Step is { } step ? $"{step}: {result.Error}" : result.Error;
+				var failure = new InvalidOperationException(result.Error ?? "The email wasn't sent.");
+				_emailFailureLog.Record("Sign-in code", normalizedEmail, failure);
+				// The code travels with the exception; only a localhost caller
+				// (Login.razor) actually reads it.
+				throw new EmailSendFailedException(code, failure);
 		}
-		catch (Exception ex)
-		{
-			if (ex is not DevelopmentEmailSkippedException)
-				_emailFailureLog.Record("Sign-in code", normalizedEmail, ex);
+	}
 
-			// The code above is already generated and stored — a send failure
-			// doesn't invalidate it. Wrap it so the code travels with the
-			// exception; only a localhost caller (Login.razor) actually reads it.
-			throw new EmailSendFailedException(code, ex);
+	// An unknown email gets an account (no elevated permissions,
+	// EmailConfirmed = false) so "does this user exist" always has a single,
+	// consistent answer from here on.
+	private async Task<bool> CreateAccountAsync(string normalizedEmail, SignInEmailAttempt attempt)
+	{
+		var user = new ApplicationUser
+		{
+			UserName = normalizedEmail,
+			Email = normalizedEmail,
+			EmailConfirmed = false,
+			IsFirstLogin = true
+		};
+
+		var createResult = await _userManager.CreateAsync(user);
+		if (!createResult.Succeeded)
+		{
+			attempt.Outcome = "NotCreated";
+			attempt.Error = string.Join("; ", createResult.Errors.Select(e => e.Description));
+			return false;
 		}
+
+		// Separate DbContext instance from the one behind UserManager's
+		// store (see SetupService for the same pattern) — set only the FK
+		// scalar, never the IdentityUser navigation, or the change tracker
+		// will try to re-insert the ApplicationUser row that CreateAsync
+		// just committed.
+		await using var db = await _dbFactory.CreateDbContextAsync();
+		// A group may already have added this email (a role, a membership):
+		// connect to that record instead of starting another (PersonLookup).
+		await PersonLookup.ForNewAccountAsync(db, user.Id, normalizedEmail);
+		await db.SaveChangesAsync();
+		return true;
 	}
 
 	// -----------------------------

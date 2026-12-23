@@ -76,15 +76,29 @@ public class SetupStateService
 		using var db = _dbFactory.CreateDbContext();
 
 		// ============================================================
-		// STEP 2 — SMTP Settings (from PortalConfig)
+		// STEP 2 — SMTP Settings (the shared mail package's MailSettings;
+		// an install from before it still has them on PortalConfig until the
+		// next startup moves them: PortalConfigMailImport)
 		// ============================================================
 		var cfg = db.PortalConfigs.FirstOrDefault(c => c.Id == SeedData.DefaultGlobalConfigId);
+		var saved = db.MailSettings
+			.Where(s => s.Key == Delfraisse.Mail.MailAccountStore.AccountKey)
+			.Select(s => s.Value)
+			.FirstOrDefault();
+		var account = saved is null ? null : System.Text.Json.JsonSerializer.Deserialize<Delfraisse.Mail.MailAccount>(
+			saved, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+		if (account is null && cfg is not null)
+			account = new Delfraisse.Mail.MailAccount
+			{
+				Host = cfg.SmtpHost, Port = cfg.SmtpPort, UseSsl = cfg.UseSsl,
+				Username = cfg.SmtpUsername, FromAddress = cfg.SmtpFromAddress,
+			};
 
-		status.SmtpHost = cfg?.SmtpHost ?? "";
-		status.SmtpPort = cfg?.SmtpPort ?? 0;
-		status.SmtpUsername = cfg?.SmtpUsername ?? "";
-		status.SmtpFrom = cfg?.SmtpFromAddress ?? "";
-		status.SmtpUseSsl = cfg?.UseSsl ?? false;
+		status.SmtpHost = account?.Host ?? "";
+		status.SmtpPort = account?.Port ?? 0;
+		status.SmtpUsername = account?.Username ?? "";
+		status.SmtpFrom = account?.FromAddress ?? "";
+		status.SmtpUseSsl = account?.UseSsl ?? false;
 
 		status.HasEmailSettings =
 			!string.IsNullOrWhiteSpace(status.SmtpHost) &&

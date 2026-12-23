@@ -18,14 +18,22 @@ public sealed class PasswordlessCodeStore
 	// immediately invalidates whatever was sent before.
 	public string GenerateCode(string email)
 	{
-		var code = Random.Shared.Next(100000, 999999).ToString();
+		var code = NewCode();
+		Store(email, code);
+		return code;
+	}
 
+	// A code not yet stored: sign-in stores it only once the email has gone
+	// (or was tried), so a request turned away ("too soon", paused) leaves the
+	// code already sent working.
+	public static string NewCode() => Random.Shared.Next(100000, 999999).ToString();
+
+	public void Store(string email, string code)
+	{
 		lock (_gate)
 		{
 			_codes[email] = (code, DateTimeOffset.UtcNow.Add(Lifetime));
 		}
-
-		return code;
 	}
 
 	// Does not consume on failure, so a mistyped code can still be retried

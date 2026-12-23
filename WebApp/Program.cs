@@ -1,3 +1,4 @@
+using Delfraisse.Mail;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
@@ -134,9 +135,12 @@ builder.Services.AddScoped<LoginAnalyticsService>();
 builder.Services.AddScoped<UserModerationService>();
 builder.Services.AddSingleton<EmailFailureLog>();
 builder.Services.AddSingleton<SignInEmailLog>();
-builder.Services.AddSingleton<SignInSendLimiter>();
-builder.Services.AddSingleton<ISmtpLoginChecker, MailKitSmtpLoginChecker>();
-builder.Services.AddScoped<EmailRepairService>();
+// Email: the shared mail package (SharedCode's Delfraisse.Mail). The account,
+// its encrypted password, the sending limits, a pause after a hard failure and
+// the bounce check's place all live in the MailSettings table; the bounce check
+// runs on its own and marks bounced sign-in emails in the sign-in email log.
+builder.Services.AddDelfraisseMail<MailSettingsStorage>();
+builder.Services.AddScoped<Delfraisse.Mail.IBounceHandler, SignInBounceHandler>();
 builder.Services.AddScoped<PasswordlessSignInService>();
 builder.Services.AddScoped<SignInHandoffService>();
 
@@ -260,6 +264,9 @@ using (var startupScope = app.Services.CreateScope())
 				// still needs it, e.g. to add the built-in Community group type
 				// or move legacy site links (see SeedData).
 				SiteEngine.Data.SeedData.EnsureSeedData(startupDb);
+
+				// The mail account moves from PortalConfig to MailSettings (once).
+				await PortalConfigMailImport.RunAsync(startupScope.ServiceProvider, startupLogger);
 
 				// What visitors read about each tool: starting text, once, when empty.
 				await startupScope.ServiceProvider.GetRequiredService<ToolListingService>().SeedIfEmptyAsync();
