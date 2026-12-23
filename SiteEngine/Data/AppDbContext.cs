@@ -28,6 +28,7 @@ public DbSet<ToolRule> ToolRules { get; set; }
 public DbSet<ToolPermission> ToolPermissions { get; set; }
 public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
 public DbSet<LoginHistorySummary> LoginHistorySummaries => Set<LoginHistorySummary>();
+public DbSet<SignInEmailAttempt> SignInEmailAttempts => Set<SignInEmailAttempt>();
 public DbSet<BannedEmail> BannedEmails => Set<BannedEmail>();
 public DbSet<OrganizationType> OrganizationTypes => Set<OrganizationType>();
 public DbSet<OrganizationLevel> OrganizationLevels => Set<OrganizationLevel>();
@@ -69,6 +70,21 @@ public DbSet<ToolListing> ToolListings => Set<ToolListing>();
 				.WithMany()
 				.HasForeignKey(x => x.LastLoginSiteId)
 				.OnDelete(DeleteBehavior.SetNull);
+		});
+
+		// ---------------------------
+		// SignInEmailAttempts: last 100 sign-in code requests
+		// ---------------------------
+		modelBuilder.Entity<SignInEmailAttempt>(entity =>
+		{
+			entity.ToTable("SignInEmailAttempts");
+			entity.Property(x => x.Email).HasMaxLength(256).IsRequired();
+			entity.Property(x => x.IpAddress).HasMaxLength(64);
+			entity.Property(x => x.UserAgent).HasMaxLength(512);
+			entity.Property(x => x.Host).HasMaxLength(255);
+			entity.Property(x => x.Outcome).HasMaxLength(30).IsRequired();
+			entity.Property(x => x.SmtpAccount).HasMaxLength(256);
+			entity.Property(x => x.Error).HasMaxLength(2000);
 		});
 
 		// ---------------------------

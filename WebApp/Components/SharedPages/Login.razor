@@ -6,6 +6,7 @@
 @inject PasswordlessSignInService PasswordlessSignInService
 @inject ILogger<Login> Logger
 @inject IWebHostEnvironment HostEnvironment
+@inject IHttpContextAccessor HttpContextAccessor
 
 <PageTitle>Sign in</PageTitle>
 
@@ -83,9 +84,19 @@
     private bool _sending;
     private string _statusMessage = string.Empty;
     private bool _isLocalhost;
+    // From the request that started the page, for the sign-in email log
+    // (SignInEmailLog). The circuit has no HttpContext later on.
+    private string? _ipAddress;
+    private string? _userAgent;
+    private string? _host;
 
     protected override void OnInitialized()
     {
+        var http = HttpContextAccessor.HttpContext;
+        _ipAddress = http?.Connection.RemoteIpAddress?.ToString();
+        _userAgent = http?.Request.Headers.UserAgent.ToString();
+        _host = http?.Request.Host.Host ?? new Uri(NavigationManager.Uri).Host;
+
         // The Host header is client-controlled, so a hostname check alone could
         // be spoofed against a deployed server to reveal sign-in codes. Require
         // the Development environment too — stage and live never qualify.
@@ -113,7 +124,7 @@
 
         try
         {
-            await PasswordlessSignInService.RequestCodeAsync(_email);
+            await PasswordlessSignInService.RequestCodeAsync(_email, _ipAddress, _userAgent, _host);
             _codeSent = true;
 
             // SAFE, NON‑ENUMERATING MESSAGE — except on localhost, where

@@ -42,6 +42,7 @@ tracking (md/PostLaunchTasks.md, "Funding Central Portal").
 | Platform roles (Global Admin, Portal admin) | The person | `PlatformRoles` |
 | Sign-in history: time, IP address, browser, referring site | The person | `LoginHistory` |
 | One-time sign-in links from Central Portal to a group's site: who, which site, when made and used (token stored only as a hash; unused ones deleted after a day, used ones after a year) | The person | `SignInHandoffs` |
+| Sign-in email log: the last 100 sign-in code requests (email entered, time, IP address, browser, site, result, mail server reply; never the code). Older rows are deleted as new ones come in, so it holds days, not months | Nobody: it is a short rolling log for finding mail problems, not part of export | `SignInEmailAttempts` |
 | Email failure log (addresses masked) | Nobody identifiable | `logs/email-errors.log` |
 | Database backups (host) | Copies of all of the above | Host's backup rotation (period not yet known: see Still to do) |
 

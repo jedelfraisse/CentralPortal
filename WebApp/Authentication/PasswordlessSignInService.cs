@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SiteEngine;
 using SiteEngine.Data;
+using SiteEngine.Entities;
 using SiteEngine.Enums;
 using SiteEngine.Identity;
 using WebApp.Services;
@@ -19,7 +20,9 @@ public class PasswordlessSignInService(
 	MembershipLookupService membershipLookup,
 	LoginTrackingService loginTracking,
 	UserModerationService userModeration,
-	EmailFailureLog emailFailureLog
+	EmailFailureLog emailFailureLog,
+	SignInEmailLog signInEmailLog,
+	SignInSendLimiter sendLimiter
 )
 {
 	private readonly UserManager<ApplicationUser> _userManager = userManager;
@@ -33,6 +36,8 @@ public class PasswordlessSignInService(
 	private readonly LoginTrackingService _loginTracking = loginTracking;
 	private readonly UserModerationService _userModeration = userModeration;
 	private readonly EmailFailureLog _emailFailureLog = emailFailureLog;
+	private readonly SignInEmailLog _signInEmailLog = signInEmailLog;
+	private readonly SignInSendLimiter _sendLimiter = sendLimiter;
 
 	// -----------------------------
 	// SEND CODE
@@ -43,12 +48,79 @@ public class PasswordlessSignInService(
 	// has a single, consistent answer from this point forward. Either way a
 	// code is generated and sent, and the caller-facing behavior is identical
 	// for new vs. existing emails, so the response never reveals which one it was.
-	public async Task RequestCodeAsync(string email)
+	//
+	// Every request, whatever its outcome, is added to the sign-in email log
+	// (SignInEmailLog: last 100, never the code).
+	public async Task RequestCodeAsync(string email, string? ipAddress = null, string? userAgent = null, string? host = null)
 	{
-		var normalizedEmail = NormalizeEmail(email);
+		var started = System.Diagnostics.Stopwatch.GetTimestamp();
+		var attempt = new SignInEmailAttempt
+		{
+			Email = NormalizeEmail(email),
+			IpAddress = ipAddress,
+			UserAgent = SignInClientInfo.CleanUserAgent(userAgent),
+			Host = host,
+		};
+		var sendTried = false;
+		try
+		{
+			sendTried = await RequestCodeCoreAsync(attempt);
+		}
+		catch (UserBannedException)
+		{
+			attempt.Outcome = "Banned";
+			throw;
+		}
+		catch (SignInRateLimitedException)
+		{
+			attempt.Outcome = "RateLimited";
+			throw;
+		}
+		catch (EmailSendFailedException ex) when (ex.InnerException is DevelopmentEmailSkippedException)
+		{
+			attempt.Outcome = "DevNotSent";
+			throw;
+		}
+		catch (EmailSendFailedException ex)
+		{
+			sendTried = true;
+			attempt.Outcome = "EmailFailed";
+			attempt.Error = SignInEmailLog.Describe(ex.InnerException ?? ex);
+			throw;
+		}
+		catch (Exception ex)
+		{
+			attempt.Outcome = "Error";
+			attempt.Error = SignInEmailLog.Describe(ex);
+			throw;
+		}
+		finally
+		{
+			attempt.DurationMs = (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+			await _signInEmailLog.RecordAsync(attempt, sendTried);
+		}
+	}
+
+	// True when an email was sent; sets attempt.Outcome for the paths that
+	// return instead of throwing.
+	private async Task<bool> RequestCodeCoreAsync(SignInEmailAttempt attempt)
+	{
+		var normalizedEmail = attempt.Email;
 
 		if (await _userModeration.IsBannedAsync(normalizedEmail))
 			throw new UserBannedException();
+
+		// Checked before an account or code exists, so a refused request leaves
+		// nothing behind. Too soon looks the same as sent: the earlier code is
+		// still good.
+		switch (_sendLimiter.TryAcquire(normalizedEmail, attempt.IpAddress))
+		{
+			case SignInSendLimiter.Result.TooSoon:
+				attempt.Outcome = "TooSoon";
+				return false;
+			case SignInSendLimiter.Result.RateLimited:
+				throw new SignInRateLimitedException();
+		}
 
 		var user = await _userManager.FindByEmailAsync(normalizedEmail);
 		var isFirstLogin = user is null || user.IsFirstLogin;
@@ -65,7 +137,11 @@ public class PasswordlessSignInService(
 
 			var createResult = await _userManager.CreateAsync(user);
 			if (!createResult.Succeeded)
-				return;
+			{
+				attempt.Outcome = "NotCreated";
+				attempt.Error = string.Join("; ", createResult.Errors.Select(e => e.Description));
+				return false;
+			}
 
 			// Separate DbContext instance from the one behind UserManager's
 			// store (see SetupService for the same pattern) — set only the FK
@@ -85,6 +161,8 @@ public class PasswordlessSignInService(
 		try
 		{
 			await _emailLoginSender.SendLoginCodeAsync(normalizedEmail, code, template);
+			attempt.Outcome = "Sent";
+			return true;
 		}
 		catch (Exception ex)
 		{
