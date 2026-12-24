@@ -32,8 +32,8 @@
   </Target>
 
   <ItemGroup>
-    <PackageReference Include="Delfraisse.Mail" Version="0.1.0" />
-    <PackageReference Include="Delfraisse.Mail.Admin" Version="0.1.0" />
+    <PackageReference Include="Delfraisse.Mail" Version="0.1.1" />
+    <PackageReference Include="Delfraisse.Mail.Admin" Version="0.1.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
