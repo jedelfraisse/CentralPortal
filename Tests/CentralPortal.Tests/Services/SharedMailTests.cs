@@ -156,7 +156,7 @@ public class SharedMailTests : IDisposable
 	{
 		using var services = Services(environment: "Development");
 		using var scope = services.CreateScope();
-		var sender = new EmailLoginSender(scope.ServiceProvider.GetRequiredService<MailService>());
+		var sender = new EmailLoginSender(scope.ServiceProvider.GetRequiredService<MailService>(), _db.Factory);
 
 		var sent = await sender.SendLoginCodeAsync("parent@bayside-pta.us", "123456", LoginEmailTemplate.Welcome, "203.0.113.5");
 		Assert.Equal(MailSendOutcome.NotSentInDevelopment, sent.Outcome);
@@ -168,6 +168,29 @@ public class SharedMailTests : IDisposable
 
 		var junk = await sender.SendLoginCodeAsync("someone@example.com", "111111", LoginEmailTemplate.Welcome, "203.0.113.5");
 		Assert.Equal(MailSendOutcome.InvalidAddress, junk.Outcome);
+	}
+
+	[Fact]
+	public async Task While_paused_only_a_platform_admins_own_code_is_tried()
+	{
+		using (var db = _db.CreateContext())
+		{
+			var admin = new SiteEngine.Identity.Person { Email = "owner@bayside-pta.us", DisplayName = "Owner" };
+			db.People.Add(admin);
+			db.PlatformRoles.Add(new SiteEngine.Identity.PlatformRole { PersonId = admin.Id, Role = SiteRole.SuperAdmin });
+			await db.SaveChangesAsync();
+		}
+		using var services = Services();
+		using var scope = services.CreateScope();
+		await scope.ServiceProvider.GetRequiredService<MailAccountStore>().PauseAsync(MailPauseCause.Send, "550 5.7.1 Sender blocked");
+		var sender = new EmailLoginSender(scope.ServiceProvider.GetRequiredService<MailService>(), _db.Factory);
+
+		var visitor = await sender.SendLoginCodeAsync("parent@bayside-pta.us", "123456", LoginEmailTemplate.Welcome, "203.0.113.5");
+		Assert.Equal(MailSendOutcome.Paused, visitor.Outcome);
+
+		// The admin's goes on to the mail account (none is saved in this test, so: not set up).
+		var admin2 = await sender.SendLoginCodeAsync("Owner@Bayside-PTA.us", "654321", LoginEmailTemplate.WelcomeBack, "203.0.113.6");
+		Assert.Equal(MailSendOutcome.NotSetUp, admin2.Outcome);
 	}
 
 	[Fact]
