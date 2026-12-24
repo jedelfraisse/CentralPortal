@@ -90,6 +90,43 @@ public class SharedMailTests : IDisposable
 	}
 
 	[Fact]
+	public async Task Port_0_from_the_old_settings_becomes_25_and_an_already_moved_account_is_fixed()
+	{
+		// centralportal.org ran on localhost, port 0 (MailKit's default: 25), no encryption.
+		using (var db = _db.CreateContext())
+		{
+			var cfg = await db.PortalConfigs.FirstOrDefaultAsync(c => c.Id == SeedData.DefaultGlobalConfigId);
+			if (cfg is null)
+				db.PortalConfigs.Add(cfg = new PortalConfig { Id = SeedData.DefaultGlobalConfigId });
+			cfg.SmtpHost = "localhost";
+			cfg.SmtpPort = 0;
+			cfg.UseSsl = false;
+			cfg.SmtpUsername = "support@centralportal.org";
+			cfg.SmtpFromAddress = "support@centralportal.org";
+			cfg.SmtpPassword = _protection.CreateProtector("PortalConfig.SmtpPassword").Protect("secret");
+			await db.SaveChangesAsync();
+		}
+
+		using var services = Services();
+		using var scope = services.CreateScope();
+		var store = scope.ServiceProvider.GetRequiredService<MailAccountStore>();
+		var storage = scope.ServiceProvider.GetRequiredService<IMailSettingsStorage>();
+
+		await PortalConfigMailImport.RunAsync(scope.ServiceProvider, NullLogger.Instance);
+		Assert.Equal(25, (await store.GetSetupAsync()).Account.Port);
+
+		// An account moved before this fix, with port 0 and repair tries used up by it.
+		await store.ImportAsync((await store.GetSetupAsync()).Account with { Port = 0 }, null);
+		await storage.SetAsync(MailAccountStore.RepairFailedAttemptsKey, "3");
+
+		await PortalConfigMailImport.RunAsync(scope.ServiceProvider, NullLogger.Instance);
+		var (account, smtp) = await store.GetForSendingAsync();
+		Assert.Equal(25, account.Port);
+		Assert.Equal("secret", smtp.Password);
+		Assert.Equal("0", await storage.GetAsync(MailAccountStore.RepairFailedAttemptsKey));
+	}
+
+	[Fact]
 	public async Task A_bounce_marks_the_sign_in_email_it_answers()
 	{
 		using (var db = _db.CreateContext())

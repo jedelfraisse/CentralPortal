@@ -18,8 +18,12 @@ public static class PortalConfigMailImport
 	public static async Task RunAsync(IServiceProvider services, ILogger logger, CancellationToken cancellationToken = default)
 	{
 		var storage = services.GetRequiredService<IMailSettingsStorage>();
+		var store = services.GetRequiredService<MailAccountStore>();
 		if (await storage.GetAsync(MailAccountStore.AccountKey, cancellationToken) is not null)
+		{
+			await FixUnsetPortAsync(store, storage, logger, cancellationToken);
 			return;
+		}
 
 		var dbFactory = services.GetRequiredService<IDbContextFactory<AppDbContext>>();
 		await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
@@ -46,18 +50,40 @@ public static class PortalConfigMailImport
 		var account = new MailAccount
 		{
 			Host = cfg.SmtpHost,
-			Port = cfg.SmtpPort,
+			Port = PortOrDefault(cfg.SmtpPort),
 			UseSsl = cfg.UseSsl,
 			Username = cfg.SmtpUsername,
 			FromAddress = string.IsNullOrWhiteSpace(cfg.SmtpFromAddress) ? cfg.SmtpUsername : cfg.SmtpFromAddress,
 			FromName = FromName,
 			ReplyTo = string.IsNullOrWhiteSpace(cfg.SmtpReplyToAddress) ? null : cfg.SmtpReplyToAddress,
 		};
-		await services.GetRequiredService<MailAccountStore>().ImportAsync(account, password, cancellationToken);
+		await store.ImportAsync(account, password, cancellationToken);
 		await storage.SetAsync(MailAccountStore.RepairFailedAttemptsKey, cfg.EmailRepairFailedAttempts.ToString(), cancellationToken);
 		await storage.SetAsync(MailAccountStore.RepairMaxAttemptsKey, cfg.EmailRepairMaxAttempts.ToString(), cancellationToken);
 
 		logger.LogInformation("Moved the mail account {Account} from PortalConfig to MailSettings (password {Password}).",
 			account.Username, password is null ? "not moved" : "moved");
+	}
+
+	// The old sender passed port 0 straight to MailKit, which means "the
+	// default": 25 (STARTTLS when offered). centralportal.org ran that way
+	// (localhost, port 0). The shared package needs a real port, or it treats
+	// the account as not set up and the repair page refuses every try.
+	public const int DefaultSmtpPort = 25;
+
+	public static int PortOrDefault(int port) => port > 0 ? port : DefaultSmtpPort;
+
+	// For an account already moved with port 0 (2026-12-23): give it the port
+	// the old sender really used, and clear the repair tries that failed only
+	// because of it.
+	private static async Task FixUnsetPortAsync(MailAccountStore store, IMailSettingsStorage storage, ILogger logger, CancellationToken cancellationToken)
+	{
+		var setup = await store.GetSetupAsync(cancellationToken);
+		if (setup.FromStartingValues || setup.Account.Port > 0)
+			return;
+
+		await store.ImportAsync(setup.Account with { Port = DefaultSmtpPort }, password: null, cancellationToken);
+		await storage.SetAsync(MailAccountStore.RepairFailedAttemptsKey, "0", cancellationToken);
+		logger.LogWarning("The mail account {Account} had no port; set it to {Port}, as the old sender used.", setup.Account.Username, DefaultSmtpPort);
 	}
 }

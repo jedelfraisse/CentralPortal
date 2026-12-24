@@ -270,7 +270,7 @@ public class SetupService
 			await _mailStore.ImportAsync(new MailAccount
 			{
 				Host = model.SmtpHost,
-				Port = model.SmtpPort,
+				Port = PortalConfigMailImport.PortOrDefault(model.SmtpPort),
 				UseSsl = model.SmtpUseSsl,
 				Username = model.SmtpUsername,
 				FromAddress = string.IsNullOrWhiteSpace(model.SmtpFrom) ? model.SmtpUsername : model.SmtpFrom,
