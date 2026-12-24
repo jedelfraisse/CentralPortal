@@ -109,4 +109,31 @@ public class SeedDataTests : IDisposable
 		Assert.Equal("https://facebook.com/bayside", check.Sites.Single(s => s.Id == site.Id).FaceBookURL);
 		Assert.Empty(check.OrganizationLinks);
 	}
+
+	[Fact]
+	public void The_early_development_notice_becomes_continued_development_unless_it_was_changed()
+	{
+		using (var db = _db.CreateContext())
+		{
+			var cfg = db.PortalConfigs.FirstOrDefault(c => c.Id == SeedData.DefaultGlobalConfigId);
+			if (cfg is null)
+				db.PortalConfigs.Add(cfg = new PortalConfig { Id = SeedData.DefaultGlobalConfigId });
+			cfg.SiteNoticeText = PortalConfig.EarlierSiteNoticeText;
+			db.SaveChanges();
+		}
+		using (var db = _db.CreateContext())
+			SeedData.EnsureSeedData(db);
+		using (var db = _db.CreateContext())
+			Assert.Contains("continued development", db.PortalConfigs.Single(c => c.Id == SeedData.DefaultGlobalConfigId).SiteNoticeText);
+
+		using (var db = _db.CreateContext())
+		{
+			db.PortalConfigs.Single(c => c.Id == SeedData.DefaultGlobalConfigId).SiteNoticeText = "Demo site: resets nightly.";
+			db.SaveChanges();
+		}
+		using (var db = _db.CreateContext())
+			SeedData.EnsureSeedData(db);
+		using (var db = _db.CreateContext())
+			Assert.Equal("Demo site: resets nightly.", db.PortalConfigs.Single(c => c.Id == SeedData.DefaultGlobalConfigId).SiteNoticeText);
+	}
 }

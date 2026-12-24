@@ -27,7 +27,7 @@
   - `SignalHub.Design`: slides, rotation, themes.
   - `SignalHub.Emergency`: push to all screens.
 - **Screens never sign in.** Pairing stays as it is: the screen shows a code and someone with `SignalHub.Screens` approves it. A screen's identity is a device record owned by the Organization, not a person.
-- **Display pages get no site layout.** `/tv/...` pages are 1920×1080 kiosks: no `OrganizationLayout`, no menu, and no site notice strip ("early development…"). They use their own bare layout (MainPortal's `EventLayout`).
+- **Display pages get no site layout.** `/tv/...` pages are 1920×1080 kiosks: no `OrganizationLayout`, no menu, and no site notice strip ("continued development…"). They use their own bare layout (MainPortal's `EventLayout`).
 - **Only Organizations whose website we host can use SignalHub, for now** (Jonathan, 2026-12-13; the same rule applies to most tools; opening it up to other groups may come later). **Screens connect through the group's own site.** Screen addresses live on the Organization's subdomain or domain (`{group site}/tv/meetup`), not on one shared Portal-wide `/tv/`. A screen that connects to a group's site only ever shows up in **that** group's list to approve, so groups never see each other's TVs and the approval list stays short. It also means a group needs a hosted site before it can use screens. The Portal itself has no `/tv/`.
 - **Live updates:** Blazor Server's SignalR connection plus a singleton live-state service (`EventLiveService`), as in MainPortal. TV pages keep the `/event/ping` reconnect check.
 - **Phone-size rule:** every page people use (controller, screens, slides) must work at 390×844. The TV pages are exempt.

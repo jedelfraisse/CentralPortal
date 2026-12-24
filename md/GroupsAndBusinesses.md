@@ -273,3 +273,25 @@ Changes:
    photo, and "Open now" (needs opening hours)._
 5. Front page and portal wording, and CLAUDE.md §0 (section 4).
 6. `Site.PtaId` generalized (an ID label from the type, not required).
+
+## Notes from the Inbox
+
+**2026-12-23: "Expand the home page beyond groups, to customers, members, businesses."**
+The front page in section 4 is already built: the hero ("Websites and tools
+for community groups and local businesses"), the two side-by-side cards, the
+business example in How it works, the business chips, "Find a group or
+business" and "Built for community groups and local businesses". It stays
+hidden, showing the groups-only wording, until at least one Organization Type
+is **For: Business**, **Shown**, and **Preview** or **Available**
+(`PortalHome.IsReadyBusiness`). That's why the live page still reads as
+groups only. To turn it on: Global Admin → Organization Types → the business
+type (e.g. auto repair) → Description tab: For = Business, Shown on, status
+Preview. Still to do from section 4: point 5 (portal-wide words: `/organizations`,
+directory cards, About, the Tools page's Business category) and point 6
+(CLAUDE.md §0). The wording ("members" vs "customers") already comes from each
+type's Terminology tab.
+
+**2026-12-23: Site notice says "continued development", not "early development".**
+Done: the default wording changed, and startup swaps the old wording wherever
+it was never edited (Portal-wide and per site). Wording someone changed in
+Global Admin → Global Settings is left alone.

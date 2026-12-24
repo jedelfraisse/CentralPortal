@@ -6,7 +6,7 @@ using SiteEngine.Enums;
 namespace WebApp.Services;
 
 // The site notice: a strip at the top of every page saying something visitors
-// should know before they enter anything, such as "early development, data may
+// should know before they enter anything, such as "continued development, data may
 // be reset" today, or "Demo site: resets at 3:40 PM" on a demo later.
 //
 // Two levels, like search engines (SearchIndexingPolicy):

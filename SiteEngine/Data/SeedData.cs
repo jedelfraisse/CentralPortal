@@ -87,6 +87,14 @@ public static class SeedData
 
 			db.PortalConfigs.Add(newConfig);
 		}
+		else if (config.SiteNoticeText == PortalConfig.EarlierSiteNoticeText)
+		{
+			// "early development" became "continued development"; wording
+			// someone changed is left alone.
+			config.SiteNoticeText = PortalConfig.DefaultSiteNoticeText;
+		}
+		foreach (var noticeSite in db.Sites.Where(s => s.NoticeText == PortalConfig.EarlierSiteNoticeText).ToList())
+			noticeSite.NoticeText = PortalConfig.DefaultSiteNoticeText;
 
 		// ------------------------------------------------------------
 		// 2. Portal Site

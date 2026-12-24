@@ -15,12 +15,17 @@ public class PortalConfig
 
 	// The site notice: a strip at the top of every page, on every site that
 	// follows the Portal (Site.NoticeMode). On by default while Central Portal
-	// is in early development and its data may be reset; turn it off at
-	// launch. See SiteNoticeService.
+	// is in continued development and its data may be reset; turn it off when
+	// the public version is released. See SiteNoticeService.
 	public bool ShowSiteNotice { get; set; } = true;
 	public string SiteNoticeText { get; set; } = DefaultSiteNoticeText;
 
 	public const string DefaultSiteNoticeText =
+		"Central Portal is in continued development. Anything entered here may be reset, so please don't add real member information yet.";
+
+	// The wording before 2026-12-23. SeedData swaps it for the default above
+	// wherever it was never changed.
+	public const string EarlierSiteNoticeText =
 		"Central Portal is in early development. Anything entered here may be reset, so please don't add real member information yet.";
 
 	// Retired mail settings: the mail account now lives in MailSettings (the
